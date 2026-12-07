@@ -58,6 +58,18 @@ const MODEL = "gemini-3.1-flash-lite";
 const app = express();
 app.use(express.json());
 
+const CANONICAL_ORIGIN = "https://auroconnect.info";
+const DEFAULT_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3";
+
+// Prevent preview / raw Cloud Run (.run.app) URLs from getting indexed instead of auroconnect.info
+app.use((req, res, next) => {
+  const effectiveHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  if (effectiveHost.includes("run.app") && !effectiveHost.includes("auroconnect.info")) {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  }
+  next();
+});
+
 app.get("/api/pdf-proxy", async (req, res) => {
     try {
         const fileUrl = req.query.url as string;
@@ -872,7 +884,7 @@ function getUpcomingDateForWeekday(weekdayName: string, todayDateStr: string): s
   return "";
 }
 
-async function searchAurovilleEvents(searchQuery, specificity, filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, returnRaw, timeZone) {
+async function searchAurovilleEvents(searchQuery, specificity, filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, returnRaw, timeZone, filterTimeBefore = "") {
   const timeInfo = getCurrentTimeInfo(timeZone);
   try {
     const colRef = collection(db, "events");
@@ -930,13 +942,20 @@ async function searchAurovilleEvents(searchQuery, specificity, filterDay, filter
     };
 
     // 1. Apply time filter
-    if (filterTimeAfter) {
-      const targetMins = parseMinutesFromTimeStr(filterTimeAfter);
+    if (filterTimeAfter || filterTimeBefore) {
+      const afterMins = filterTimeAfter ? parseMinutesFromTimeStr(filterTimeAfter) : null;
+      const beforeMins = filterTimeBefore ? parseMinutesFromTimeStr(filterTimeBefore) : null;
       events = events.filter((data) => {
         const timeStr = getEventTimeString(data);
-        if (!timeStr) return true;
-        const evMins = getMinutesFromTimeString(timeStr);
-        return evMins >= targetMins;
+        const evMins = timeStr ? getMinutesFromTimeString(timeStr) : 9999;
+        if (!timeStr || evMins === 9999) {
+          // Treat untimed / "By Appointment" events as running all day, except after 9:00 PM
+          if (afterMins !== null && afterMins >= 21 * 60) return false;
+          return true;
+        }
+        if (afterMins !== null && evMins < afterMins) return false;
+        if (beforeMins !== null && evMins >= beforeMins) return false;
+        return true;
       });
     }
 
@@ -1257,8 +1276,8 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
         "C": General information, facts, services, or conversational questions. Use this for places (e.g., "Matrimandir"), services (e.g., "bus service", "volunteering"), or broad topics. IF THE CURRENT QUERY IS AMBIGUOUS (and not an active practice/treatment like massage, yoga, sound healing, meditation), classify it as "C".
 
         CRITICAL FILTERING RULES:
-        1. Only populate "filter_date", "filter_day", and "filter_time_after" if they are EXPLICITLY mentioned or clearly requested in the query or history context.
-        2. If the user asks for a specific topic (e.g. "sound healing", "yoga") WITHOUT specifying a date, day of the week, or time, you MUST leave "filter_date", "filter_day", and "filter_time_after" empty or null. DO NOT automatically assume today's date or today's day of the week!
+        1. Only populate "filter_date", "filter_day", "filter_time_after", and "filter_time_before" if they are EXPLICITLY mentioned or clearly requested in the query or history context.
+        2. If the user asks for a specific topic (e.g. "sound healing", "yoga") WITHOUT specifying a date, day of the week, or time, you MUST leave "filter_date", "filter_day", "filter_time_after", and "filter_time_before" empty or null. DO NOT automatically assume today's date or today's day of the week!
 
         Return ONLY a valid JSON object matching this schema:
         {
@@ -1269,7 +1288,8 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
             "filter_start_date": "YYYY-MM-DD. CRITICAL: Populate start date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
             "filter_end_date": "YYYY-MM-DD. CRITICAL: Populate end date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
             "filter_day": "Monday, Tuesday, etc. CRITICAL: Only populate if a single specific day of the week is explicitly requested.",
-            "filter_time_after": "HH:MM (e.g., 17:00)."
+            "filter_time_after": "HH:MM (24-hour lower bound, e.g., morning=00:00, afternoon=12:00, evening=17:00, night=20:00, after 5pm=17:00).",
+            "filter_time_before": "HH:MM (24-hour upper bound, e.g., morning=12:00, afternoon=17:00, before 2pm=14:00)."
         }`;
     const classRes = await ai.models.generateContent({
       model: MODEL,
@@ -1280,7 +1300,7 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
         responseMimeType: "application/json"
       }
     });
-    let bucket = "C", searchQuery = message, introText = "Here is what I found:", filterDate = "", filterStartDate = "", filterEndDate = "", filterDay = "", filterTimeAfter = "";
+    let bucket = "C", searchQuery = message, introText = "Here is what I found:", filterDate = "", filterStartDate = "", filterEndDate = "", filterDay = "", filterTimeAfter = "", filterTimeBefore = "";
     try {
       const parsed = JSON.parse(classRes.text || "{}");
       bucket = parsed.bucket || "C";
@@ -1291,17 +1311,18 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
       filterEndDate = parsed.filter_end_date || "";
       filterDay = parsed.filter_day || "";
       filterTimeAfter = parsed.filter_time_after || "";
+      filterTimeBefore = parsed.filter_time_before || "";
     } catch {
     }
 
     console.log(`\n=================== [CHAT WS REQUEST] ===================`);
     console.log(`User Query: "${message}"`);
     console.log(`Selected Bucket: "${bucket}"`);
-    console.log(`Search Query / Parameters: ${JSON.stringify({ searchQuery, filterDate, filterStartDate, filterEndDate, filterDay, filterTimeAfter })}`);
+    console.log(`Search Query / Parameters: ${JSON.stringify({ searchQuery, filterDate, filterStartDate, filterEndDate, filterDay, filterTimeAfter, filterTimeBefore })}`);
 
     if (bucket === "A") {
       ws.send(JSON.stringify({ type: "status", status: "Searching events" }));
-      const rawEvents = await searchAurovilleEvents(searchQuery, "broad", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, timeZone);
+      const rawEvents = await searchAurovilleEvents(searchQuery, "broad", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, timeZone, filterTimeBefore);
 
       let botReply = "";
       if (Array.isArray(rawEvents)) {
@@ -1321,7 +1342,7 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
       chatHistory.push({ role: "model", text: botReply, timestamp: Date.now() });
     } else if (bucket === "B") {
       ws.send(JSON.stringify({ type: "status", status: "Extracting top matches" }));
-      const rawEvents = await searchAurovilleEvents(searchQuery, "specific", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, timeZone);
+      const rawEvents = await searchAurovilleEvents(searchQuery, "specific", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, timeZone, filterTimeBefore);
       let botReply = "";
 
       if (!Array.isArray(rawEvents) || rawEvents.length === 0) {
@@ -1675,7 +1696,8 @@ async function createServer() {
             "filter_start_date": "YYYY-MM-DD. CRITICAL: Populate start date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
             "filter_end_date": "YYYY-MM-DD. CRITICAL: Populate end date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
             "filter_day": "Monday, Tuesday, etc. CRITICAL: Only populate if a single specific day of the week is explicitly requested.",
-            "filter_time_after": "HH:MM (e.g., morning=06:00, afternoon=12:00, evening=17:00, night=20:00)"
+            "filter_time_after": "HH:MM (24-hour lower bound, e.g., morning=00:00, afternoon=12:00, evening=17:00, night=20:00, after 5pm=17:00)",
+            "filter_time_before": "HH:MM (24-hour upper bound, e.g., morning=12:00, afternoon=17:00, before 2pm=14:00)"
         }`;
 
         const classRes = await ai.models.generateContent({
@@ -1687,7 +1709,7 @@ async function createServer() {
             }
         });
         
-        let bucket = "C", searchQuery = lastMessage, introText = "", filterDate = "", filterStartDate = "", filterEndDate = "", filterDay = "", filterTimeAfter = "";
+        let bucket = "C", searchQuery = lastMessage, introText = "", filterDate = "", filterStartDate = "", filterEndDate = "", filterDay = "", filterTimeAfter = "", filterTimeBefore = "";
         try {
             const parsed = JSON.parse(classRes.text || "{}");
             bucket = parsed.bucket || "C";
@@ -1698,16 +1720,17 @@ async function createServer() {
             filterEndDate = parsed.filter_end_date || "";
             filterDay = parsed.filter_day || "";
             filterTimeAfter = parsed.filter_time_after || "";
+            filterTimeBefore = parsed.filter_time_before || "";
         } catch { }
 
         console.log(`\n=================== [CHAT HTTP REQUEST] ===================`);
         console.log(`User Query: "${lastMessage}"`);
         console.log(`Selected Bucket: "${bucket}"`);
-        console.log(`Search Query / Parameters: ${JSON.stringify({ searchQuery, filterDate, filterStartDate, filterEndDate, filterDay, filterTimeAfter })}`);
+        console.log(`Search Query / Parameters: ${JSON.stringify({ searchQuery, filterDate, filterStartDate, filterEndDate, filterDay, filterTimeAfter, filterTimeBefore })}`);
 
         if (bucket === "A") {
              res.write(`data: ${JSON.stringify({ status: "Searching events" })}\n\n`);
-             const rawEvents = await searchAurovilleEvents(searchQuery, "broad", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz);
+             const rawEvents = await searchAurovilleEvents(searchQuery, "broad", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz, filterTimeBefore);
              let output = "";
              if (Array.isArray(rawEvents)) {
                  console.log(`[Bucket A] Matched ${rawEvents.length} events:`);
@@ -1723,7 +1746,7 @@ async function createServer() {
         }
         else if (bucket === "B") {
              res.write(`data: ${JSON.stringify({ status: "Extracting top matches" })}\n\n`);
-             const rawEventsArray = await searchAurovilleEvents(searchQuery, "specific", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz);
+             const rawEventsArray = await searchAurovilleEvents(searchQuery, "specific", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz, filterTimeBefore);
              
              let rawEventsMarkdown = "";
              if (Array.isArray(rawEventsArray) && rawEventsArray.length > 0) {
@@ -2574,6 +2597,475 @@ ${searchQuery || lastMessage}`;
     next();
   };
 
+  const publicCache = (maxAgeSeconds: number) => (req: any, res: any, next: any) => {
+    res.setHeader("Cache-Control", `public, max-age=${maxAgeSeconds}, must-revalidate`);
+    next();
+  };
+
+  const escapeHtml = (str: any): string => {
+    if (str === null || str === undefined) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  };
+
+  const isPdfUrl = (url: string): boolean => {
+    if (!url || typeof url !== "string") return false;
+    return url.split("?")[0].toLowerCase().endsWith(".pdf") || url.toLowerCase().includes(".pdf");
+  };
+
+  const getPrimaryEventImage = (data: any): string => {
+    const candidates: string[] = [];
+    if (Array.isArray(data.mediaUrls)) {
+      candidates.push(...data.mediaUrls.filter(Boolean));
+    } else if (typeof data.mediaUrls === "string" && data.mediaUrls) {
+      candidates.push(...data.mediaUrls.split(",").map((s: string) => s.trim()).filter(Boolean));
+    }
+    if (data.posterUrl) {
+      if (Array.isArray(data.posterUrl)) {
+        candidates.push(...data.posterUrl.filter(Boolean));
+      } else if (typeof data.posterUrl === "string") {
+        candidates.push(...data.posterUrl.split(",").map((s: string) => s.trim()).filter(Boolean));
+      }
+    }
+    const imageCandidate = candidates.find((u) => {
+      const lower = u.toLowerCase();
+      return (
+        /^https?:\/\//i.test(u) &&
+        !isPdfUrl(u) &&
+        !lower.includes(".doc") &&
+        !lower.includes(".ppt") &&
+        !lower.includes(".xls")
+      );
+    });
+    return imageCandidate || DEFAULT_LOGO_URL;
+  };
+
+  let activeEventsCache: { timestamp: number; events: any[] } | null = null;
+
+  const getActivePublicEvents = async () => {
+    const now = Date.now();
+    if (activeEventsCache && now - activeEventsCache.timestamp < 60_000) {
+      return activeEventsCache.events;
+    }
+
+    const timeInfo = getCurrentTimeInfo("Asia/Kolkata");
+    const todayStr = timeInfo.dateStr;
+    const snapshot = await getDocs(collection(db, "events"));
+    const rawEvents = snapshot.docs.map((docSnap) => ({ uuid: docSnap.id, id: docSnap.id, ...docSnap.data() } as any));
+
+    const active = rawEvents
+      .filter((data) => data.hidden !== true && data.hidden !== "true")
+      .filter((data) => {
+        let end = data.endDate || (data.originalHeaders && data.originalHeaders.endDate) || "";
+        if (!end && data.dates) {
+          const parts = String(data.dates).split(" to ");
+          if (parts[1]) end = parts[1].trim();
+          else if (parts[0]) end = parts[0].trim();
+        }
+        if (!end) {
+          const start = data.startDate || (data.originalHeaders && data.originalHeaders.startDate) || "";
+          if (start) {
+            const category = String(data.category || "").toLowerCase().trim();
+            const scheduleType = String(data.scheduleType || "").toLowerCase().trim();
+            const daysStr = Array.isArray(data.days) ? data.days.join(" ") : String(data.days || "");
+            const daysLower = daysStr.toLowerCase();
+            const isDaily = daysLower.includes("daily") || daysLower.includes("every day") || daysLower.includes("everyday") || category.includes("daily");
+            const isWeekly = category.includes("weekly") || scheduleType === "weekly" || scheduleType === "recurring" || Boolean(data.days);
+            if (!isDaily && !isWeekly && /^\d{4}-\d{2}-\d{2}$/.test(start)) {
+              return start >= todayStr;
+            }
+          }
+          return true;
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+          return end >= todayStr;
+        }
+        return true;
+      })
+      .map((data) => {
+        const categoryType = getEventCategoryType(data);
+        const datesDisplay = formatDatesDisplay(data, categoryType);
+        let timeDisplay = formatDisplayTimes(data.times || "");
+        if (!timeDisplay) {
+          const { start, end } = getEventStartAndEndTimes(data);
+          if (start && end) timeDisplay = formatDisplayTimes(`${start} - ${end}`);
+          else if (start) timeDisplay = start;
+          else if (end) timeDisplay = formatDisplayTimes(end);
+        }
+        const slug = createSlug(data.title, data.id);
+        return {
+          ...data,
+          categoryType,
+          datesDisplay,
+          timeDisplay,
+          slug,
+        };
+      });
+
+    activeEventsCache = { timestamp: now, events: active };
+    return active;
+  };
+
+  const buildEventMetaDescription = (data: any, datesDisplay: string, displayTimes: string): string => {
+    const title = String(data.title || "Auroville Event").trim();
+    const parts: string[] = [];
+    if (datesDisplay) parts.push(datesDisplay);
+    if (displayTimes) parts.push(displayTimes);
+    if (data.venue) parts.push(`at ${String(data.venue).trim()}`);
+    const prefix = parts.length > 0 ? `${title} (${parts.join(" • ")}) in Auroville.` : `${title} in Auroville.`;
+    const rawDesc = String(data.description || "").replace(/\s+/g, " ").trim();
+    let combined = rawDesc ? `${prefix} ${rawDesc}` : `${prefix} Explore schedules, location, and contact details on AuroConnect.`;
+    if (combined.length > 158) {
+      combined = combined.slice(0, 155).replace(/\s+\S*$/, "") + "...";
+    }
+    return combined;
+  };
+
+  const buildEventJsonLd = (data: any, canonicalUrl: string, imageUrl: string, metaDesc: string) => {
+    const jsonLd: any = {
+      "@context": "https://schema.org",
+      "@type": "Event",
+      name: data.title || "Auroville Event",
+      description: metaDesc,
+      url: canonicalUrl,
+      image: [imageUrl],
+      eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+      eventStatus: "https://schema.org/EventScheduled",
+      location: {
+        "@type": "Place",
+        name: data.venue || "Auroville",
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: data.venue || "Auroville",
+          addressLocality: "Auroville",
+          addressRegion: "Tamil Nadu",
+          addressCountry: "IN",
+        },
+      },
+      organizer: {
+        "@type": "Organization",
+        name: data.contactPerson || "AuroConnect Community",
+        url: CANONICAL_ORIGIN,
+      },
+    };
+    const startIso = String(data.startDate || "").trim();
+    const endIso = String(data.endDate || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(startIso)) {
+      jsonLd.startDate = startIso;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(endIso)) {
+        jsonLd.endDate = endIso;
+      }
+    }
+    if (data.cost && String(data.cost).trim()) {
+      jsonLd.offers = {
+        "@type": "Offer",
+        description: String(data.cost).trim(),
+        url: canonicalUrl,
+        availability: "https://schema.org/InStock",
+      };
+    }
+    return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+  };
+
+  const buildEventSsrContent = (data: any, datesDisplay: string, displayTimes: string, imageUrl: string) => {
+    const title = escapeHtml(data.title || "Event Details");
+    const typeLabel = escapeHtml(data.type || "EVENT");
+    const categoryLabel = escapeHtml(data.category || "");
+    const venue = escapeHtml(data.venue || "");
+    const cost = escapeHtml(data.cost || "");
+    const audience = escapeHtml(data.audience || "");
+    const contactPerson = escapeHtml(data.contactPerson || "");
+    const rawDesc =
+      data.description ||
+      (data.originalHeaders
+        ? data.originalHeaders.description ||
+          data.originalHeaders.details ||
+          data.originalHeaders.about ||
+          data.originalHeaders["event description"] ||
+          data.originalHeaders["description / details"] ||
+          ""
+        : "");
+    const descHtml = escapeHtml(String(rawDesc || "").trim()).replace(/\n/g, "<br>");
+
+    const ssrHeader = `
+      <div class="sheet-main-header-content" style="width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 2px 0 6px; box-sizing: border-box;">
+        <div class="ec-topbar" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 2px;">
+          <span class="ec-type" style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--accent);">${typeLabel}</span>
+          <span class="ec-date" style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">${categoryLabel}</span>
+        </div>
+        <h1 style="margin: 4px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--text); text-align: center;">${title}</h1>
+        ${
+          datesDisplay || displayTimes || venue
+            ? `<div class="ec-below-title" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border);">
+                ${datesDisplay ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">📅 Date / Days: <strong>${escapeHtml(datesDisplay)}</strong></div>` : ""}
+                ${displayTimes ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">🕒 Time: <strong>${escapeHtml(displayTimes)}</strong></div>` : ""}
+                ${venue ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">📍 Location: <strong>${venue}</strong></div>` : ""}
+              </div>`
+            : ""
+        }
+      </div>`;
+
+    const ssrBody = `
+      <div class="event-card" style="padding: 16px;">
+        ${
+          imageUrl && imageUrl !== DEFAULT_LOGO_URL
+            ? `<div style="margin-bottom: 16px;"><img src="${escapeAttr(imageUrl)}" alt="${title}" style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px;"></div>`
+            : ""
+        }
+        <div class="details-boxes-grid">
+          ${cost ? `<div class="detail-box"><div class="detail-box-title">Contribution</div><div class="detail-box-content">${cost}</div></div>` : ""}
+          ${audience ? `<div class="detail-box"><div class="detail-box-title">Key Info</div><div class="detail-box-content">${audience}</div></div>` : ""}
+          ${contactPerson ? `<div class="detail-box"><div class="detail-box-title">Contact</div><div class="detail-box-content">${contactPerson}</div></div>` : ""}
+          ${descHtml ? `<div class="detail-box"><div class="detail-box-title">Description</div><div class="detail-box-content">${descHtml}</div></div>` : ""}
+        </div>
+      </div>`;
+
+    return { ssrHeader, ssrBody };
+  };
+
+  app.get("/robots.txt", publicCache(3600), (req, res) => {
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.send(
+      [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /dashboard",
+        "Disallow: /dashboard.html",
+        "Disallow: /api/",
+        "",
+        `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
+      ].join("\n")
+    );
+  });
+
+  app.get("/sitemap.xml", publicCache(300), async (req, res) => {
+    try {
+      const todayIso = getCurrentTimeInfo("Asia/Kolkata").dateStr;
+      const staticPages = [
+        { path: "/", changefreq: "daily", priority: "1.0", lastmod: todayIso },
+        { path: "/events", changefreq: "daily", priority: "0.9", lastmod: todayIso },
+        { path: "/about", changefreq: "monthly", priority: "0.7" },
+        { path: "/submit", changefreq: "monthly", priority: "0.6" },
+        { path: "/contact", changefreq: "monthly", priority: "0.5" },
+        { path: "/privacy", changefreq: "yearly", priority: "0.3" },
+        { path: "/terms", changefreq: "yearly", priority: "0.3" },
+      ];
+
+      const events = await getActivePublicEvents();
+      const urlEntries: string[] = [];
+
+      for (const page of staticPages) {
+        urlEntries.push(
+          `  <url>\n    <loc>${CANONICAL_ORIGIN}${page.path}</loc>\n${
+            page.lastmod ? `    <lastmod>${page.lastmod}</lastmod>\n` : ""
+          }    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>\n  </url>`
+        );
+      }
+
+      for (const ev of events) {
+        const rawMod = ev.updatedAt || ev.submittedAt || "";
+        const modMatch = String(rawMod).match(/^(\d{4}-\d{2}-\d{2})/);
+        const lastmodTag = modMatch ? `    <lastmod>${modMatch[1]}</lastmod>\n` : "";
+        urlEntries.push(
+          `  <url>\n    <loc>${escapeHtml(`${CANONICAL_ORIGIN}/event/${ev.slug}`)}</loc>\n${lastmodTag}    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`
+        );
+      }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlEntries.join("\n")}\n</urlset>`;
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.send(xml);
+    } catch (err) {
+      console.error("Error generating sitemap.xml:", err);
+      res.status(500).send("Error generating sitemap");
+    }
+  });
+
+  app.get("/events", publicCache(60), async (req, res) => {
+    try {
+      const events = await getActivePublicEvents();
+      const dateSpecific = events.filter((ev) => ev.categoryType === "date-specific").sort(compareDateAndTime);
+      const weekly = events.filter((ev) => ev.categoryType === "weekly").sort(compareWeeklyEvents);
+      const daily = events.filter((ev) => ev.categoryType === "daily").sort(compareStartTime);
+      const orderedEvents = [...dateSpecific, ...weekly, ...daily];
+
+      const canonicalUrl = `${CANONICAL_ORIGIN}/events`;
+      const pageTitle = "Auroville Events & Workshops | AuroConnect";
+      const pageDesc = `Browse ${orderedEvents.length} upcoming events, weekly workshops, tours, and daily happenings across Auroville. Filter schedules or ask AuroConnect AI.`;
+
+      const itemListElements = orderedEvents.slice(0, 50).map((ev, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: `${CANONICAL_ORIGIN}/event/${ev.slug}`,
+        name: ev.title || "Auroville Event",
+      }));
+
+      const collectionJsonLd = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: pageTitle,
+        description: pageDesc,
+        url: canonicalUrl,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: itemListElements,
+        },
+      }).replace(/</g, "\\u003c");
+
+      const cardsHtml = orderedEvents
+        .map((ev) => {
+          const badge = ev.type ? escapeHtml(ev.type) : ev.categoryType === "daily" ? "Daily" : ev.categoryType === "weekly" ? "Weekly" : "Event";
+          const title = escapeHtml(ev.title || "Auroville Event");
+          const dates = escapeHtml(ev.datesDisplay || "");
+          const time = escapeHtml(ev.timeDisplay || "");
+          const venue = escapeHtml(ev.venue || "");
+          const rawDesc = String(ev.description || "").replace(/\s+/g, " ").trim();
+          const snippet = rawDesc ? escapeHtml(rawDesc.length > 140 ? rawDesc.slice(0, 137) + "..." : rawDesc) : "";
+          const searchHaystack = escapeAttr(
+            `${ev.title || ""} ${ev.type || ""} ${ev.category || ""} ${ev.venue || ""} ${ev.description || ""}`.toLowerCase()
+          );
+
+          return `
+            <a href="/event/${escapeAttr(ev.slug)}" class="dir-card" data-category="${escapeAttr(ev.categoryType)}" data-search="${searchHaystack}">
+              <div class="dir-card-top">
+                <span class="dir-badge">${badge}</span>
+                ${dates ? `<span class="dir-date">${dates}</span>` : ""}
+              </div>
+              <h2 class="dir-title">${title}</h2>
+              <div class="dir-meta">
+                ${time ? `<span>🕒 ${time}</span>` : ""}
+                ${venue ? `<span>📍 ${venue}</span>` : ""}
+              </div>
+              ${snippet ? `<p class="dir-snippet">${snippet}</p>` : ""}
+            </a>`;
+        })
+        .join("\n");
+
+      const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(pageTitle)}</title>
+  <meta name="description" content="${escapeAttr(pageDesc)}">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${canonicalUrl}">
+  <link rel="icon" type="image/png" href="${DEFAULT_LOGO_URL}">
+  <link rel="apple-touch-icon" href="${DEFAULT_LOGO_URL}">
+  <meta property="og:title" content="${escapeAttr(pageTitle)}">
+  <meta property="og:description" content="${escapeAttr(pageDesc)}">
+  <meta property="og:image" content="${DEFAULT_LOGO_URL}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${canonicalUrl}">
+  <meta property="og:site_name" content="AuroConnect">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="${escapeAttr(pageTitle)}">
+  <meta name="twitter:description" content="${escapeAttr(pageDesc)}">
+  <meta name="twitter:image" content="${DEFAULT_LOGO_URL}">
+  <script type="application/ld+json">${collectionJsonLd}</script>
+  <style>
+    :root { --accent:#C85A32; --bg:#F5F0EB; --surface:#FFFFFF; --text:#3D2314; --text-secondary:#6E5D4F; --border:#E6DDD5; --shadow:rgba(61,35,20,0.08); --soft:#F9F6F3; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#1A1715; --surface:#24201D; --text:#F5E8DF; --text-secondary:#C4B5A5; --border:#3A342E; --accent:#E07A5F; --shadow:rgba(0,0,0,0.4); --soft:#2A2521; }
+    }
+    body { margin:0; font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+    main { width:100%; max-width:960px; margin:0 auto; padding:1.75rem 1.25rem 3rem; box-sizing:border-box; flex:1; }
+    .hero-box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.5rem; box-shadow:0 2px 8px var(--shadow); margin-bottom:1.25rem; }
+    .hero-box h1 { margin:0 0 0.5rem 0; font-size:1.65rem; line-height:1.25; }
+    .hero-box p { margin:0 0 1rem 0; color:var(--text-secondary); font-size:0.95rem; line-height:1.55; }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; }
+    .ai-cta { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; font-size:0.88rem; padding:0.55rem 1.1rem; border-radius:8px; }
+    .submit-cta { display:inline-block; border:1px solid var(--border); color:var(--text); text-decoration:none; font-weight:600; font-size:0.88rem; padding:0.55rem 1.1rem; border-radius:8px; background:var(--soft); }
+    .controls { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+    .tabs { display:flex; gap:0.5rem; flex-wrap:wrap; }
+    .tab-btn { border:1px solid var(--border); background:var(--surface); color:var(--text); padding:0.45rem 0.9rem; border-radius:99px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+    .tab-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .search-input { flex:1; min-width:220px; max-width:320px; padding:0.55rem 0.9rem; border:1px solid var(--border); border-radius:99px; background:var(--surface); color:var(--text); font-size:0.9rem; outline:none; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
+    .dir-card { display:flex; flex-direction:column; gap:0.45rem; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:12px; padding:1rem 1.1rem; text-decoration:none; color:inherit; box-shadow:0 2px 6px var(--shadow); transition:transform 0.15s ease, box-shadow 0.15s ease; }
+    .dir-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px var(--shadow); }
+    .dir-card-top { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); }
+    .dir-badge { color:var(--accent); }
+    .dir-title { margin:0; font-size:1.05rem; line-height:1.35; color:var(--text); }
+    .dir-meta { display:flex; flex-direction:column; gap:0.2rem; font-size:0.84rem; color:var(--text-secondary); }
+    .dir-snippet { margin:0.25rem 0 0 0; font-size:0.83rem; color:var(--text-secondary); line-height:1.45; }
+    .empty-msg { display:none; text-align:center; padding:2rem; color:var(--text-secondary); background:var(--surface); border:1px solid var(--border); border-radius:12px; }
+  </style>
+</head>
+<body>
+  <div class="header"></div>
+  <main>
+    <section class="hero-box">
+      <h1>Auroville Events, Workshops &amp; Community Gatherings</h1>
+      <p>Explore upcoming events, weekly sessions, sound healing, tours, and daily community activities across Auroville. Click any listing for schedules, location details, and contact information.</p>
+      <div class="hero-actions">
+        <a href="/" class="ai-cta">✨ Ask AuroConnect AI Assistant</a>
+        <a href="/submit" class="submit-cta">+ Submit an Event</a>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="tabs" id="dir-tabs">
+        <button type="button" class="tab-btn active" data-cat="all">All (${orderedEvents.length})</button>
+        <button type="button" class="tab-btn" data-cat="date-specific">Upcoming (${dateSpecific.length})</button>
+        <button type="button" class="tab-btn" data-cat="weekly">Weekly (${weekly.length})</button>
+        <button type="button" class="tab-btn" data-cat="daily">Daily (${daily.length})</button>
+      </div>
+      <input type="search" id="dir-search" class="search-input" placeholder="Filter by title, topic, or venue...">
+    </div>
+
+    <div class="grid" id="dir-grid">
+      ${cardsHtml}
+    </div>
+    <div class="empty-msg" id="dir-empty">No events match that filter. Try clearing the search or ask our AI assistant on the homepage.</div>
+  </main>
+  <div class="disclaimer"></div>
+  <script>
+    (function() {
+      let currentCat = "all";
+      const tabs = document.querySelectorAll("#dir-tabs .tab-btn");
+      const searchInput = document.getElementById("dir-search");
+      const cards = document.querySelectorAll(".dir-card");
+      const emptyMsg = document.getElementById("dir-empty");
+      function applyFilters() {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        let visible = 0;
+        cards.forEach((card) => {
+          const catOk = currentCat === "all" || card.dataset.category === currentCat;
+          const searchOk = !q || (card.dataset.search || "").includes(q);
+          if (catOk && searchOk) {
+            card.style.display = "flex";
+            visible++;
+          } else {
+            card.style.display = "none";
+          }
+        });
+        if (emptyMsg) emptyMsg.style.display = visible === 0 ? "block" : "none";
+      }
+      tabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabs.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentCat = btn.dataset.cat || "all";
+          applyFilters();
+        });
+      });
+      if (searchInput) searchInput.addEventListener("input", applyFilters);
+    })();
+  </script>
+  <script src="/common.js" type="module"></script>
+</body>
+</html>`;
+      res.send(html);
+    } catch (err) {
+      console.error("Error rendering /events directory:", err);
+      res.status(500).send("Server Error");
+    }
+  });
+
   const resolveStaticPath = (filename: string) => {
     const prodPath = path.join(process.cwd(), "dist", filename);
     if (process.env.NODE_ENV === "production" && fs.existsSync(prodPath)) {
@@ -2582,7 +3074,7 @@ ${searchQuery || lastMessage}`;
     return path.join(process.cwd(), filename);
   };
 
-  app.get("/event/:slug", noCache, async (req, res) => {
+  app.get("/event/:slug", publicCache(60), async (req, res) => {
     try {
         const slug = req.params.slug;
         const idMatch = slug.match(/-([a-zA-Z0-9]+)$/);
@@ -2604,9 +3096,31 @@ ${searchQuery || lastMessage}`;
             displayTimes = formatDisplayTimes(end);
           }
         }
+        const categoryType = getEventCategoryType(data);
+        const datesDisplay = formatDatesDisplay(data, categoryType);
+        const canonicalSlug = createSlug(data.title, id);
+        const canonicalUrl = `${CANONICAL_ORIGIN}/event/${canonicalSlug}`;
+        const rawTitle = String(data.title || "Event Details").trim();
+        const metaTitle = rawTitle.length > 44 ? `${rawTitle.slice(0, 41)}... | AuroConnect` : `${rawTitle} | AuroConnect`;
+        const metaDesc = buildEventMetaDescription(data, datesDisplay, displayTimes || data.times || "");
+        const ogImage = getPrimaryEventImage(data);
+        const isHidden = data.hidden === true || data.hidden === "true";
+        const robotsContent = isHidden ? "noindex, nofollow" : "index, follow";
+        const eventJsonLd = buildEventJsonLd({ id, ...data }, canonicalUrl, ogImage, metaDesc);
+        const { ssrHeader, ssrBody } = buildEventSsrContent(data, datesDisplay, displayTimes || data.times || "", ogImage);
+
         let html = fs.readFileSync(resolveStaticPath("event_details.html"), "utf8");
         const eventJson = JSON.stringify({ id, ...data, times: displayTimes || data.times }).replace(/</g, '\\u003c');
-        html = html.replace("{{EVENT_DATA}}", eventJson);
+        html = html
+          .replace(/\{\{EVENT_META_TITLE\}\}/g, escapeHtml(metaTitle))
+          .replace(/\{\{EVENT_META_DESCRIPTION\}\}/g, escapeAttr(metaDesc))
+          .replace(/\{\{EVENT_ROBOTS\}\}/g, robotsContent)
+          .replace(/\{\{EVENT_CANONICAL_URL\}\}/g, escapeAttr(canonicalUrl))
+          .replace(/\{\{EVENT_OG_IMAGE\}\}/g, escapeAttr(ogImage))
+          .replace("{{EVENT_JSONLD}}", eventJsonLd)
+          .replace("{{EVENT_SSR_HEADER}}", ssrHeader)
+          .replace("{{EVENT_SSR_HTML}}", ssrBody)
+          .replace("{{EVENT_DATA}}", eventJson);
         res.send(html);
     } catch (err) {
         console.error("Error serving event details page:", err);
@@ -2614,53 +3128,49 @@ ${searchQuery || lastMessage}`;
     }
   });
 
-  app.get("/submit", noCache, (req, res) => {
+  const redirectToCleanPath = (cleanPath: string) => (req: any, res: any) => {
+    const qIdx = req.originalUrl.indexOf("?");
+    const qs = qIdx !== -1 ? req.originalUrl.slice(qIdx) : "";
+    res.redirect(301, `${cleanPath}${qs}`);
+  };
+
+  app.get("/index.html", redirectToCleanPath("/"));
+
+  app.get("/submit", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("submit.html"));
   });
 
-  app.get("/submit.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("submit.html"));
-  });
+  app.get("/submit.html", redirectToCleanPath("/submit"));
 
   app.get("/dashboard", noCache, (req, res) => {
     res.sendFile(resolveStaticPath("dashboard.html"));
   });
 
-  app.get("/dashboard.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("dashboard.html"));
-  });
+  app.get("/dashboard.html", redirectToCleanPath("/dashboard"));
 
-  app.get("/contact", noCache, (req, res) => {
+  app.get("/contact", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("contact.html"));
   });
 
-  app.get("/contact.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("contact.html"));
-  });
+  app.get("/contact.html", redirectToCleanPath("/contact"));
 
-  app.get("/about", noCache, (req, res) => {
+  app.get("/about", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("about.html"));
   });
 
-  app.get("/about.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("about.html"));
-  });
+  app.get("/about.html", redirectToCleanPath("/about"));
 
-  app.get("/privacy", noCache, (req, res) => {
+  app.get("/privacy", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("privacy.html"));
   });
 
-  app.get("/privacy.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("privacy.html"));
-  });
+  app.get("/privacy.html", redirectToCleanPath("/privacy"));
 
-  app.get("/terms", noCache, (req, res) => {
+  app.get("/terms", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("terms.html"));
   });
 
-  app.get("/terms.html", noCache, (req, res) => {
-    res.sendFile(resolveStaticPath("terms.html"));
-  });
+  app.get("/terms.html", redirectToCleanPath("/terms"));
 
   app.get("/common.js", (req, res) => {
     res.setHeader("Content-Type", "application/javascript");

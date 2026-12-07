@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Event Details | AuroConnect | Discover, Explore & Navigate Auroville</title>
-    <meta name="description" content="View detailed workshop schedules, maps, venues, and descriptions for happenings in Auroville with AuroConnect—your interactive AI companion.">
-    <meta name="keywords" content="Auroville, Auroville events, AuroConnect, event details Auroville, workshops Auroville">
-    <meta name="robots" content="index, follow">
+    <title>{{EVENT_META_TITLE}}</title>
+    <meta name="description" content="{{EVENT_META_DESCRIPTION}}">
+    <meta name="robots" content="{{EVENT_ROBOTS}}">
+    <link rel="canonical" href="{{EVENT_CANONICAL_URL}}">
 
     <!-- Google Search Favicon Specifications & High-Res App Icons -->
     <link rel="shortcut icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
@@ -16,12 +16,21 @@
     <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
 
     <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
-    <meta property="og:title" content="Event Details | AuroConnect">
-    <meta property="og:description" content="View dynamic descriptions, schedule, and maps for community workshops and events in Auroville.">
-    <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
-    <meta property="og:image:width" content="512">
-    <meta property="og:image:height" content="512">
+    <meta property="og:title" content="{{EVENT_META_TITLE}}">
+    <meta property="og:description" content="{{EVENT_META_DESCRIPTION}}">
+    <meta property="og:image" content="{{EVENT_OG_IMAGE}}">
     <meta property="og:type" content="website">
+    <meta property="og:url" content="{{EVENT_CANONICAL_URL}}">
+    <meta property="og:site_name" content="AuroConnect">
+
+    <!-- Twitter/X Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{EVENT_META_TITLE}}">
+    <meta name="twitter:description" content="{{EVENT_META_DESCRIPTION}}">
+    <meta name="twitter:image" content="{{EVENT_OG_IMAGE}}">
+
+    <!-- Event Structured Data (Schema.org JSON-LD) -->
+    <script type="application/ld+json">{{EVENT_JSONLD}}</script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
     :root { 
@@ -108,6 +117,17 @@
 
     @keyframes sheetSlideUp {
         to { transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #main-content {
+            opacity: 1;
+            animation: none;
+        }
+        .details-container {
+            transform: translateY(0);
+            animation: none;
+        }
     }
 
     /* Sticky Drag Handle Header */
@@ -964,9 +984,9 @@
     <div class="details-container" id="details-sheet" onclick="event.stopPropagation()">
         <div class="sheet-header-bar" id="sheet-header-bar">
             <div class="sheet-handle" title="Drag down to close"></div>
-            <div id="dynamic-header-container" style="width: 100%;"></div>
+            <div id="dynamic-header-container" style="width: 100%;">{{EVENT_SSR_HEADER}}</div>
         </div>
-        <div id="event-content"></div>
+        <div id="event-content">{{EVENT_SSR_HTML}}</div>
     </div>
 </div>
 

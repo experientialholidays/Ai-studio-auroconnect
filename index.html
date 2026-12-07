@@ -5,9 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
-    <title>AuroConnect | Discover, Explore & Navigate Auroville</title>
-    <meta name="description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and the everyday information that helps you experience Auroville.">
-    <meta name="keywords" content="Auroville, Auroville events, AuroConnect, Auroville guide, Auroville workshops, Auroville transport, Auroville community, stay in Auroville, visit Auroville, things to do in Auroville, Matrimandir visit">
+    <title>AuroConnect | Discover, Explore &amp; Navigate Auroville</title>
+    <meta name="description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and everyday info.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://auroconnect.info/">
 
@@ -24,18 +23,19 @@
     <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
 
     <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
-    <meta property="og:title" content="AuroConnect | Discover, Explore & Navigate Auroville">
-    <meta property="og:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and the everyday information that helps you experience Auroville.">
+    <meta property="og:title" content="AuroConnect | Discover, Explore &amp; Navigate Auroville">
+    <meta property="og:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and everyday info.">
     <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://auroconnect.info/">
+    <meta property="og:site_name" content="AuroConnect">
 
     <!-- Twitter/X Cards -->
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="AuroConnect | Discover, Explore & Navigate Auroville">
-    <meta name="twitter:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and the everyday information that helps you experience Auroville.">
+    <meta name="twitter:title" content="AuroConnect | Discover, Explore &amp; Navigate Auroville">
+    <meta name="twitter:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and everyday info.">
     <meta name="twitter:image" content="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
 
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-39E75ED7Q6"></script>
@@ -165,7 +165,7 @@
         gap: 0.4rem;
     }
 
-    .header h1 { margin: 0; font-size: 1.375rem; color: var(--text); line-height: 1; }
+    .header h1, .header .header-brand-title { margin: 0; font-size: 1.375rem; font-weight: 700; color: var(--text); line-height: 1; }
 
     .coffee-link {
         color: var(--accent);
@@ -647,7 +647,18 @@
 
 <div class="header"></div>
 
-<div id="chat-window"></div>
+<main id="chat-window">
+    <div id="welcome-message-bubble" class="msg bot">
+        <div class="msg-content">
+            <h1 style="margin: 0 0 0.45rem 0; font-size: 1.05rem; color: var(--accent); line-height: 1.35;">Discover, Explore &amp; Navigate Auroville</h1>
+            <p>🌟 Welcome to Auroville Explorer! 🌟</p>
+            <p>I am your AI companion, here to help you explore and experience Auroville. 🌿✨</p>
+            <p>Auroville is a place to experience yourself and the world differently—to grow, create, and connect.</p>
+            <p>Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.</p>
+            <p>Curious about Auroville events, sound healing sessions, Matrimandir visits, or local workshops? Just ask below, or <a href="/events">browse all upcoming Auroville events →</a></p>
+        </div>
+    </div>
+</main>
 
 <div id="presets-bar" class="presets-bar">
     <div class="presets-bar-inner"></div>
@@ -655,13 +666,26 @@
 
 <div class="input-area">
     <div class="input-box">
-        <input type="text" id="user-input" placeholder="Ask about Auroville...">
-        <button class="send-btn" id="send-btn">➤</button>
+        <input type="text" id="user-input" placeholder="Ask about Auroville..." aria-label="Ask about Auroville">
+        <button class="send-btn" id="send-btn" aria-label="Send message">➤</button>
     </div>
 </div>
 
 <div class="disclaimer">
-    “AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”
+    <div class="disclaimer-note">“AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”</div>
+    <div class="disclaimer-links">
+        <a href="/events">Events</a>
+        <span>•</span>
+        <a href="/about">About</a>
+        <span>•</span>
+        <a href="/submit">Submit</a>
+        <span>•</span>
+        <a href="/privacy">Privacy Policy</a>
+        <span>•</span>
+        <a href="/terms">Terms &amp; Conditions</a>
+        <span>•</span>
+        <a href="/contact">Contact Us</a>
+    </div>
 </div>
 
 <script>
@@ -933,7 +957,9 @@
                     const welcomeBubble = document.getElementById("welcome-message-bubble");
                     const contentDiv = welcomeBubble.querySelector('.msg-content');
                     if (contentDiv) {
+                        const existingH1 = contentDiv.querySelector('h1');
                         contentDiv.innerHTML = marked.parse(content || "", { breaks: true });
+                        if (existingH1) contentDiv.insertBefore(existingH1, contentDiv.firstChild);
                         format3SegmentEventCards(contentDiv);
                     }
                     return;

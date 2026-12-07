@@ -86,9 +86,10 @@
         gap: 0.4rem !important;
     }
 
-    .header h1 { 
+    .header h1, .header .header-brand-title { 
         margin: 0 !important; 
         font-size: 1.375rem !important; 
+        font-weight: 700 !important;
         color: var(--text) !important; 
         line-height: 1 !important; 
         font-family: inherit !important;
@@ -301,12 +302,13 @@
     
     const pathname = window.location.pathname;
     const isIndex = pathname === "/" || pathname.endsWith("index.html");
-    const isAbout = pathname.endsWith("about.html");
-    const isSubmit = pathname.endsWith("submit.html");
-    const isDashboard = pathname.endsWith("dashboard.html");
-    const isContact = pathname.endsWith("contact.html");
-    const isPrivacy = pathname.endsWith("privacy.html");
-    const isTerms = pathname.endsWith("terms.html");
+    const isEvents = pathname === "/events" || pathname === "/events/";
+    const isAbout = pathname === "/about" || pathname.endsWith("about.html");
+    const isSubmit = pathname === "/submit" || pathname.endsWith("submit.html");
+    const isDashboard = pathname === "/dashboard" || pathname.endsWith("dashboard.html");
+    const isContact = pathname === "/contact" || pathname.endsWith("contact.html");
+    const isPrivacy = pathname === "/privacy" || pathname.endsWith("privacy.html");
+    const isTerms = pathname === "/terms" || pathname.endsWith("terms.html");
     
     let menuHtml = "";
     if (user) {
@@ -315,11 +317,12 @@
     
     menuHtml += `
       <a href="#" id="common-menu-new-session" style="${isIndex ? "font-weight: bold;" : ""}">New Session</a>
-      <a href="/about.html" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
-      <a href="/submit.html" id="common-menu-submit-link" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
-      <a href="/dashboard.html" style="${isDashboard ? "font-weight: bold;" : ""}">Dashboard</a>
+      <a href="/events" style="${isEvents ? "font-weight: bold;" : ""}">Browse Events</a>
+      <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
+      <a href="/submit" id="common-menu-submit-link" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
+      <a href="/dashboard" style="${isDashboard ? "font-weight: bold;" : ""}">Dashboard</a>
       <a href="https://rzp.io/rzp/AuroConnect" target="_blank">Contribute</a>
-      <a href="/contact.html" style="${isContact ? "font-weight: bold;" : ""}">Contact</a>
+      <a href="/contact" style="${isContact ? "font-weight: bold;" : ""}">Contact</a>
     `;
     
     if (user) {
@@ -332,12 +335,12 @@
       <div class="header-title-group">
           <a href="/" class="header-logo-link">
               <img src="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/Auroconnect_logo.png?alt=media&token=6defdb8f-f913-48b2-aa71-c0cccb82d642" onerror="this.onerror=null;this.src='/assets/logo.png';" alt="AuroConnect Logo" class="header-logo-img" />
-              <h1>AuroConnect</h1>
+              <span class="header-brand-title">AuroConnect</span>
           </a>
       </div>
       <div style="display: flex; align-items: center; gap: 0.75rem;">
           <div class="dropdown">
-              <button id="common-three-dots" class="three-dots">⋮</button>
+              <button id="common-three-dots" class="three-dots" aria-label="Menu">⋮</button>
               <div id="common-dropdown-content" class="dropdown-content">
                   ${menuHtml}
               </div>
@@ -354,11 +357,17 @@
     disclaimerEl.innerHTML = `
       <div class="disclaimer-note">“AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”</div>
       <div class="disclaimer-links">
-        <a href="/privacy.html" style="${isPrivacy ? "font-weight: bold;" : ""}">Privacy Policy</a>
+        <a href="/events" style="${isEvents ? "font-weight: bold;" : ""}">Events</a>
         <span>•</span>
-        <a href="/terms.html" style="${isTerms ? "font-weight: bold;" : ""}">Terms & Conditions</a>
+        <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
         <span>•</span>
-        <a href="/contact.html" style="${isContact ? "font-weight: bold;" : ""}">Contact Us</a>
+        <a href="/submit" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
+        <span>•</span>
+        <a href="/privacy" style="${isPrivacy ? "font-weight: bold;" : ""}">Privacy Policy</a>
+        <span>•</span>
+        <a href="/terms" style="${isTerms ? "font-weight: bold;" : ""}">Terms & Conditions</a>
+        <span>•</span>
+        <a href="/contact" style="${isContact ? "font-weight: bold;" : ""}">Contact Us</a>
       </div>
     `;
     
@@ -435,7 +444,7 @@
             if (authInstance) {
               await triggerSignIn();
             } else {
-              window.location.href = "/dashboard.html";
+              window.location.href = "/dashboard";
             }
           }
         }
