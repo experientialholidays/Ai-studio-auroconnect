@@ -2529,6 +2529,343 @@ ${searchQuery || lastMessage}`;
     }
   });
 
+  let strippedEventsCache: any[] | null = null;
+  let strippedEventsCacheTime = 0;
+  let strippedEventsInFlight: Promise<any[]> | null = null;
+  const STRIPPED_EVENTS_TTL_MS = 60000;
+
+  let cachedNoticeProfiles: Map<string, { displayName: string; avatarUrl: string }> | null = null;
+  let cachedNoticeProfilesTime = 0;
+  let cachedNoticeProfilesInFlight: Promise<Map<string, { displayName: string; avatarUrl: string }>> | null = null;
+
+  async function getCachedNoticeProfiles(forceFresh = false): Promise<Map<string, { displayName: string; avatarUrl: string }>> {
+    const now = Date.now();
+    if (!forceFresh && cachedNoticeProfiles && (now - cachedNoticeProfilesTime) < STRIPPED_EVENTS_TTL_MS) {
+      return cachedNoticeProfiles;
+    }
+    if (!forceFresh && cachedNoticeProfilesInFlight) {
+      return cachedNoticeProfilesInFlight;
+    }
+    cachedNoticeProfilesInFlight = (async () => {
+      try {
+        const presetsSnap = await getDocs(collection(db, "presets"));
+        const profileByEmail = new Map<string, { displayName: string; avatarUrl: string }>();
+        presetsSnap.forEach((docSnap) => {
+          const d = docSnap.data() as any;
+          if (d && d.kind === "user_profile" && d.email) {
+            profileByEmail.set(String(d.email).trim().toLowerCase(), {
+              displayName: String(d.displayName || "").trim(),
+              avatarUrl: String(d.avatarUrl || "").trim()
+            });
+          }
+        });
+        cachedNoticeProfiles = profileByEmail;
+        cachedNoticeProfilesTime = Date.now();
+        return profileByEmail;
+      } finally {
+        cachedNoticeProfilesInFlight = null;
+      }
+    })();
+    return cachedNoticeProfilesInFlight;
+  }
+
+  function stripEventForDashboard(id: string, data: any) {
+    const hasEmbedding = Boolean(
+      data &&
+      data.embeddingVector &&
+      (
+        (Array.isArray(data.embeddingVector) && data.embeddingVector.length > 0) ||
+        (typeof data.embeddingVector.length === "number" && data.embeddingVector.length > 0) ||
+        (typeof data.embeddingVector.toArray === "function" && data.embeddingVector.toArray().length > 0)
+      )
+    );
+    const { embeddingVector: _omittedVector, ...rest } = data || {};
+    return {
+      id,
+      ...rest,
+      hasEmbedding
+    };
+  }
+
+  async function getStrippedAllEvents(forceFresh = false): Promise<any[]> {
+    const now = Date.now();
+    if (!forceFresh && strippedEventsCache && (now - strippedEventsCacheTime) < STRIPPED_EVENTS_TTL_MS) {
+      return strippedEventsCache;
+    }
+    if (!forceFresh && strippedEventsInFlight) {
+      return strippedEventsInFlight;
+    }
+    strippedEventsInFlight = (async () => {
+      try {
+        const snapshot = await getDocs(collection(db, "events"));
+        const list: any[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push(stripEventForDashboard(docSnap.id, docSnap.data()));
+        });
+        list.sort((a, b) => {
+          const dateA = Math.max(a.updatedAt ? new Date(a.updatedAt).getTime() : 0, a.submittedAt ? new Date(a.submittedAt).getTime() : 0);
+          const dateB = Math.max(b.updatedAt ? new Date(b.updatedAt).getTime() : 0, b.submittedAt ? new Date(b.submittedAt).getTime() : 0);
+          return dateB - dateA;
+        });
+        strippedEventsCache = list;
+        strippedEventsCacheTime = Date.now();
+        return list;
+      } finally {
+        strippedEventsInFlight = null;
+      }
+    })();
+    return strippedEventsInFlight;
+  }
+
+  function formatDateToYYYYMMDDServer(dateStr: any): string {
+    if (!dateStr) return "";
+    const raw = String(dateStr).trim();
+    if (!raw) return "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+    const d = new Date(raw);
+    if (!isNaN(d.getTime())) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    const parts = raw.split(/[-/]/);
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        return `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`;
+      }
+      if (parts[2].length === 4) {
+        let day = parseInt(parts[0], 10);
+        let month = parseInt(parts[1], 10);
+        const year = parts[2];
+        if (month > 12 && day <= 12) { const t = day; day = month; month = t; }
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+      }
+    }
+    return "";
+  }
+
+  function getEventStartDateServer(e: any): string {
+    if (e.startDate) return formatDateToYYYYMMDDServer(e.startDate);
+    if (e.originalHeaders && e.originalHeaders.startDate) return formatDateToYYYYMMDDServer(e.originalHeaders.startDate);
+    if (e.dates) {
+      const parts = String(e.dates).split(" to ");
+      if (parts[0]) return formatDateToYYYYMMDDServer(parts[0]);
+    }
+    return "";
+  }
+
+  function getEventEndDateServer(e: any): string {
+    if (e.endDate) return formatDateToYYYYMMDDServer(e.endDate);
+    if (e.originalHeaders && e.originalHeaders.endDate) return formatDateToYYYYMMDDServer(e.originalHeaders.endDate);
+    if (e.dates) {
+      const parts = String(e.dates).split(" to ");
+      if (parts[1]) return formatDateToYYYYMMDDServer(parts[1]);
+      if (parts[0]) return formatDateToYYYYMMDDServer(parts[0]);
+    }
+    return "";
+  }
+
+  function isEventPastServer(ev: any, todayStr: string): boolean {
+    const end = getEventEndDateServer(ev);
+    if (!end) {
+      const start = getEventStartDateServer(ev);
+      if (start) {
+        const category = String(ev.category || "").toLowerCase().trim();
+        const scheduleType = String(ev.scheduleType || "").toLowerCase().trim();
+        const days = String(ev.days || "").toLowerCase().trim();
+        const isDaily = days.includes("daily") || days.includes("every day") || days.includes("everyday") || category.includes("daily");
+        const isWeekly = category.includes("weekly") || scheduleType === "weekly" || scheduleType === "recurring" || Boolean(ev.days);
+        if (!isDaily && !isWeekly) return start < todayStr;
+      }
+      return false;
+    }
+    return end < todayStr;
+  }
+
+  function isEventMatchQueryServer(e: any, qStr: string): boolean {
+    if (!qStr) return true;
+    const q = qStr.toLowerCase().trim();
+    const fields = [
+      "title", "description", "venue", "category", "type", "audience",
+      "contactPerson", "contact", "whatsapp", "email", "excelFilename",
+      "submittedBy", "cost", "days", "times"
+    ];
+    for (const f of fields) {
+      if (e[f] && String(e[f]).toLowerCase().includes(q)) return true;
+    }
+    if (e.originalHeaders && typeof e.originalHeaders === "object") {
+      for (const key of Object.keys(e.originalHeaders)) {
+        if (key.toLowerCase().includes(q)) return true;
+        const val = e.originalHeaders[key];
+        if (val) {
+          if (typeof val === "object") {
+            if (JSON.stringify(val).toLowerCase().includes(q)) return true;
+          } else if (String(val).toLowerCase().includes(q)) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function filterAndPaginateEvents(sourceEvents: any[], queryObj: any) {
+    let working = [...sourceEvents];
+    if (String(queryObj.sortBy || "") === "repost") {
+      working.sort((a, b) => {
+        const tA = new Date(a.lastRepostedAt || a.noticeBoardAt || a.updatedAt || a.submittedAt || 0).getTime() || 0;
+        const tB = new Date(b.lastRepostedAt || b.noticeBoardAt || b.updatedAt || b.submittedAt || 0).getTime() || 0;
+        return tB - tA;
+      });
+    }
+
+    let meta: { excelFiles: string[]; types: string[]; dates: string[] } | undefined;
+    if (queryObj.includeMeta === "1" || queryObj.includeMeta === "true") {
+      const excelSet = new Set<string>();
+      const typeSet = new Set<string>();
+      const dateSet = new Set<string>();
+      for (const e of working) {
+        if (e.excelFilename) excelSet.add(String(e.excelFilename));
+        if (e.type) typeSet.add(String(e.type));
+        if (e.dates) dateSet.add(String(e.dates));
+      }
+      meta = {
+        excelFiles: Array.from(excelSet).filter((v) => v.trim() !== "").sort(),
+        types: Array.from(typeSet).filter((v) => v.trim() !== "").sort(),
+        dates: Array.from(dateSet).filter((v) => v.trim() !== "").sort()
+      };
+    }
+
+    const categoryFilter = String(queryObj.category || "").trim();
+    const excelFilter = String(queryObj.excel || "").trim();
+    const typeFilter = String(queryObj.type || "").trim();
+    const startDateFilter = String(queryObj.startDate || "").trim();
+    const endDateFilter = String(queryObj.endDate || "").trim();
+    const datesFilter = String(queryObj.dates || "").trim();
+    const searchQuery = String(queryObj.q || "").trim().toLowerCase();
+    const subTab = String(queryObj.subTab || "").trim().toLowerCase();
+
+    if (categoryFilter) working = working.filter((e) => e.category === categoryFilter);
+    if (excelFilter) {
+      working = excelFilter === "form"
+        ? working.filter((e) => !e.excelFilename)
+        : working.filter((e) => e.excelFilename === excelFilter);
+    }
+    if (typeFilter) working = working.filter((e) => e.type === typeFilter);
+    if (startDateFilter || endDateFilter) {
+      working = working.filter((e) => {
+        const eventStart = getEventStartDateServer(e);
+        const eventEnd = getEventEndDateServer(e);
+        if (!eventStart) return false;
+        if (startDateFilter && endDateFilter) return (eventStart <= endDateFilter && (eventEnd || eventStart) >= startDateFilter);
+        if (startDateFilter) return ((eventEnd || eventStart) >= startDateFilter);
+        if (endDateFilter) return (eventStart <= endDateFilter);
+        return true;
+      });
+    }
+    if (datesFilter) working = working.filter((e) => String(e.dates || "") === datesFilter);
+    if (searchQuery) working = working.filter((e) => isEventMatchQueryServer(e, searchQuery));
+    if (subTab === "current" || subTab === "past") {
+      const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+      working = working.filter((e) => subTab === "current" ? !isEventPastServer(e, todayStr) : isEventPastServer(e, todayStr));
+    }
+
+    const totalMatching = working.length;
+    const offset = Math.max(0, parseInt(String(queryObj.offset || "0"), 10) || 0);
+    const limitVal = Math.min(200, Math.max(1, parseInt(String(queryObj.limit || "50"), 10) || 50));
+    const pageEvents = working.slice(offset, offset + limitVal);
+
+    return {
+      events: pageEvents,
+      totalMatching,
+      totalAll: sourceEvents.length,
+      offset,
+      limit: limitVal,
+      hasMore: offset + pageEvents.length < totalMatching,
+      nextOffset: offset + pageEvents.length,
+      ...(meta ? { meta } : {})
+    };
+  }
+
+  app.post("/api/events/invalidate-cache", async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+      strippedEventsCache = null;
+      strippedEventsCacheTime = 0;
+      cachedNoticeProfiles = null;
+      cachedNoticeProfilesTime = 0;
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get("/api/my-events", async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+      const callerEmailLower = verified.email.trim().toLowerCase();
+      const forceFresh = req.query.fresh === "1" || req.query.fresh === "true";
+
+      const allEvents = await getStrippedAllEvents(forceFresh);
+      const userEvents = allEvents.filter(
+        (ev) => String(ev.submittedBy || "").trim().toLowerCase() === callerEmailLower
+      );
+
+      if (req.query.paginated === "1" || req.query.limit !== undefined || req.query.offset !== undefined) {
+        return res.json({
+          success: true,
+          ...filterAndPaginateEvents(userEvents, req.query)
+        });
+      }
+
+      res.json({ success: true, events: userEvents });
+    } catch (err: any) {
+      console.error("Failed to fetch /api/my-events:", err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get("/api/admin/events", async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+      const isAdmin = await isUserAdmin(verified.email.trim().toLowerCase());
+      if (!isAdmin) {
+        return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
+      }
+      const forceFresh = req.query.fresh === "1" || req.query.fresh === "true";
+      const events = await getStrippedAllEvents(forceFresh);
+
+      if (req.query.paginated === "1" || req.query.limit !== undefined || req.query.offset !== undefined) {
+        return res.json({
+          success: true,
+          ...filterAndPaginateEvents(events, req.query)
+        });
+      }
+
+      res.json({ success: true, events });
+    } catch (err: any) {
+      console.error("Failed to fetch /api/admin/events:", err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
   app.get("/api/events/:id", async (req, res) => {
     try {
         const id = req.params.id;
@@ -2543,6 +2880,361 @@ ${searchQuery || lastMessage}`;
     } catch (err: any) {
         console.error("Failed to get event:", err);
         res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  const deriveNoticeAccountName = (explicitName: string, emailStr: string): string => {
+    const cleanExplicit = String(explicitName || "").trim();
+    if (cleanExplicit) return cleanExplicit;
+    const cleanEmail = String(emailStr || "").trim();
+    if (cleanEmail && cleanEmail.includes("@")) {
+      const localPart = cleanEmail.split("@")[0].replace(/[._-]+/g, " ").trim();
+      if (localPart) {
+        return localPart.replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+    }
+    return "Community Member";
+  };
+
+  const getUserProfileDocId = (emailLower: string) => `user_profile_${encodeURIComponent(emailLower)}`;
+
+  app.get("/api/user-profile", async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+
+      const emailLower = verified.email.toLowerCase();
+      const accountNameParam = String(req.query.accountName || "").trim();
+      const realAccountName = accountNameParam || String(verified.name || "").trim();
+      const defaultAccountName = deriveNoticeAccountName(realAccountName, emailLower);
+
+      const profileRef = doc(db, "presets", getUserProfileDocId(emailLower));
+      const snap = await getDoc(profileRef);
+      const nowIso = new Date().toISOString();
+
+      if (!snap.exists()) {
+        const initialProfile = {
+          kind: "user_profile",
+          email: emailLower,
+          displayName: defaultAccountName,
+          defaultAccountName,
+          avatarUrl: "",
+          nameHistory: [
+            {
+              name: defaultAccountName,
+              changedAt: nowIso,
+              source: realAccountName ? "Account Default" : "Email Default"
+            }
+          ],
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+        await setDoc(profileRef, initialProfile);
+        return res.json({ success: true, profile: initialProfile });
+      }
+
+      const data = snap.data() as any;
+      const nameHistory = Array.isArray(data.nameHistory) ? data.nameHistory : [];
+      let displayName = String(data.displayName || "").trim() || defaultAccountName;
+      let storedDefault = String(data.defaultAccountName || "").trim() || defaultAccountName;
+
+      // If account name wasn't captured on initial creation and user hasn't customized name yet, sync account name cleanly
+      if (realAccountName && storedDefault !== realAccountName && nameHistory.length <= 1 && displayName === storedDefault) {
+        storedDefault = realAccountName;
+        displayName = realAccountName;
+        const upgraded = {
+          ...data,
+          displayName,
+          defaultAccountName: storedDefault,
+          nameHistory: [
+            ...nameHistory,
+            { name: realAccountName, changedAt: nowIso, source: "Account Default Synced" }
+          ],
+          updatedAt: nowIso
+        };
+        await setDoc(profileRef, upgraded);
+        return res.json({ success: true, profile: upgraded });
+      }
+
+      return res.json({
+        success: true,
+        profile: {
+          kind: "user_profile",
+          email: emailLower,
+          displayName,
+          defaultAccountName: storedDefault,
+          avatarUrl: String(data.avatarUrl || "").trim(),
+          nameHistory,
+          createdAt: data.createdAt || nowIso,
+          updatedAt: data.updatedAt || nowIso
+        }
+      });
+    } catch (err: any) {
+      console.error("Failed to fetch user profile:", err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post("/api/user-profile", express.json(), async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+
+      const callerEmail = verified.email.toLowerCase();
+      const { displayName, avatarUrl, accountName, targetEmail } = req.body || {};
+
+      let effectiveEmail = callerEmail;
+      if (typeof targetEmail === "string" && targetEmail.trim() && targetEmail.trim().toLowerCase() !== callerEmail) {
+        const callerIsAdmin = await isUserAdmin(callerEmail);
+        if (!callerIsAdmin) {
+          return res.status(403).json({ success: false, error: "Only administrators can update another user's profile." });
+        }
+        effectiveEmail = targetEmail.trim().toLowerCase();
+      }
+
+      let cleanAvatarUrl: string | undefined = undefined;
+      if (typeof avatarUrl === "string") {
+        const trimmedUrl = avatarUrl.trim();
+        if (trimmedUrl) {
+          let parsed: URL;
+          try {
+            parsed = new URL(trimmedUrl);
+          } catch (_e) {
+            return res.status(400).json({ success: false, error: "Please enter a valid http:// or https:// image URL." });
+          }
+          if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+            return res.status(400).json({ success: false, error: "Image link must start with http:// or https://." });
+          }
+          cleanAvatarUrl = trimmedUrl;
+        } else {
+          cleanAvatarUrl = "";
+        }
+      }
+
+      const profileRef = doc(db, "presets", getUserProfileDocId(effectiveEmail));
+      const snap = await getDoc(profileRef);
+      const existing = snap.exists() ? (snap.data() as any) : null;
+      const nowIso = new Date().toISOString();
+
+      const fallbackAccountName = deriveNoticeAccountName(
+        String(accountName || (effectiveEmail === callerEmail ? verified.name || "" : "")).trim(),
+        effectiveEmail
+      );
+      const defaultAccountName = String(existing?.defaultAccountName || "").trim() || fallbackAccountName;
+      const prevDisplayName = String(existing?.displayName || "").trim() || defaultAccountName;
+
+      const nameHistory: Array<{ name: string; changedAt: string; source?: string }> =
+        Array.isArray(existing?.nameHistory) ? [...existing.nameHistory] : [];
+
+      if (nameHistory.length === 0) {
+        nameHistory.push({
+          name: prevDisplayName,
+          changedAt: existing?.createdAt || nowIso,
+          source: "Account Default"
+        });
+      }
+
+      let finalDisplayName = prevDisplayName;
+      if (typeof displayName === "string") {
+        const trimmedName = displayName.trim();
+        if (trimmedName) {
+          if (trimmedName.length > 100) {
+            return res.status(400).json({ success: false, error: "Display name must be 100 characters or less." });
+          }
+          if (trimmedName !== prevDisplayName) {
+            nameHistory.push({
+              name: trimmedName,
+              changedAt: nowIso,
+              source: effectiveEmail === callerEmail ? "Changed in Dashboard" : `Updated by Admin (${callerEmail})`
+            });
+          }
+          finalDisplayName = trimmedName;
+        }
+      }
+
+      const finalAvatarUrl = cleanAvatarUrl !== undefined
+        ? cleanAvatarUrl
+        : String(existing?.avatarUrl || "").trim();
+
+      const updatedProfile = {
+        kind: "user_profile",
+        email: effectiveEmail,
+        displayName: finalDisplayName,
+        defaultAccountName,
+        avatarUrl: finalAvatarUrl,
+        nameHistory,
+        createdAt: existing?.createdAt || nowIso,
+        updatedAt: nowIso
+      };
+
+      await setDoc(profileRef, updatedProfile);
+      cachedNoticeProfiles = null;
+      cachedNoticeProfilesTime = 0;
+      res.json({ success: true, profile: updatedProfile });
+    } catch (err: any) {
+      console.error("Failed to save user profile:", err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get("/api/admin/user-profiles", async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email || !(await isUserAdmin(verified.email))) {
+        return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
+      }
+
+      const snap = await getDocs(collection(db, "presets"));
+      const profiles: any[] = [];
+      snap.forEach((docSnap) => {
+        const data = docSnap.data() as any;
+        if (data && data.kind === "user_profile" && data.email) {
+          profiles.push({ id: docSnap.id, ...data });
+        }
+      });
+      profiles.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+      res.json({ success: true, profiles });
+    } catch (err: any) {
+      console.error("Failed to fetch admin user profiles:", err);
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.get("/api/notice-board", async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+
+      let viewerEmail = "";
+      let viewerIsAdmin = false;
+      const authHeader = String(req.headers.authorization || "");
+      if (authHeader.startsWith("Bearer ")) {
+        const token = authHeader.slice(7).trim();
+        if (token) {
+          const verified = await verifyAuthToken(token);
+          if (verified && verified.email) {
+            viewerEmail = verified.email.toLowerCase();
+            viewerIsAdmin = await isUserAdmin(viewerEmail);
+          }
+        }
+      }
+
+      const forceFresh = req.query.fresh === "1" || req.query.fresh === "true";
+      const [rawEvents, profileByEmail] = await Promise.all([
+        getStrippedAllEvents(forceFresh),
+        getCachedNoticeProfiles(forceFresh)
+      ]);
+
+      const deriveSubmitterName = (ev: any, profile?: { displayName: string; avatarUrl: string }): string => {
+        if (profile && profile.displayName) return profile.displayName;
+        const explicit = String(ev.submitterName || ev.submittedByName || "").trim();
+        if (explicit) return explicit;
+        return deriveNoticeAccountName("", String(ev.submittedBy || ""));
+      };
+
+      const NOTICE_MAX_AGE_MS = 45 * 24 * 60 * 60 * 1000;
+      const noticeAgeCutoffMs = Date.now() - NOTICE_MAX_AGE_MS;
+
+      const noticeEvents = rawEvents
+        .map((ev) => ({ uuid: ev.id, ...ev }))
+        .filter((ev) => ev.hidden !== true && ev.hidden !== "true")
+        .filter((ev) => {
+          const excelSrc = String(ev.excelFilename || "").trim();
+          return excelSrc === "Single Form Submission" || ev.onNoticeBoard === true;
+        })
+        .map((ev) => {
+          const categoryType = getEventCategoryType(ev);
+          const datesDisplay = formatDatesDisplay(ev, categoryType);
+          let timeDisplay = formatDisplayTimes(ev.times || "");
+          if (!timeDisplay) {
+            const { start, end } = getEventStartAndEndTimes(ev);
+            if (start && end) timeDisplay = formatDisplayTimes(`${start} - ${end}`);
+            else if (start) timeDisplay = start;
+            else if (end) timeDisplay = formatDisplayTimes(end);
+          }
+
+          const rawMedia: string[] = [];
+          if (Array.isArray(ev.mediaUrls)) {
+            rawMedia.push(...ev.mediaUrls.filter(Boolean).map((u: any) => String(u).trim()));
+          } else if (typeof ev.mediaUrls === "string" && ev.mediaUrls.trim()) {
+            rawMedia.push(...ev.mediaUrls.split(",").map((u: string) => u.trim()).filter(Boolean));
+          }
+          if (ev.posterUrl && typeof ev.posterUrl === "string") {
+            rawMedia.push(ev.posterUrl.trim());
+          }
+          const mediaImages = Array.from(
+            new Set(
+              rawMedia.filter((u) => {
+                const lower = u.toLowerCase();
+                return /^https?:\/\//i.test(u) && !lower.includes(".pdf") && !lower.includes(".doc") && !lower.includes(".ppt") && !lower.includes(".xls");
+              })
+            )
+          );
+          const previewImage = mediaImages[0] || "";
+
+          const submittedByLower = String(ev.submittedBy || "").trim().toLowerCase();
+          const submitterProfile = submittedByLower ? profileByEmail.get(submittedByLower) : undefined;
+          const canDelete = Boolean(
+            viewerEmail && (viewerIsAdmin || (submittedByLower && submittedByLower === viewerEmail))
+          );
+
+          const boardTimestamp = ev.noticeBoardAt || ev.updatedAt || ev.submittedAt || "";
+          const sortTimeMs = boardTimestamp ? new Date(boardTimestamp).getTime() || 0 : 0;
+          return {
+            uuid: ev.id,
+            id: ev.id,
+            slug: createSlug(ev.title, ev.id),
+            title: ev.title || "Untitled Event",
+            type: ev.type || "",
+            category: ev.category || "",
+            categoryType,
+            scheduleType: ev.scheduleType || "",
+            startDate: ev.startDate || "",
+            endDate: ev.endDate || "",
+            rawDates: ev.dates || "",
+            days: ev.days || "",
+            datesDisplay,
+            timeDisplay,
+            venue: ev.venue || "",
+            cost: ev.cost || "",
+            audience: ev.audience || "",
+            description: ev.description || "",
+            contactPerson: ev.contactPerson || "",
+            contact: ev.contact || "",
+            whatsapp: ev.whatsapp || "",
+            email: ev.email || "",
+            website: ev.website || "",
+            websiteLinks: Array.isArray(ev.websiteLinks) ? ev.websiteLinks : [],
+            submitterName: deriveSubmitterName(ev, submitterProfile),
+            submitterAvatarUrl: (submitterProfile && submitterProfile.avatarUrl) ? submitterProfile.avatarUrl : "",
+            canDelete,
+            previewImage,
+            mediaImages,
+            submittedAt: ev.submittedAt || "",
+            updatedAt: ev.updatedAt || "",
+            noticeBoardAt: ev.noticeBoardAt || "",
+            noticeBoardRepostCount: Number(ev.noticeBoardRepostCount || 0),
+            sortTimeMs,
+          };
+        })
+        .filter((ev) => ev.sortTimeMs > 0 && ev.sortTimeMs >= noticeAgeCutoffMs)
+        .sort((a, b) => a.sortTimeMs - b.sortTimeMs);
+
+      res.json({ success: true, events: noticeEvents });
+    } catch (err: any) {
+      console.error("Failed to fetch notice board events:", err);
+      res.status(500).json({ success: false, error: err.message });
     }
   });
 
@@ -2835,6 +3527,8 @@ ${searchQuery || lastMessage}`;
         "Allow: /",
         "Disallow: /dashboard",
         "Disallow: /dashboard.html",
+        "Disallow: /admin",
+        "Disallow: /admin.html",
         "Disallow: /api/",
         "",
         `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
@@ -2847,7 +3541,6 @@ ${searchQuery || lastMessage}`;
       const todayIso = getCurrentTimeInfo("Asia/Kolkata").dateStr;
       const staticPages = [
         { path: "/", changefreq: "daily", priority: "1.0", lastmod: todayIso },
-        { path: "/events", changefreq: "daily", priority: "0.9", lastmod: todayIso },
         { path: "/about", changefreq: "monthly", priority: "0.7" },
         { path: "/submit", changefreq: "monthly", priority: "0.6" },
         { path: "/contact", changefreq: "monthly", priority: "0.5" },
@@ -2881,188 +3574,6 @@ ${searchQuery || lastMessage}`;
     } catch (err) {
       console.error("Error generating sitemap.xml:", err);
       res.status(500).send("Error generating sitemap");
-    }
-  });
-
-  app.get("/events", publicCache(60), async (req, res) => {
-    try {
-      const events = await getActivePublicEvents();
-      const dateSpecific = events.filter((ev) => ev.categoryType === "date-specific").sort(compareDateAndTime);
-      const weekly = events.filter((ev) => ev.categoryType === "weekly").sort(compareWeeklyEvents);
-      const daily = events.filter((ev) => ev.categoryType === "daily").sort(compareStartTime);
-      const orderedEvents = [...dateSpecific, ...weekly, ...daily];
-
-      const canonicalUrl = `${CANONICAL_ORIGIN}/events`;
-      const pageTitle = "Auroville Events & Workshops | AuroConnect";
-      const pageDesc = `Browse ${orderedEvents.length} upcoming events, weekly workshops, tours, and daily happenings across Auroville. Filter schedules or ask AuroConnect AI.`;
-
-      const itemListElements = orderedEvents.slice(0, 50).map((ev, idx) => ({
-        "@type": "ListItem",
-        position: idx + 1,
-        url: `${CANONICAL_ORIGIN}/event/${ev.slug}`,
-        name: ev.title || "Auroville Event",
-      }));
-
-      const collectionJsonLd = JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "CollectionPage",
-        name: pageTitle,
-        description: pageDesc,
-        url: canonicalUrl,
-        mainEntity: {
-          "@type": "ItemList",
-          itemListElement: itemListElements,
-        },
-      }).replace(/</g, "\\u003c");
-
-      const cardsHtml = orderedEvents
-        .map((ev) => {
-          const badge = ev.type ? escapeHtml(ev.type) : ev.categoryType === "daily" ? "Daily" : ev.categoryType === "weekly" ? "Weekly" : "Event";
-          const title = escapeHtml(ev.title || "Auroville Event");
-          const dates = escapeHtml(ev.datesDisplay || "");
-          const time = escapeHtml(ev.timeDisplay || "");
-          const venue = escapeHtml(ev.venue || "");
-          const rawDesc = String(ev.description || "").replace(/\s+/g, " ").trim();
-          const snippet = rawDesc ? escapeHtml(rawDesc.length > 140 ? rawDesc.slice(0, 137) + "..." : rawDesc) : "";
-          const searchHaystack = escapeAttr(
-            `${ev.title || ""} ${ev.type || ""} ${ev.category || ""} ${ev.venue || ""} ${ev.description || ""}`.toLowerCase()
-          );
-
-          return `
-            <a href="/event/${escapeAttr(ev.slug)}" class="dir-card" data-category="${escapeAttr(ev.categoryType)}" data-search="${searchHaystack}">
-              <div class="dir-card-top">
-                <span class="dir-badge">${badge}</span>
-                ${dates ? `<span class="dir-date">${dates}</span>` : ""}
-              </div>
-              <h2 class="dir-title">${title}</h2>
-              <div class="dir-meta">
-                ${time ? `<span>🕒 ${time}</span>` : ""}
-                ${venue ? `<span>📍 ${venue}</span>` : ""}
-              </div>
-              ${snippet ? `<p class="dir-snippet">${snippet}</p>` : ""}
-            </a>`;
-        })
-        .join("\n");
-
-      const html = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(pageTitle)}</title>
-  <meta name="description" content="${escapeAttr(pageDesc)}">
-  <meta name="robots" content="index, follow">
-  <link rel="canonical" href="${canonicalUrl}">
-  <link rel="icon" type="image/png" href="${DEFAULT_LOGO_URL}">
-  <link rel="apple-touch-icon" href="${DEFAULT_LOGO_URL}">
-  <meta property="og:title" content="${escapeAttr(pageTitle)}">
-  <meta property="og:description" content="${escapeAttr(pageDesc)}">
-  <meta property="og:image" content="${DEFAULT_LOGO_URL}">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="${canonicalUrl}">
-  <meta property="og:site_name" content="AuroConnect">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="${escapeAttr(pageTitle)}">
-  <meta name="twitter:description" content="${escapeAttr(pageDesc)}">
-  <meta name="twitter:image" content="${DEFAULT_LOGO_URL}">
-  <script type="application/ld+json">${collectionJsonLd}</script>
-  <style>
-    :root { --accent:#C85A32; --bg:#F5F0EB; --surface:#FFFFFF; --text:#3D2314; --text-secondary:#6E5D4F; --border:#E6DDD5; --shadow:rgba(61,35,20,0.08); --soft:#F9F6F3; }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg:#1A1715; --surface:#24201D; --text:#F5E8DF; --text-secondary:#C4B5A5; --border:#3A342E; --accent:#E07A5F; --shadow:rgba(0,0,0,0.4); --soft:#2A2521; }
-    }
-    body { margin:0; font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
-    main { width:100%; max-width:960px; margin:0 auto; padding:1.75rem 1.25rem 3rem; box-sizing:border-box; flex:1; }
-    .hero-box { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.5rem; box-shadow:0 2px 8px var(--shadow); margin-bottom:1.25rem; }
-    .hero-box h1 { margin:0 0 0.5rem 0; font-size:1.65rem; line-height:1.25; }
-    .hero-box p { margin:0 0 1rem 0; color:var(--text-secondary); font-size:0.95rem; line-height:1.55; }
-    .hero-actions { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; }
-    .ai-cta { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; font-size:0.88rem; padding:0.55rem 1.1rem; border-radius:8px; }
-    .submit-cta { display:inline-block; border:1px solid var(--border); color:var(--text); text-decoration:none; font-weight:600; font-size:0.88rem; padding:0.55rem 1.1rem; border-radius:8px; background:var(--soft); }
-    .controls { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
-    .tabs { display:flex; gap:0.5rem; flex-wrap:wrap; }
-    .tab-btn { border:1px solid var(--border); background:var(--surface); color:var(--text); padding:0.45rem 0.9rem; border-radius:99px; font-size:0.85rem; font-weight:600; cursor:pointer; }
-    .tab-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
-    .search-input { flex:1; min-width:220px; max-width:320px; padding:0.55rem 0.9rem; border:1px solid var(--border); border-radius:99px; background:var(--surface); color:var(--text); font-size:0.9rem; outline:none; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem; }
-    .dir-card { display:flex; flex-direction:column; gap:0.45rem; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:12px; padding:1rem 1.1rem; text-decoration:none; color:inherit; box-shadow:0 2px 6px var(--shadow); transition:transform 0.15s ease, box-shadow 0.15s ease; }
-    .dir-card:hover { transform:translateY(-2px); box-shadow:0 6px 16px var(--shadow); }
-    .dir-card-top { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary); }
-    .dir-badge { color:var(--accent); }
-    .dir-title { margin:0; font-size:1.05rem; line-height:1.35; color:var(--text); }
-    .dir-meta { display:flex; flex-direction:column; gap:0.2rem; font-size:0.84rem; color:var(--text-secondary); }
-    .dir-snippet { margin:0.25rem 0 0 0; font-size:0.83rem; color:var(--text-secondary); line-height:1.45; }
-    .empty-msg { display:none; text-align:center; padding:2rem; color:var(--text-secondary); background:var(--surface); border:1px solid var(--border); border-radius:12px; }
-  </style>
-</head>
-<body>
-  <div class="header"></div>
-  <main>
-    <section class="hero-box">
-      <h1>Auroville Events, Workshops &amp; Community Gatherings</h1>
-      <p>Explore upcoming events, weekly sessions, sound healing, tours, and daily community activities across Auroville. Click any listing for schedules, location details, and contact information.</p>
-      <div class="hero-actions">
-        <a href="/" class="ai-cta">✨ Ask AuroConnect AI Assistant</a>
-        <a href="/submit" class="submit-cta">+ Submit an Event</a>
-      </div>
-    </section>
-
-    <div class="controls">
-      <div class="tabs" id="dir-tabs">
-        <button type="button" class="tab-btn active" data-cat="all">All (${orderedEvents.length})</button>
-        <button type="button" class="tab-btn" data-cat="date-specific">Upcoming (${dateSpecific.length})</button>
-        <button type="button" class="tab-btn" data-cat="weekly">Weekly (${weekly.length})</button>
-        <button type="button" class="tab-btn" data-cat="daily">Daily (${daily.length})</button>
-      </div>
-      <input type="search" id="dir-search" class="search-input" placeholder="Filter by title, topic, or venue...">
-    </div>
-
-    <div class="grid" id="dir-grid">
-      ${cardsHtml}
-    </div>
-    <div class="empty-msg" id="dir-empty">No events match that filter. Try clearing the search or ask our AI assistant on the homepage.</div>
-  </main>
-  <div class="disclaimer"></div>
-  <script>
-    (function() {
-      let currentCat = "all";
-      const tabs = document.querySelectorAll("#dir-tabs .tab-btn");
-      const searchInput = document.getElementById("dir-search");
-      const cards = document.querySelectorAll(".dir-card");
-      const emptyMsg = document.getElementById("dir-empty");
-      function applyFilters() {
-        const q = (searchInput.value || "").trim().toLowerCase();
-        let visible = 0;
-        cards.forEach((card) => {
-          const catOk = currentCat === "all" || card.dataset.category === currentCat;
-          const searchOk = !q || (card.dataset.search || "").includes(q);
-          if (catOk && searchOk) {
-            card.style.display = "flex";
-            visible++;
-          } else {
-            card.style.display = "none";
-          }
-        });
-        if (emptyMsg) emptyMsg.style.display = visible === 0 ? "block" : "none";
-      }
-      tabs.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          tabs.forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          currentCat = btn.dataset.cat || "all";
-          applyFilters();
-        });
-      });
-      if (searchInput) searchInput.addEventListener("input", applyFilters);
-    })();
-  </script>
-  <script src="/common.js" type="module"></script>
-</body>
-</html>`;
-      res.send(html);
-    } catch (err) {
-      console.error("Error rendering /events directory:", err);
-      res.status(500).send("Server Error");
     }
   });
 
@@ -3136,7 +3647,7 @@ ${searchQuery || lastMessage}`;
 
   app.get("/index.html", redirectToCleanPath("/"));
 
-  app.get("/submit", publicCache(300), (req, res) => {
+  app.get("/submit", noCache, (req, res) => {
     res.sendFile(resolveStaticPath("submit.html"));
   });
 
@@ -3147,6 +3658,12 @@ ${searchQuery || lastMessage}`;
   });
 
   app.get("/dashboard.html", redirectToCleanPath("/dashboard"));
+
+  app.get("/admin", noCache, (req, res) => {
+    res.sendFile(resolveStaticPath("admin.html"));
+  });
+
+  app.get("/admin.html", redirectToCleanPath("/admin"));
 
   app.get("/contact", publicCache(300), (req, res) => {
     res.sendFile(resolveStaticPath("contact.html"));
@@ -3426,6 +3943,10 @@ ${searchQuery || lastMessage}`;
 
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`🚀 Server listening on port ${PORT}`);
+    setTimeout(() => {
+      getStrippedAllEvents(false).catch(() => {});
+      getCachedNoticeProfiles(false).catch(() => {});
+    }, 500);
   });
 }
 

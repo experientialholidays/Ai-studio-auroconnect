@@ -255,6 +255,194 @@
             font-size: 0.62rem;
         }
     }
+
+    /* Shared Auroville-Themed Notification Toasts & Inline Feedback */
+    #auro-toast-container {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        width: min(calc(100vw - 24px), 440px);
+        pointer-events: none;
+        box-sizing: border-box;
+    }
+    .auro-toast {
+        pointer-events: auto;
+        width: 100%;
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.72rem;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
+        padding: 0.85rem 0.9rem 0.85rem 0.85rem;
+        box-shadow: 0 12px 30px var(--shadow), 0 3px 10px rgba(0, 0, 0, 0.08);
+        transform: translateY(18px) scale(0.98);
+        opacity: 0;
+        transition: transform 0.24s ease, opacity 0.24s ease;
+        font-family: inherit;
+    }
+    .auro-toast.auro-toast-visible {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    .auro-toast.auro-toast-error {
+        border-left-color: #b42318;
+    }
+    .auro-toast.auro-toast-info {
+        border-left-color: var(--text-secondary);
+    }
+    .auro-toast-icon {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        background: var(--bg);
+        background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+        border: 1px solid var(--border);
+        margin-top: 1px;
+    }
+    .auro-toast-error .auro-toast-icon {
+        background: color-mix(in srgb, #b42318 12%, var(--bg));
+        color: #b42318;
+    }
+    .auro-toast-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+    .auro-toast-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.3;
+    }
+    .auro-toast-message {
+        font-size: 0.83rem;
+        font-weight: 400;
+        color: var(--text-secondary);
+        line-height: 1.42;
+        word-break: break-word;
+    }
+    .auro-toast-pinner {
+        color: var(--accent);
+        font-weight: 700;
+    }
+    .auro-toast-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.2rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+        width: fit-content;
+    }
+    .auro-toast-link:hover {
+        text-decoration: underline;
+    }
+    .auro-toast-close {
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        font-size: 1.15rem;
+        line-height: 1;
+        padding: 0.15rem 0.25rem;
+        cursor: pointer;
+        border-radius: 6px;
+        flex-shrink: 0;
+    }
+    .auro-toast-close:hover {
+        color: var(--text);
+        background: var(--bg);
+    }
+
+    .auro-inline-feedback {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        width: 100%;
+        box-sizing: border-box;
+        background: var(--bg);
+        background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 10px;
+        padding: 0.72rem 0.9rem;
+        color: var(--text);
+        box-shadow: 0 2px 8px var(--shadow);
+        font-size: 0.86rem;
+        line-height: 1.42;
+    }
+    .auro-inline-feedback.auro-inline-feedback-error {
+        border-left-color: #b42318;
+        background: color-mix(in srgb, #b42318 8%, var(--surface));
+    }
+    .auro-inline-feedback-icon {
+        font-size: 1.05rem;
+        line-height: 1.2;
+        flex-shrink: 0;
+        margin-top: 1px;
+    }
+    .auro-inline-feedback-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.18rem;
+    }
+    .auro-inline-feedback-title {
+        font-weight: 700;
+        color: var(--text);
+        font-size: 0.9rem;
+    }
+    .auro-inline-feedback-text {
+        color: var(--text-secondary);
+        font-size: 0.84rem;
+        word-break: break-word;
+    }
+    .auro-inline-feedback-pinner {
+        color: var(--accent);
+        font-weight: 700;
+    }
+    .auro-inline-feedback-link {
+        color: var(--accent);
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 0.83rem;
+        margin-top: 0.12rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.2rem;
+        width: fit-content;
+    }
+    .auro-inline-feedback-link:hover {
+        text-decoration: underline;
+    }
+    @media (max-width: 480px) {
+        #auro-toast-container {
+            bottom: 16px;
+            width: calc(100vw - 20px);
+        }
+        .auro-toast {
+            padding: 0.78rem 0.8rem;
+        }
+    }
   `;
   document.head.appendChild(styleEl);
 
@@ -269,6 +457,208 @@
   }
   window.escapeHTML = window.escapeHTML || escapeHTML;
 
+  function deriveAuroDisplayName(explicitName, emailStr) {
+    const cleanExplicit = String(explicitName || "").trim();
+    if (cleanExplicit) return cleanExplicit;
+    const cleanEmail = String(emailStr || "").trim();
+    if (cleanEmail && cleanEmail.includes("@")) {
+      const localPart = cleanEmail.split("@")[0].replace(/[._-]+/g, " ").trim();
+      if (localPart) {
+        return localPart.replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+    }
+    return "Community Member";
+  }
+  window.deriveAuroDisplayName = deriveAuroDisplayName;
+
+  function getAuroToastContainer() {
+    let container = document.getElementById("auro-toast-container");
+    if (!container) {
+      container = document.createElement("div");
+      container.id = "auro-toast-container";
+      container.setAttribute("aria-live", "polite");
+      container.setAttribute("aria-atomic", "true");
+      document.body.appendChild(container);
+    }
+    return container;
+  }
+
+  function appendPinnerMessage(targetEl, message, pinnerName, pinnerClass) {
+    if (message) {
+      targetEl.appendChild(document.createTextNode(String(message)));
+    }
+    if (pinnerName) {
+      if (message) targetEl.appendChild(document.createTextNode(" "));
+      targetEl.appendChild(document.createTextNode("Pinned by "));
+      const strong = document.createElement("strong");
+      strong.className = pinnerClass;
+      strong.textContent = String(pinnerName);
+      targetEl.appendChild(strong);
+      targetEl.appendChild(document.createTextNode("."));
+    }
+  }
+
+  function showAuroToast(optionsOrMessage, legacyType = "success") {
+    const opts = (typeof optionsOrMessage === "object" && optionsOrMessage !== null)
+      ? optionsOrMessage
+      : { message: String(optionsOrMessage || ""), type: legacyType };
+    const type = opts.type || "success";
+    const isError = type === "error";
+    const isInfo = type === "info";
+    const isPinned = type === "pinned";
+    const defaultIcon = isPinned ? "📌" : (isError ? "⚠️" : (isInfo ? "ℹ️" : "✓"));
+    const iconText = opts.icon || defaultIcon;
+    const duration = typeof opts.duration === "number"
+      ? opts.duration
+      : (isPinned || opts.actionHref ? 5500 : 3600);
+
+    const container = getAuroToastContainer();
+    // Keep at most 3 simultaneous notifications stacked cleanly
+    while (container.children.length >= 3) {
+      container.removeChild(container.firstChild);
+    }
+
+    const toast = document.createElement("div");
+    toast.className = "auro-toast" + (isError ? " auro-toast-error" : (isInfo ? " auro-toast-info" : ""));
+    toast.setAttribute("role", isError ? "alert" : "status");
+
+    const iconEl = document.createElement("span");
+    iconEl.className = "auro-toast-icon";
+    iconEl.setAttribute("aria-hidden", "true");
+    iconEl.textContent = iconText;
+    toast.appendChild(iconEl);
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "auro-toast-body";
+
+    if (opts.title) {
+      const titleEl = document.createElement("div");
+      titleEl.className = "auro-toast-title";
+      titleEl.textContent = String(opts.title);
+      bodyEl.appendChild(titleEl);
+    }
+
+    if (opts.message || opts.pinnerName) {
+      const msgEl = document.createElement("div");
+      msgEl.className = opts.title ? "auro-toast-message" : "auro-toast-title";
+      appendPinnerMessage(msgEl, opts.message || "", opts.pinnerName || "", "auro-toast-pinner");
+      bodyEl.appendChild(msgEl);
+    }
+
+    if (opts.actionHref && opts.actionText) {
+      const linkEl = document.createElement("a");
+      linkEl.className = "auro-toast-link";
+      linkEl.href = String(opts.actionHref);
+      linkEl.textContent = String(opts.actionText);
+      bodyEl.appendChild(linkEl);
+    }
+
+    toast.appendChild(bodyEl);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "auro-toast-close";
+    closeBtn.setAttribute("aria-label", "Dismiss notification");
+    closeBtn.textContent = "×";
+    toast.appendChild(closeBtn);
+
+    let removed = false;
+    const dismiss = () => {
+      if (removed) return;
+      removed = true;
+      toast.classList.remove("auro-toast-visible");
+      setTimeout(() => {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      }, 240);
+    };
+    closeBtn.addEventListener("click", dismiss);
+
+    container.appendChild(toast);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        toast.classList.add("auro-toast-visible");
+      });
+    });
+
+    if (duration > 0) {
+      setTimeout(dismiss, duration);
+    }
+    return toast;
+  }
+  window.showAuroToast = showAuroToast;
+
+  function renderAuroInlineFeedback(containerEl, opts = {}) {
+    if (!containerEl) return;
+    const type = opts.type || "pinned";
+    const isError = type === "error";
+    const iconText = opts.icon || (isError ? "⚠️" : (type === "pinned" ? "📌" : "✓"));
+
+    containerEl.innerHTML = "";
+    containerEl.style.display = "block";
+
+    const card = document.createElement("div");
+    card.className = "auro-inline-feedback" + (isError ? " auro-inline-feedback-error" : "");
+    card.setAttribute("role", isError ? "alert" : "status");
+
+    const iconEl = document.createElement("span");
+    iconEl.className = "auro-inline-feedback-icon";
+    iconEl.setAttribute("aria-hidden", "true");
+    iconEl.textContent = iconText;
+    card.appendChild(iconEl);
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "auro-inline-feedback-body";
+
+    if (opts.title) {
+      const titleEl = document.createElement("div");
+      titleEl.className = "auro-inline-feedback-title";
+      titleEl.textContent = String(opts.title);
+      bodyEl.appendChild(titleEl);
+    }
+
+    if (opts.message || opts.pinnerName) {
+      const textEl = document.createElement("div");
+      textEl.className = "auro-inline-feedback-text";
+      appendPinnerMessage(textEl, opts.message || "", opts.pinnerName || "", "auro-inline-feedback-pinner");
+      bodyEl.appendChild(textEl);
+    }
+
+    if (opts.actionHref && opts.actionText) {
+      const linkEl = document.createElement("a");
+      linkEl.className = "auro-inline-feedback-link";
+      linkEl.href = String(opts.actionHref);
+      linkEl.textContent = String(opts.actionText);
+      bodyEl.appendChild(linkEl);
+    }
+
+    card.appendChild(bodyEl);
+    containerEl.appendChild(card);
+  }
+  window.renderAuroInlineFeedback = renderAuroInlineFeedback;
+
+  function showNoticePinnedNotification(opts = {}) {
+    const title = opts.title || "Pinned on Notice Board!";
+    const message = opts.message || "Your event has been pinned on the Notice Board.";
+    const pinnerName = opts.pinnerName || "";
+    const actionHref = opts.actionHref === false ? "" : (opts.actionHref || "/?tab=notice-board");
+    const actionText = opts.actionText || "View Notice Board →";
+    const payload = {
+      type: "pinned",
+      icon: "📌",
+      title,
+      message,
+      pinnerName,
+      actionHref,
+      actionText,
+      duration: typeof opts.duration === "number" ? opts.duration : 5800
+    };
+    if (opts.inlineEl) {
+      renderAuroInlineFeedback(opts.inlineEl, payload);
+    }
+    return showAuroToast(payload);
+  }
+  window.showNoticePinnedNotification = showNoticePinnedNotification;
+
   const firebaseConfig = {
     apiKey: "AIzaSyDZ87VkavGphOCIOfD3a-nhOSxI2wcpuMg",
     authDomain: "auro-connect.firebaseapp.com",
@@ -279,15 +669,35 @@
     measurementId: "G-S4L4Z530CS"
   };
 
-  let firebaseApp, firebaseAuth, authInstance = null;
+  let firebaseApp, firebaseAuth, firebaseFirestore, authInstance = null, firestoreInstance = null;
   let savedLightboxScrollPositions = [];
   try {
     firebaseApp = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js");
     firebaseAuth = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-auth.js");
+    firebaseFirestore = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js");
     
     const apps = firebaseApp.getApps();
     const app = apps.length > 0 ? apps[0] : firebaseApp.initializeApp(firebaseConfig);
     authInstance = firebaseAuth.getAuth(app);
+    firestoreInstance = firebaseFirestore.getFirestore(app);
+    window._commonFirebaseApp = app;
+    window._commonAuthInstance = authInstance;
+
+    window.getAuroAuthToken = async () => {
+      try {
+        if (authInstance && authInstance.currentUser) {
+          return await authInstance.currentUser.getIdToken();
+        }
+      } catch (_e) {}
+      return "";
+    };
+
+    window.deleteAuroEvent = async (eventId) => {
+      if (!authInstance || !authInstance.currentUser || !firestoreInstance || !firebaseFirestore) {
+        throw new Error("Please sign in to delete this notice.");
+      }
+      await firebaseFirestore.deleteDoc(firebaseFirestore.doc(firestoreInstance, "events", eventId));
+    };
   } catch (err) {
     console.error("Failed to initialize Firebase Auth in common.js", err);
   }
@@ -302,10 +712,10 @@
     
     const pathname = window.location.pathname;
     const isIndex = pathname === "/" || pathname.endsWith("index.html");
-    const isEvents = pathname === "/events" || pathname === "/events/";
     const isAbout = pathname === "/about" || pathname.endsWith("about.html");
     const isSubmit = pathname === "/submit" || pathname.endsWith("submit.html");
     const isDashboard = pathname === "/dashboard" || pathname.endsWith("dashboard.html");
+    const isAdmin = pathname === "/admin" || pathname.endsWith("admin.html");
     const isContact = pathname === "/contact" || pathname.endsWith("contact.html");
     const isPrivacy = pathname === "/privacy" || pathname.endsWith("privacy.html");
     const isTerms = pathname === "/terms" || pathname.endsWith("terms.html");
@@ -317,7 +727,6 @@
     
     menuHtml += `
       <a href="#" id="common-menu-new-session" style="${isIndex ? "font-weight: bold;" : ""}">New Session</a>
-      <a href="/events" style="${isEvents ? "font-weight: bold;" : ""}">Browse Events</a>
       <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
       <a href="/submit" id="common-menu-submit-link" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
       <a href="/dashboard" style="${isDashboard ? "font-weight: bold;" : ""}">Dashboard</a>
@@ -357,8 +766,6 @@
     disclaimerEl.innerHTML = `
       <div class="disclaimer-note">“AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”</div>
       <div class="disclaimer-links">
-        <a href="/events" style="${isEvents ? "font-weight: bold;" : ""}">Events</a>
-        <span>•</span>
         <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
         <span>•</span>
         <a href="/submit" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
@@ -425,7 +832,7 @@
           } else if (authInstance) {
             try {
               await firebaseAuth.signOut(authInstance);
-              if (isSubmit || isDashboard) {
+              if (isSubmit || isDashboard || isAdmin) {
                 location.reload();
               }
             } catch (err) {
@@ -433,7 +840,7 @@
             }
           }
         } else {
-          if (isSubmit || isDashboard) {
+          if (isSubmit || isDashboard || isAdmin) {
             const googleLoginBtn = document.getElementById("google-login");
             if (googleLoginBtn) {
               googleLoginBtn.click();
@@ -631,6 +1038,7 @@
   if (authInstance && firebaseAuth) {
     firebaseAuth.onAuthStateChanged(authInstance, async (user) => {
       window._commonUserIsBlocked = false;
+      window._commonCurrentUser = user || null;
       if (user && user.email) {
         try {
           const res = await fetch(`/api/check_blocked?email=${encodeURIComponent(user.email.trim().toLowerCase())}`);
@@ -641,6 +1049,9 @@
         } catch (_e) {}
       }
       renderHeader(user);
+      window.dispatchEvent(new CustomEvent("auro-auth-changed", {
+        detail: { user: user || null }
+      }));
     });
   }
 })();

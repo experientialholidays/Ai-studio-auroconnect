@@ -641,41 +641,838 @@
         0% { transform: rotate(0deg); }
         100% { transform: rotate(360deg); }
     }
+
+    /* MAIN TABS BAR (CHAT BOARD VS NOTICE BOARD) */
+    .main-tabs-bar {
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 clamp(0.5rem, 2.5vw, 1.5rem);
+        gap: clamp(0.35rem, 1.5vw, 0.85rem);
+        flex-shrink: 0;
+    }
+    .main-tab-btn {
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--text-secondary);
+        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: clamp(0.98rem, 0.86rem + 0.8vw, 1.24rem);
+        font-weight: 700;
+        letter-spacing: -0.012em;
+        line-height: 1.2;
+        padding: 0.82rem 1.45rem;
+        min-height: 50px;
+        flex: 1 1 0;
+        max-width: 280px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        white-space: nowrap;
+        transition: color 0.18s ease, border-color 0.18s ease, font-size 0.15s ease;
+    }
+    @media (max-width: 480px) {
+        .main-tab-btn {
+            font-size: clamp(0.92rem, 4vw, 1.08rem);
+            font-weight: 600;
+            letter-spacing: -0.015em;
+            padding: 0.82rem 0.75rem;
+            gap: 0.35rem;
+        }
+    }
+    @media (min-width: 900px) {
+        .main-tab-btn {
+            font-size: 1.22rem;
+            font-weight: 700;
+            letter-spacing: -0.008em;
+            padding: 0.88rem 1.8rem;
+        }
+    }
+    .main-tab-btn:hover {
+        color: var(--text);
+    }
+    .main-tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+    }
+    .notice-count-badge {
+        background: var(--accent);
+        color: #ffffff;
+        border: none;
+        border-radius: 99px;
+        font-size: clamp(0.7rem, 0.65rem + 0.2vw, 0.8rem);
+        font-weight: 700;
+        min-width: 20px;
+        text-align: center;
+        padding: 0.14rem 0.48rem;
+        line-height: 1.2;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+    }
+
+    .tab-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* NOTICE BOARD VIEW — Instagram / WhatsApp Channel Scroll Feed */
+    #notice-board-window {
+        position: relative;
+        flex: 1;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        background: var(--bg);
+        box-sizing: border-box;
+    }
+    .notice-feed-wrap {
+        width: 100%;
+        max-width: 660px;
+        margin: 0 auto;
+        min-height: 100%;
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+    }
+    .notice-toolbar {
+        width: 100%;
+        box-sizing: border-box;
+        flex: none;
+        z-index: 10;
+        background: var(--surface);
+        display: none; /* Hidden for now; change back to flex to show Search & Refresh */
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .notice-search-input {
+        flex: 1;
+        min-width: 0;
+        padding: 0.5rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.86rem;
+        font-family: inherit;
+        outline: none;
+    }
+    .notice-search-input:focus {
+        border-color: var(--accent);
+    }
+    .notice-refresh-btn {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 99px;
+        padding: 0.48rem 0.9rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        flex: none;
+        transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .notice-refresh-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    #notice-board-list {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(1.05rem, 0.9rem + 0.45vw, 1.35rem);
+        padding: clamp(1rem, 0.85rem + 0.45vw, 1.35rem) 0.75rem 1.25rem;
+        box-sizing: border-box;
+    }
+    .notice-post {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(61, 35, 20, 0.08);
+        padding-bottom: 0.95rem;
+        margin-top: clamp(0.2rem, 0.15rem + 0.2vw, 0.35rem);
+        cursor: pointer;
+        transition: box-shadow 0.16s ease, transform 0.16s ease;
+    }
+    .notice-post:hover {
+        box-shadow: 0 6px 16px rgba(61, 35, 20, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-post {
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+        }
+        .notice-post:hover {
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+        }
+    }
+    .notice-card-pin {
+        position: absolute;
+        top: -0.66em;
+        font-size: clamp(1.02rem, 0.78rem + 1vw, 1.58rem);
+        line-height: 1;
+        z-index: 4;
+        pointer-events: none;
+        user-select: none;
+        filter: drop-shadow(0 2px 3px rgba(26, 15, 10, 0.28));
+    }
+    .notice-card-pin.left {
+        left: 0.62em;
+    }
+    .notice-card-pin.right {
+        right: 0.62em;
+    }
+    .notice-post-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(0.35rem, 0.25rem + 0.3vw, 0.6rem);
+        min-height: clamp(46px, 42px + 1vw, 54px);
+        padding: clamp(0.45rem, 0.4rem + 0.25vw, 0.65rem) clamp(0.65rem, 0.55rem + 0.45vw, 1rem);
+        background: rgba(61, 35, 20, 0.045);
+        border-bottom: 1px solid var(--border);
+        border-top-left-radius: 10px;
+        border-top-right-radius: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-post-header {
+            background: rgba(255, 255, 255, 0.045);
+        }
+    }
+    .notice-author-wrap {
+        display: flex;
+        align-items: center;
+        gap: clamp(0.38rem, 0.3rem + 0.25vw, 0.55rem);
+        min-width: 0;
+        flex: 1;
+    }
+    .notice-avatar {
+        width: clamp(26px, 23px + 0.75vw, 34px);
+        height: clamp(26px, 23px + 0.75vw, 34px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.7rem, 0.64rem + 0.2vw, 0.84rem);
+        font-weight: 700;
+        color: #ffffff;
+        flex-shrink: 0;
+        letter-spacing: 0.02em;
+        user-select: none;
+        overflow: hidden;
+    }
+    .notice-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .notice-author-text {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        gap: 0.1rem;
+    }
+    .notice-submitter-name {
+        font-size: clamp(0.9rem, 0.84rem + 0.25vw, 1.06rem);
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--accent);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .notice-post-submeta {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .notice-header-right {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(0.15rem, 0.08rem + 0.35vw, 0.45rem);
+        flex-shrink: 0;
+    }
+    .notice-whatsapp-icon-btn {
+        background: transparent;
+        border: none;
+        width: clamp(34px, 30px + 1.1vw, 42px);
+        height: clamp(34px, 30px + 1.1vw, 42px);
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #16a34a;
+        text-decoration: none;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.12s ease;
+        flex-shrink: 0;
+    }
+    .notice-whatsapp-icon-btn:hover {
+        background: rgba(22, 163, 74, 0.12);
+        transform: translateY(-1px);
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-whatsapp-icon-btn {
+            color: #4ade80;
+        }
+        .notice-whatsapp-icon-btn:hover {
+            background: rgba(74, 222, 128, 0.16);
+        }
+    }
+    .notice-share-icon-btn {
+        background: transparent;
+        border: none;
+        width: clamp(34px, 30px + 1.1vw, 42px);
+        height: clamp(34px, 30px + 1.1vw, 42px);
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        cursor: pointer;
+        border-radius: 50%;
+        transition: background-color 0.15s ease, color 0.15s ease;
+        flex-shrink: 0;
+    }
+    .notice-share-icon-btn:hover {
+        background: rgba(61, 35, 20, 0.08);
+        color: var(--text);
+    }
+    .notice-share-icon-btn.copied {
+        color: #15803d;
+        background: rgba(21, 128, 61, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-share-icon-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+    }
+    .notice-delete-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(0.15rem, 0.08rem + 0.3vw, 0.35rem);
+        flex-shrink: 0;
+    }
+    .notice-delete-icon-btn {
+        background: transparent;
+        border: none;
+        width: clamp(34px, 30px + 1.1vw, 42px);
+        height: clamp(34px, 30px + 1.1vw, 42px);
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #b91c1c;
+        cursor: pointer;
+        border-radius: 50%;
+        transition: background-color 0.15s ease;
+        flex-shrink: 0;
+    }
+    .notice-delete-icon-btn:hover {
+        background: rgba(220, 38, 38, 0.1);
+    }
+    .notice-delete-confirm-btn {
+        background: #dc2626;
+        color: #ffffff;
+        border: none;
+        width: clamp(31px, 27px + 1vw, 38px);
+        height: clamp(31px, 27px + 1vw, 38px);
+        padding: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .notice-delete-cancel-btn {
+        background: transparent;
+        color: var(--text-secondary);
+        border: 1px solid var(--border);
+        width: clamp(31px, 27px + 1vw, 38px);
+        height: clamp(31px, 27px + 1vw, 38px);
+        padding: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .notice-whatsapp-icon-btn svg,
+    .notice-share-icon-btn svg,
+    .notice-delete-icon-btn svg {
+        width: clamp(19px, 17px + 0.65vw, 25px);
+        height: clamp(19px, 17px + 0.65vw, 25px);
+        display: block;
+    }
+    .notice-delete-confirm-btn svg,
+    .notice-delete-cancel-btn svg {
+        width: clamp(16px, 14px + 0.5vw, 20px);
+        height: clamp(16px, 14px + 0.5vw, 20px);
+        display: block;
+    }
+    .notice-delete-error {
+        display: none;
+        font-size: 0.78rem;
+        color: #dc2626;
+        padding: 0.25rem 0.85rem;
+    }
+    .notice-delete-error:not(:empty) {
+        display: block;
+    }
+
+    /* Media Carousel / Stage sized dynamically to image with Notice Board background */
+    .notice-media-stage {
+        position: relative;
+        width: 100%;
+        margin: 0.55rem 0 0;
+        background: var(--bg);
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-img-btn {
+        width: 100%;
+        background: var(--bg);
+        border: none;
+        padding: 0;
+        margin: 0;
+        cursor: zoom-in;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-stage-img {
+        display: block;
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: 78vh;
+        background: var(--bg);
+        transition: opacity 0.18s ease;
+    }
+    .notice-carousel-counter {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        background: rgba(20, 16, 14, 0.72);
+        color: #ffffff;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 99px;
+        pointer-events: none;
+    }
+    .notice-carousel-arrow {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(20, 16, 14, 0.65);
+        color: #ffffff;
+        font-size: 1.15rem;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-carousel-arrow.prev { left: 10px; }
+    .notice-carousel-arrow.next { right: 10px; }
+    .notice-carousel-arrow:hover {
+        background: rgba(20, 16, 14, 0.88);
+    }
+    .notice-carousel-dots {
+        display: flex;
+        justify-content: center;
+        gap: 5px;
+        padding: 0.45rem 0 0.1rem;
+    }
+    .notice-carousel-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--border);
+        border: none;
+        padding: 0;
+        cursor: pointer;
+    }
+    .notice-carousel-dot.active {
+        background: var(--accent);
+    }
+
+    .notice-title-row {
+        padding: 0.42rem 1rem 0.28rem;
+        display: flex;
+        flex-direction: column;
+    }
+    .notice-post-title {
+        font-size: 1.24rem;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.3;
+        letter-spacing: -0.015em;
+        margin: 0;
+    }
+
+    /* Schedule + Full Location Strip */
+    .notice-action-row {
+        display: flex;
+        flex-direction: column;
+        padding: 0.1rem 1rem 0.25rem;
+    }
+    .notice-when-where {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        width: 100%;
+        min-width: 0;
+    }
+    .notice-schedule-line {
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: var(--accent);
+        line-height: 1.4;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .notice-location-line {
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--text);
+        line-height: 1.4;
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    /* Instagram / WhatsApp Caption & Feed Details */
+    .notice-caption-body {
+        padding: 0.1rem 1rem 0.22rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .notice-action-row + .notice-caption-body {
+        margin: 0.05rem 1rem 0;
+        padding: 0.32rem 0 0.25rem;
+        border-top: 1px solid var(--border);
+    }
+    .notice-post-desc {
+        font-size: 0.91rem;
+        color: var(--text);
+        line-height: 1.45;
+        white-space: pre-line;
+        margin: 0;
+    }
+    .notice-feed-meta {
+        padding: 0.25rem 1rem 0.05rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.2rem 0.45rem;
+        font-size: 0.83rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+        line-height: 1.4;
+    }
+    .notice-caption-body + .notice-feed-meta,
+    .notice-action-row + .notice-feed-meta {
+        margin: 0.05rem 1rem 0;
+        padding: 0.32rem 0 0.05rem;
+        border-top: 1px solid var(--border);
+    }
+    .notice-feed-meta-sep {
+        opacity: 0.55;
+    }
+    .notice-post-footer {
+        padding: 0.5rem 1rem 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+    .notice-unseen-divider {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.55rem 1rem;
+        background: rgba(200, 90, 50, 0.09);
+        border-bottom: 1px solid var(--border);
+    }
+    .notice-unseen-divider span {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--accent);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        padding: 0.2rem 0.85rem;
+        letter-spacing: 0.02em;
+        box-shadow: 0 1px 4px var(--shadow);
+    }
+    .notice-jump-latest-btn {
+        position: fixed;
+        right: 18px;
+        bottom: 82px;
+        z-index: 30;
+        display: none;
+        align-items: center;
+        gap: 0.3rem;
+        background: var(--surface);
+        color: var(--accent);
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        padding: 0.45rem 0.85rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+        box-shadow: 0 4px 14px var(--shadow);
+    }
+    .notice-jump-latest-btn.visible {
+        display: inline-flex;
+    }
+    .notice-jump-latest-btn:hover {
+        border-color: var(--accent);
+    }
+
+    .notice-bottom-bar {
+        padding: 0.75rem 1.25rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    .notice-submit-cta {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        width: 100%;
+        max-width: 360px;
+        background: var(--accent);
+        color: #ffffff !important;
+        text-decoration: none !important;
+        font-weight: 700;
+        font-size: 0.95rem;
+        padding: 0.68rem 1.35rem;
+        border-radius: 1.5rem;
+        box-shadow: 0 3px 10px var(--shadow);
+        transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .notice-submit-cta:hover {
+        transform: translateY(-1px);
+        opacity: 0.95;
+    }
+    .notice-empty-state {
+        text-align: center;
+        padding: 3rem 1.25rem;
+        color: var(--text-secondary);
+        font-size: 0.92rem;
+    }
+
+    /* Expandable Image Lightbox — sized to image with frosted theme backdrop */
+    #notice-image-lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 100001;
+        background: rgba(245, 240, 235, 0.82);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        box-sizing: border-box;
+    }
+    @media (prefers-color-scheme: dark) {
+        #notice-image-lightbox {
+            background: rgba(26, 23, 21, 0.8);
+        }
+    }
+    #notice-image-lightbox.open {
+        display: flex;
+    }
+    #notice-lightbox-frame {
+        position: relative;
+        width: fit-content;
+        height: fit-content;
+        max-width: 92vw;
+        max-height: 82vh;
+        background: var(--bg);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 12px 36px rgba(61, 35, 20, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-lightbox-close {
+        position: absolute;
+        top: 16px;
+        right: 18px;
+        z-index: 2;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 2px 10px var(--shadow);
+        font-size: 1.65rem;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-lightbox-close:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+    .notice-lightbox-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: 0 2px 10px var(--shadow);
+        font-size: 1.5rem;
+        cursor: pointer;
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+    .notice-lightbox-nav.visible {
+        display: flex;
+    }
+    .notice-lightbox-nav.prev { left: 16px; }
+    .notice-lightbox-nav.next { right: 16px; }
+    #notice-lightbox-img {
+        display: block;
+        max-width: 92vw;
+        max-height: 82vh;
+        width: auto;
+        height: auto;
+        background: transparent;
+    }
+    #notice-lightbox-caption {
+        margin-top: 0.75rem;
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 99px;
+        padding: 0.35rem 0.9rem;
+        font-size: 0.86rem;
+        font-weight: 500;
+        text-align: center;
+        max-width: 90vw;
+        line-height: 1.35;
+        box-shadow: 0 2px 10px var(--shadow);
+    }
+    #notice-lightbox-caption:empty {
+        display: none;
+    }
     </style>
 </head>
 <body>
 
 <div class="header"></div>
 
-<main id="chat-window">
-    <div id="welcome-message-bubble" class="msg bot">
-        <div class="msg-content">
-            <h1 style="margin: 0 0 0.45rem 0; font-size: 1.05rem; color: var(--accent); line-height: 1.35;">Discover, Explore &amp; Navigate Auroville</h1>
-            <p>🌟 Welcome to Auroville Explorer! 🌟</p>
-            <p>I am your AI companion, here to help you explore and experience Auroville. 🌿✨</p>
-            <p>Auroville is a place to experience yourself and the world differently—to grow, create, and connect.</p>
-            <p>Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.</p>
-            <p>Curious about Auroville events, sound healing sessions, Matrimandir visits, or local workshops? Just ask below, or <a href="/events">browse all upcoming Auroville events →</a></p>
+<nav class="main-tabs-bar" aria-label="Main Views">
+    <button type="button" id="tab-btn-chat" class="main-tab-btn active" onclick="switchMainTab('chat')">Chat Board</button>
+    <button type="button" id="tab-btn-notice-board" class="main-tab-btn" onclick="switchMainTab('notice-board')">Notice Board <span id="notice-board-count" class="notice-count-badge" style="display:none;">0</span></button>
+</nav>
+
+<div id="chat-tab-panel" class="tab-panel">
+    <main id="chat-window">
+        <div id="welcome-message-bubble" class="msg bot">
+            <div class="msg-content">
+                <h1 style="margin: 0 0 0.45rem 0; font-size: 1.05rem; color: var(--accent); line-height: 1.35;">Discover, Explore &amp; Navigate Auroville</h1>
+                <p>🌟 Welcome to Auroville Explorer! 🌟</p>
+                <p>I am your AI companion, here to help you explore and experience Auroville. 🌿✨</p>
+                <p>Auroville is a place to experience yourself and the world differently—to grow, create, and connect.</p>
+                <p>Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.</p>
+                <p>Curious about Auroville events, sound healing sessions, Matrimandir visits, or local workshops? Just ask below, or check the <a href="#notice-board" onclick="event.preventDefault(); if (typeof switchMainTab === 'function') switchMainTab('notice-board');">Notice Board →</a></p>
+            </div>
+        </div>
+    </main>
+
+    <div id="presets-bar" class="presets-bar">
+        <div class="presets-bar-inner"></div>
+    </div>
+
+    <div class="input-area">
+        <div class="input-box">
+            <input type="text" id="user-input" placeholder="Ask about Auroville..." aria-label="Ask about Auroville">
+            <button class="send-btn" id="send-btn" aria-label="Send message">➤</button>
         </div>
     </div>
-</main>
-
-<div id="presets-bar" class="presets-bar">
-    <div class="presets-bar-inner"></div>
 </div>
 
-<div class="input-area">
-    <div class="input-box">
-        <input type="text" id="user-input" placeholder="Ask about Auroville..." aria-label="Ask about Auroville">
-        <button class="send-btn" id="send-btn" aria-label="Send message">➤</button>
+<section id="notice-board-tab-panel" class="tab-panel" style="display: none;" aria-label="Community Notice Board">
+    <div class="notice-toolbar">
+        <input type="search" id="notice-search-input" class="notice-search-input" placeholder="Search events, venues, or dates (e.g. Dec, 8 Dec, 1-10 Dec)..." aria-label="Filter notice board events">
+        <button type="button" id="notice-refresh-btn" class="notice-refresh-btn" onclick="refreshNoticeBoardManual()">Refresh</button>
     </div>
+    <div id="notice-board-window">
+        <div class="notice-feed-wrap">
+            <div id="notice-board-list">
+                <div class="notice-empty-state">Loading Notice Board...</div>
+            </div>
+        </div>
+        <button type="button" id="notice-jump-latest-btn" class="notice-jump-latest-btn" onclick="scrollNoticeBoardToBottom()" aria-label="Jump to latest events">↓ Latest</button>
+    </div>
+    <div class="notice-bottom-bar">
+        <a href="/submit?post=1" class="notice-submit-cta">📌 Post</a>
+    </div>
+</section>
+
+<!-- Expandable Image Lightbox for Notice Board -->
+<div id="notice-image-lightbox" role="dialog" aria-modal="true" aria-label="Expanded notice image">
+    <button type="button" id="notice-lightbox-close" class="notice-lightbox-close" aria-label="Close image">&times;</button>
+    <button type="button" id="notice-lightbox-prev" class="notice-lightbox-nav prev" aria-label="Previous image">&lsaquo;</button>
+    <div id="notice-lightbox-frame">
+        <img id="notice-lightbox-img" src="" alt="Expanded event poster">
+    </div>
+    <button type="button" id="notice-lightbox-next" class="notice-lightbox-nav next" aria-label="Next image">&rsaquo;</button>
+    <div id="notice-lightbox-caption"></div>
 </div>
 
 <div class="disclaimer">
     <div class="disclaimer-note">“AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”</div>
     <div class="disclaimer-links">
-        <a href="/events">Events</a>
-        <span>•</span>
         <a href="/about">About</a>
         <span>•</span>
         <a href="/submit">Submit</a>
@@ -1200,6 +1997,1150 @@ Let's explore Auroville together. 💫`;
     fetchSavitriQuote();
     connect();
     loadPresets();
+
+    // --- Notice Board Tab & Feed Logic ---
+    let noticeBoardEvents = [];
+    let noticeBoardLoaded = false;
+    const NOTICE_PAGE_SIZE = 50;
+    let noticeVisibleLimit = NOTICE_PAGE_SIZE;
+    let confirmingDeleteId = null;
+    const carouselIndexByEvent = new Map();
+    let lightboxImages = [];
+    let lightboxIndex = 0;
+    let lightboxMetaCaption = "";
+    const NOTICE_SEEN_KEY = "auro_notice_last_seen_ms";
+    let activeUnseenCutoffMs = null;
+    let needsInitialNoticeScroll = false;
+    let noticeSeenObserver = null;
+
+    function getStoredSeenMs() {
+        try {
+            const raw = localStorage.getItem(NOTICE_SEEN_KEY);
+            if (!raw) return 0;
+            const num = Number(raw);
+            return Number.isFinite(num) && num > 0 ? num : 0;
+        } catch (_) {
+            return 0;
+        }
+    }
+
+    function updateNoticeUnseenBadge() {
+        const countBadge = document.getElementById("notice-board-count");
+        if (!countBadge) return;
+        const seenMs = getStoredSeenMs();
+        const unseenCount = noticeBoardEvents.filter((ev) => Number(ev.sortTimeMs || 0) > seenMs).length;
+        if (unseenCount > 0) {
+            countBadge.textContent = String(unseenCount);
+            countBadge.style.display = "inline-block";
+            countBadge.title = unseenCount === 1 ? "1 unseen event" : `${unseenCount} unseen events`;
+        } else {
+            countBadge.textContent = "0";
+            countBadge.style.display = "none";
+            countBadge.title = "";
+        }
+    }
+
+    function markNoticeTimeSeen(ms) {
+        const ts = Number(ms || 0);
+        if (!ts || ts <= 0) return;
+        const cur = getStoredSeenMs();
+        if (ts > cur) {
+            try {
+                localStorage.setItem(NOTICE_SEEN_KEY, String(ts));
+            } catch (_) {}
+            updateNoticeUnseenBadge();
+        }
+    }
+
+    function isNoticeBoardActive() {
+        const noticePanel = document.getElementById("notice-board-tab-panel");
+        return Boolean(noticePanel && noticePanel.style.display !== "none");
+    }
+
+    function updateJumpLatestVisibility() {
+        const boardWin = document.getElementById("notice-board-window");
+        const jumpBtn = document.getElementById("notice-jump-latest-btn");
+        if (!boardWin || !jumpBtn) return;
+        if (!isNoticeBoardActive()) {
+            jumpBtn.classList.remove("visible");
+            return;
+        }
+        const distFromBottom = boardWin.scrollHeight - boardWin.scrollTop - boardWin.clientHeight;
+        jumpBtn.classList.toggle("visible", distFromBottom > 260);
+    }
+
+    function scrollNoticeBoardToBottom() {
+        const boardWin = document.getElementById("notice-board-window");
+        if (!boardWin) return;
+        boardWin.scrollTo({ top: boardWin.scrollHeight, behavior: "smooth" });
+        if (noticeBoardEvents.length > 0) {
+            const latestMs = Math.max(...noticeBoardEvents.map((ev) => Number(ev.sortTimeMs || 0)));
+            markNoticeTimeSeen(latestMs);
+        }
+    }
+    window.scrollNoticeBoardToBottom = scrollNoticeBoardToBottom;
+
+    function positionNoticeBoardScroll() {
+        if (!needsInitialNoticeScroll || !isNoticeBoardActive()) return;
+        const boardWin = document.getElementById("notice-board-window");
+        if (!boardWin) return;
+        requestAnimationFrame(() => {
+            const divider = document.getElementById("notice-unseen-divider");
+            if (divider) {
+                const targetTop = divider.getBoundingClientRect().top - boardWin.getBoundingClientRect().top + boardWin.scrollTop - 6;
+                boardWin.scrollTop = Math.max(0, targetTop);
+            } else {
+                boardWin.scrollTop = boardWin.scrollHeight;
+            }
+            needsInitialNoticeScroll = false;
+            updateJumpLatestVisibility();
+        });
+    }
+
+    function escapeNoticeHtml(str) {
+        if (str === null || str === undefined) return "";
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function getAvatarInitials(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return "AC";
+        const words = clean.split(/[\s/@._-]+/).filter(Boolean);
+        if (words.length >= 2) {
+            return (words[0][0] + words[1][0]).toUpperCase();
+        }
+        return clean.slice(0, 2).toUpperCase();
+    }
+
+    const AVATAR_PALETTE = [
+        "#C85A32", "#4B6B50", "#8A5A3C", "#2F6D78",
+        "#7D4E57", "#5E6D3B", "#9A6324", "#4A586E"
+    ];
+    function getAvatarColor(name) {
+        const str = String(name || "AuroConnect");
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash |= 0;
+        }
+        return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+    }
+
+    function formatBoardDateTime(isoStr) {
+        if (!isoStr) return "";
+        const dt = new Date(isoStr);
+        if (isNaN(dt.getTime())) return "";
+        return dt.toLocaleString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        });
+    }
+
+    function updateLightboxSlide() {
+        const imgEl = document.getElementById("notice-lightbox-img");
+        const captionEl = document.getElementById("notice-lightbox-caption");
+        const prevBtn = document.getElementById("notice-lightbox-prev");
+        const nextBtn = document.getElementById("notice-lightbox-next");
+        if (!imgEl || lightboxImages.length === 0) return;
+
+        imgEl.src = lightboxImages[lightboxIndex];
+        if (captionEl) {
+            const countText = lightboxImages.length > 1 ? ` (${lightboxIndex + 1}/${lightboxImages.length})` : "";
+            captionEl.textContent = lightboxMetaCaption + countText;
+        }
+        const hasMulti = lightboxImages.length > 1;
+        if (prevBtn) prevBtn.classList.toggle("visible", hasMulti);
+        if (nextBtn) nextBtn.classList.toggle("visible", hasMulti);
+    }
+
+    function openNoticeLightbox(imagesArr, startIdx, title, submitterText) {
+        const lightbox = document.getElementById("notice-image-lightbox");
+        if (!lightbox || !imagesArr || imagesArr.length === 0) return;
+        lightboxImages = imagesArr;
+        lightboxIndex = Math.max(0, Math.min(startIdx || 0, imagesArr.length - 1));
+        lightboxMetaCaption = submitterText ? `${title} — ${submitterText}` : (title || "");
+        updateLightboxSlide();
+        lightbox.classList.add("open");
+    }
+
+    function closeNoticeLightbox() {
+        const lightbox = document.getElementById("notice-image-lightbox");
+        const imgEl = document.getElementById("notice-lightbox-img");
+        if (lightbox) lightbox.classList.remove("open");
+        if (imgEl) imgEl.src = "";
+        lightboxImages = [];
+    }
+
+    const noticeLightboxEl = document.getElementById("notice-image-lightbox");
+    const noticeLightboxCloseBtn = document.getElementById("notice-lightbox-close");
+    const noticeLightboxPrevBtn = document.getElementById("notice-lightbox-prev");
+    const noticeLightboxNextBtn = document.getElementById("notice-lightbox-next");
+
+    if (noticeLightboxEl) {
+        noticeLightboxEl.addEventListener("click", (e) => {
+            if (e.target === noticeLightboxEl) closeNoticeLightbox();
+        });
+    }
+    if (noticeLightboxCloseBtn) {
+        noticeLightboxCloseBtn.addEventListener("click", closeNoticeLightbox);
+    }
+    if (noticeLightboxPrevBtn) {
+        noticeLightboxPrevBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (lightboxImages.length > 1) {
+                lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+                updateLightboxSlide();
+            }
+        });
+    }
+    if (noticeLightboxNextBtn) {
+        noticeLightboxNextBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (lightboxImages.length > 1) {
+                lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+                updateLightboxSlide();
+            }
+        });
+    }
+    document.addEventListener("keydown", (e) => {
+        if (!noticeLightboxEl || !noticeLightboxEl.classList.contains("open")) return;
+        if (e.key === "Escape") closeNoticeLightbox();
+        else if (e.key === "ArrowLeft" && lightboxImages.length > 1) {
+            lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+            updateLightboxSlide();
+        } else if (e.key === "ArrowRight" && lightboxImages.length > 1) {
+            lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+            updateLightboxSlide();
+        }
+    });
+
+    function promptNoticeDelete(eventId) {
+        confirmingDeleteId = eventId;
+        renderNoticeBoardList();
+    }
+
+    function cancelNoticeDelete() {
+        confirmingDeleteId = null;
+        renderNoticeBoardList();
+    }
+
+    async function confirmNoticeDelete(eventId) {
+        const confirmBtn = document.querySelector(`[data-confirm-del="${CSS.escape(eventId)}"]`);
+        const errEl = document.querySelector(`[data-del-err="${CSS.escape(eventId)}"]`);
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+        }
+        try {
+            if (typeof window.deleteAuroEvent !== "function") {
+                throw new Error("Delete is still initializing, please try again.");
+            }
+            await window.deleteAuroEvent(eventId);
+            confirmingDeleteId = null;
+            noticeBoardEvents = noticeBoardEvents.filter((ev) => ev.id !== eventId);
+            updateNoticeUnseenBadge();
+            renderNoticeBoardList();
+            if (typeof window.getAuroAuthToken === "function") {
+                window.getAuroAuthToken().then((tok) => {
+                    if (tok) {
+                        fetch("/api/events/invalidate-cache", {
+                            method: "POST",
+                            headers: { "Authorization": "Bearer " + tok }
+                        }).catch(() => {});
+                    }
+                }).catch(() => {});
+            }
+        } catch (err) {
+            console.error("Failed to delete notice:", err);
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+            }
+            if (errEl) {
+                errEl.textContent = err && err.message ? err.message : "Could not delete notice.";
+            }
+        }
+    }
+
+    async function shareNoticePost(ev, btn) {
+        const shareUrl = `${window.location.origin}/event/${ev.slug}`;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: ev.title, url: shareUrl });
+                return;
+            }
+        } catch (_e) {}
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            if (btn) {
+                const origHtml = btn.innerHTML;
+                const origTitle = btn.title;
+                btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+                btn.classList.add("copied");
+                btn.title = "Link copied!";
+                setTimeout(() => {
+                    btn.innerHTML = origHtml;
+                    btn.classList.remove("copied");
+                    btn.title = origTitle || "Share event";
+                }, 1600);
+            }
+        } catch (_err) {}
+    }
+
+    const NOTICE_FULL_MONTHS = [
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december"
+    ];
+    const NOTICE_WEEKDAY_TOKENS = [
+        { idx: 0, keys: ["sunday", "sun"] },
+        { idx: 1, keys: ["monday", "mon"] },
+        { idx: 2, keys: ["tuesday", "tue", "tues"] },
+        { idx: 3, keys: ["wednesday", "wed"] },
+        { idx: 4, keys: ["thursday", "thu", "thur", "thurs"] },
+        { idx: 5, keys: ["friday", "fri"] },
+        { idx: 6, keys: ["saturday", "sat"] }
+    ];
+
+    function parseNoticeMonthToken(raw) {
+        const clean = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
+        if (clean.length < 3) return -1;
+        for (let i = 0; i < NOTICE_FULL_MONTHS.length; i++) {
+            if (NOTICE_FULL_MONTHS[i].startsWith(clean)) return i;
+        }
+        return -1;
+    }
+
+    function normalizeNoticeYear(rawY, fallbackYear) {
+        if (!rawY) return fallbackYear;
+        const n = Number(String(rawY).replace(/[^0-9]/g, ""));
+        if (!Number.isFinite(n) || n <= 0) return fallbackYear;
+        return n < 100 ? 2000 + n : n;
+    }
+
+    function makeNoticeDayBounds(year, monthIdx, dayNum) {
+        const startDt = new Date(year, monthIdx, dayNum, 0, 0, 0, 0);
+        if (startDt.getFullYear() !== year || startDt.getMonth() !== monthIdx || startDt.getDate() !== dayNum) {
+            return null;
+        }
+        const endDt = new Date(year, monthIdx, dayNum, 23, 59, 59, 999);
+        return { startMs: startDt.getTime(), endMs: endDt.getTime(), year, monthIdx, dayNum, isMonthOnly: false };
+    }
+
+    function makeNoticeMonthBounds(year, monthIdx) {
+        const startDt = new Date(year, monthIdx, 1, 0, 0, 0, 0);
+        const endDt = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
+        return { startMs: startDt.getTime(), endMs: endDt.getTime(), year, monthIdx, dayNum: 1, isMonthOnly: true };
+    }
+
+    function parseNoticeSingleDate(rawStr, defaultYear) {
+        const s = String(rawStr || "")
+            .trim()
+            .replace(/(\d)(st|nd|rd|th)\b/gi, "$1")
+            .replace(/['’]/g, " ")
+            .replace(/,/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        if (!s) return null;
+
+        // 1. ISO YYYY-MM-DD or YYYY/MM/DD
+        let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        if (m) {
+            return makeNoticeDayBounds(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        }
+
+        // 2. Numeric DD/MM[/YYYY] or DD-MM[-YYYY]
+        m = s.match(/^(\d{1,2})[-/](\d{1,2})(?:[-/](\d{2,4}))?$/);
+        if (m) {
+            const p1 = Number(m[1]);
+            const p2 = Number(m[2]);
+            const y = normalizeNoticeYear(m[3], defaultYear);
+            if (p2 >= 1 && p2 <= 12 && p1 >= 1 && p1 <= 31) {
+                return makeNoticeDayBounds(y, p2 - 1, p1);
+            }
+            if (p1 >= 1 && p1 <= 12 && p2 >= 1 && p2 <= 31) {
+                return makeNoticeDayBounds(y, p1 - 1, p2);
+            }
+            return null;
+        }
+
+        // 3. Day + Month [+ Year] (e.g. "8 dec", "08 December 2026", "17 Oct 26", "8-dec")
+        m = s.match(/^(\d{1,2})[\s/-]+([a-zA-Z]+)(?:[\s/-]+(\d{2,4}))?$/);
+        if (m) {
+            const mIdx = parseNoticeMonthToken(m[2]);
+            if (mIdx >= 0) {
+                return makeNoticeDayBounds(normalizeNoticeYear(m[3], defaultYear), mIdx, Number(m[1]));
+            }
+        }
+
+        // 4. Month + Day [+ Year] (e.g. "dec 8", "December 8 2026", "dec-8")
+        m = s.match(/^([a-zA-Z]+)[\s/-]+(\d{1,2})(?:[\s/-]+(\d{2,4}))?$/);
+        if (m) {
+            const mIdx = parseNoticeMonthToken(m[1]);
+            if (mIdx >= 0) {
+                return makeNoticeDayBounds(normalizeNoticeYear(m[3], defaultYear), mIdx, Number(m[2]));
+            }
+        }
+
+        // 5. Month only [+ Year] (e.g. "dec", "December", "dec 2026")
+        m = s.match(/^([a-zA-Z]+)(?:[\s/-]+(\d{2,4}))?$/);
+        if (m) {
+            const mIdx = parseNoticeMonthToken(m[1]);
+            if (mIdx >= 0) {
+                return makeNoticeMonthBounds(normalizeNoticeYear(m[2], defaultYear), mIdx);
+            }
+        }
+
+        return null;
+    }
+
+    function parseNoticeDateRange(rawQuery, defaultYear = new Date().getFullYear()) {
+        const cleaned = String(rawQuery || "")
+            .trim()
+            .replace(/(\d)(st|nd|rd|th)\b/gi, "$1")
+            .replace(/['’]/g, " ")
+            .replace(/,/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        if (!cleaned) return null;
+
+        // Pattern A: Shorthand same-month "1 to 10 dec", "1-10 dec", "1 10 december 2026"
+        let m = cleaned.match(/^(\d{1,2})\s*(?:to|until|till|\.\.|–|—|-|&|\s+)\s*(\d{1,2})[\s/-]+([a-zA-Z]+)(?:[\s/-]+(\d{2,4}))?$/i);
+        if (m) {
+            const mIdx = parseNoticeMonthToken(m[3]);
+            if (mIdx >= 0) {
+                const yr = normalizeNoticeYear(m[4], defaultYear);
+                const d1 = makeNoticeDayBounds(yr, mIdx, Number(m[1]));
+                const d2 = makeNoticeDayBounds(yr, mIdx, Number(m[2]));
+                if (d1 && d2) {
+                    return {
+                        startMs: Math.min(d1.startMs, d2.startMs),
+                        endMs: Math.max(d1.endMs, d2.endMs),
+                        isMonthOnly: false
+                    };
+                }
+            }
+        }
+
+        // Pattern B: Shorthand same-month "dec 1 to 10", "dec 1-10", "december 1 15 2026"
+        m = cleaned.match(/^([a-zA-Z]+)[\s/-]+(\d{1,2})\s*(?:to|until|till|\.\.|–|—|-|&|\s+)\s*(\d{1,2})(?:[\s/-]+(\d{2,4}))?$/i);
+        if (m) {
+            const mIdx = parseNoticeMonthToken(m[1]);
+            if (mIdx >= 0) {
+                const yr = normalizeNoticeYear(m[4], defaultYear);
+                const d1 = makeNoticeDayBounds(yr, mIdx, Number(m[2]));
+                const d2 = makeNoticeDayBounds(yr, mIdx, Number(m[3]));
+                if (d1 && d2) {
+                    return {
+                        startMs: Math.min(d1.startMs, d2.startMs),
+                        endMs: Math.max(d1.endMs, d2.endMs),
+                        isMonthOnly: false
+                    };
+                }
+            }
+        }
+
+        // Pattern C: Explicit range words/symbols ("to", "until", "till", "..", "–", "—", or spaced/compact "-")
+        const explicitSepRegex = /\s+(?:to|until|till)\s+|\s*(?:\.\.|–|—)\s*|\s+-\s+/i;
+        if (explicitSepRegex.test(cleaned)) {
+            const parts = cleaned.split(explicitSepRegex).map((p) => p.trim()).filter(Boolean);
+            if (parts.length === 2) {
+                const left = parseNoticeSingleDate(parts[0], defaultYear);
+                const right = parseNoticeSingleDate(parts[1], left ? left.year : defaultYear);
+                if (left && right) {
+                    let endMs = right.endMs;
+                    if (right.startMs < left.startMs && !/\d{4}/.test(parts[1])) {
+                        const wrapped = right.isMonthOnly
+                            ? makeNoticeMonthBounds(left.year + 1, right.monthIdx)
+                            : makeNoticeDayBounds(left.year + 1, right.monthIdx, right.dayNum);
+                        if (wrapped) endMs = wrapped.endMs;
+                    }
+                    return {
+                        startMs: Math.min(left.startMs, endMs),
+                        endMs: Math.max(left.startMs, endMs),
+                        isMonthOnly: false
+                    };
+                }
+            }
+        }
+
+        // Try splitting on unspaced '-' between two date expressions (e.g. "8 dec-15 dec" or "01/12-10/12")
+        const dashIndices = [];
+        for (let i = 1; i < cleaned.length - 1; i++) {
+            if (cleaned[i] === "-") dashIndices.push(i);
+        }
+        for (const idx of dashIndices) {
+            const leftStr = cleaned.slice(0, idx).trim();
+            const rightStr = cleaned.slice(idx + 1).trim();
+            const left = parseNoticeSingleDate(leftStr, defaultYear);
+            const right = parseNoticeSingleDate(rightStr, left ? left.year : defaultYear);
+            if (left && right) {
+                let endMs = right.endMs;
+                if (right.startMs < left.startMs && !/\d{4}/.test(rightStr)) {
+                    const wrapped = right.isMonthOnly
+                        ? makeNoticeMonthBounds(left.year + 1, right.monthIdx)
+                        : makeNoticeDayBounds(left.year + 1, right.monthIdx, right.dayNum);
+                    if (wrapped) endMs = wrapped.endMs;
+                }
+                return {
+                    startMs: Math.min(left.startMs, endMs),
+                    endMs: Math.max(left.startMs, endMs),
+                    isMonthOnly: false
+                };
+            }
+        }
+
+        // Pattern D: Single date or single month (check BEFORE space-gap two-date split)
+        const single = parseNoticeSingleDate(cleaned, defaultYear);
+        if (single) {
+            return {
+                startMs: single.startMs,
+                endMs: single.endMs,
+                isMonthOnly: single.isMonthOnly
+            };
+        }
+
+        // Pattern E: Space/gap-separated two-date range (e.g. "1 dec 10 dec", "dec 1 dec 10", "01/12 10/12", "nov dec")
+        const tokens = cleaned.split(/\s+/);
+        for (let i = 1; i < tokens.length; i++) {
+            const leftStr = tokens.slice(0, i).join(" ");
+            const rightStr = tokens.slice(i).join(" ");
+            const left = parseNoticeSingleDate(leftStr, defaultYear);
+            const right = parseNoticeSingleDate(rightStr, left ? left.year : defaultYear);
+            if (left && right) {
+                let endMs = right.endMs;
+                if (right.startMs < left.startMs && !/\d{4}/.test(rightStr)) {
+                    const wrapped = right.isMonthOnly
+                        ? makeNoticeMonthBounds(left.year + 1, right.monthIdx)
+                        : makeNoticeDayBounds(left.year + 1, right.monthIdx, right.dayNum);
+                    if (wrapped) endMs = wrapped.endMs;
+                }
+                return {
+                    startMs: Math.min(left.startMs, endMs),
+                    endMs: Math.max(left.startMs, endMs),
+                    isMonthOnly: false
+                };
+            }
+        }
+
+        return null;
+    }
+
+    function extractNoticeEventWeekdays(ev) {
+        const cat = String(ev.category || ev.categoryType || "").toLowerCase();
+        const sched = String(ev.scheduleType || "").toLowerCase();
+        const rawDays = `${ev.days || ""} ${ev.datesDisplay || ""}`.toLowerCase();
+        if (cat.includes("daily") || rawDays.includes("all day") || rawDays.includes("daily") || rawDays.includes("every day")) {
+            return new Set([0, 1, 2, 3, 4, 5, 6]);
+        }
+        const matched = new Set();
+        NOTICE_WEEKDAY_TOKENS.forEach(({ idx, keys }) => {
+            if (keys.some((k) => new RegExp(`\\b${k}\\b`, "i").test(rawDays))) {
+                matched.add(idx);
+            }
+        });
+        if (matched.size > 0) return matched;
+        if (cat.includes("weekly") || sched === "recurring") {
+            return new Set([0, 1, 2, 3, 4, 5, 6]);
+        }
+        return null;
+    }
+
+    function getNoticeEventDateSpans(ev) {
+        const spans = [];
+        const defaultYr = ev.sortTimeMs ? new Date(ev.sortTimeMs).getFullYear() : new Date().getFullYear();
+
+        const startStr = String(ev.startDate || "").trim();
+        const endStr = String(ev.endDate || "").trim();
+        if (startStr) {
+            const s = parseNoticeSingleDate(startStr, defaultYr);
+            const e = endStr ? parseNoticeSingleDate(endStr, s ? s.year : defaultYr) : null;
+            if (s && e) {
+                spans.push({ startMs: Math.min(s.startMs, e.startMs), endMs: Math.max(s.endMs, e.endMs) });
+            } else if (s) {
+                spans.push({ startMs: s.startMs, endMs: s.endMs });
+            }
+        }
+
+        const rawList = [];
+        if (Array.isArray(ev.rawDates)) {
+            rawList.push(...ev.rawDates.map(String));
+        } else if (typeof ev.rawDates === "string" && ev.rawDates.trim()) {
+            const trimmed = ev.rawDates.trim();
+            if (trimmed.startsWith("[")) {
+                try {
+                    const parsedArr = JSON.parse(trimmed.replace(/'/g, '"'));
+                    if (Array.isArray(parsedArr)) rawList.push(...parsedArr.map(String));
+                } catch (_) {
+                    rawList.push(...trimmed.split(/,\s*/));
+                }
+            } else {
+                rawList.push(...trimmed.split(/,\s*/));
+            }
+        }
+        if (spans.length === 0 && rawList.length === 0 && ev.datesDisplay) {
+            rawList.push(...String(ev.datesDisplay).split(/,\s*/));
+        }
+
+        rawList.forEach((item) => {
+            const cleanItem = String(item || "").trim();
+            if (!cleanItem) return;
+            const rng = parseNoticeDateRange(cleanItem, defaultYr);
+            if (rng) {
+                spans.push({ startMs: rng.startMs, endMs: rng.endMs });
+            }
+        });
+
+        return spans;
+    }
+
+    function doesNoticeEventMatchDateRange(ev, qRange) {
+        if (!qRange) return false;
+        const cat = String(ev.category || ev.categoryType || "").toLowerCase();
+        const sched = String(ev.scheduleType || "").toLowerCase();
+        const isRecurring = cat.includes("daily") || cat.includes("weekly") || sched === "recurring";
+
+        const spans = getNoticeEventDateSpans(ev);
+
+        if (isRecurring) {
+            const weekdays = extractNoticeEventWeekdays(ev);
+            let winStart = qRange.startMs;
+            let winEnd = qRange.endMs;
+            if (spans.length > 0) {
+                const evMin = Math.min(...spans.map((s) => s.startMs));
+                const evMax = Math.max(...spans.map((s) => s.endMs));
+                winStart = Math.max(winStart, evMin);
+                winEnd = Math.min(winEnd, evMax);
+                if (winStart > winEnd) return false;
+            }
+            if (!weekdays || weekdays.size === 7) return true;
+            const maxScanDays = 370;
+            const cursor = new Date(winStart);
+            cursor.setHours(0, 0, 0, 0);
+            for (let i = 0; i < maxScanDays && cursor.getTime() <= winEnd; i++) {
+                if (weekdays.has(cursor.getDay())) return true;
+                cursor.setDate(cursor.getDate() + 1);
+            }
+            return false;
+        }
+
+        if (spans.length > 0) {
+            return spans.some((sp) => sp.startMs <= qRange.endMs && sp.endMs >= qRange.startMs);
+        }
+
+        const postMs = Number(ev.sortTimeMs || 0);
+        if (postMs > 0) {
+            return postMs >= qRange.startMs && postMs <= qRange.endMs;
+        }
+        return false;
+    }
+
+    function matchesNoticeSearch(ev, rawQuery) {
+        const q = String(rawQuery || "").trim();
+        if (!q) return true;
+        const qLower = q.toLowerCase();
+        const hay = `${ev.title || ""} ${ev.submitterName || ""} ${ev.type || ""} ${ev.cost || ""} ${ev.audience || ""} ${ev.venue || ""} ${ev.description || ""} ${ev.datesDisplay || ""} ${ev.timeDisplay || ""} ${ev.days || ""}`.toLowerCase();
+
+        const qRange = parseNoticeDateRange(q);
+        if (qRange) {
+            return doesNoticeEventMatchDateRange(ev, qRange) || hay.includes(qLower);
+        }
+
+        if (hay.includes(qLower)) return true;
+
+        // Mixed query support: e.g. "yoga 1 to 10 dec" or "8 dec music"
+        const words = q.split(/\s+/);
+        if (words.length >= 2) {
+            for (let splitAt = 1; splitAt < words.length; splitAt++) {
+                const tailRange = parseNoticeDateRange(words.slice(splitAt).join(" "));
+                if (tailRange) {
+                    const textPart = words.slice(0, splitAt).join(" ").toLowerCase();
+                    if (hay.includes(textPart) && doesNoticeEventMatchDateRange(ev, tailRange)) {
+                        return true;
+                    }
+                }
+                const headRange = parseNoticeDateRange(words.slice(0, splitAt).join(" "));
+                if (headRange) {
+                    const textPart = words.slice(splitAt).join(" ").toLowerCase();
+                    if (hay.includes(textPart) && doesNoticeEventMatchDateRange(ev, headRange)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    function renderNoticeBoardList() {
+        const listEl = document.getElementById("notice-board-list");
+        const searchEl = document.getElementById("notice-search-input");
+        if (!listEl) return;
+
+        const q = (searchEl ? searchEl.value : "").trim();
+        const filtered = noticeBoardEvents.filter((ev) => matchesNoticeSearch(ev, q));
+
+        if (filtered.length === 0) {
+            listEl.innerHTML = `<div class="notice-empty-state">${
+                noticeBoardEvents.length === 0
+                    ? "No events have been posted on the Notice Board in the last 45 days. Tap <strong>📌 Post</strong> below to post a new event or repost a past one."
+                    : "No notices match your search filter."
+            }</div>`;
+            return;
+        }
+
+        const TRASH_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+        const CHECK_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        const CLOSE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+        const SHARE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
+        const WHATSAPP_SVG = `<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.69-1.41 1.32-1.95 1.4-.5.08-1.13.11-1.82-.11-.42-.14-.96-.32-1.65-.61-2.91-1.26-4.81-4.19-4.96-4.38-.15-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.58.83 2.02.9 2.17.07.15.12.33.02.52-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.19.74-.86.94-1.15.2-.29.4-.24.67-.14.27.1 1.73.81 2.03.96.3.15.5.22.57.34.08.12.08.7-.16 1.39z"/></svg>`;
+
+        function resolveNoticeWhatsAppUrl(evObj) {
+            const eventTitle = (evObj && evObj.title) ? evObj.title : "Event";
+            const dateOrDay = (evObj && (evObj.datesDisplay || evObj.rawDates || evObj.days)) ? String(evObj.datesDisplay || evObj.rawDates || evObj.days).trim() : "";
+            const locationStr = (evObj && evObj.venue) ? String(evObj.venue).trim() : "";
+            const datePart = dateOrDay ? `"${dateOrDay}"` : "";
+            const locationPart = locationStr ? ` at ${locationStr}` : "";
+            const draftMessage = `Hi! I came across the "${eventTitle}" event${datePart ? ` scheduled for ${datePart}` : ""}${locationPart} on auroconnect.info. Could you please share more details about the event?`;
+
+            const candidates = [evObj && evObj.whatsapp, evObj && evObj.contact];
+            for (const raw of candidates) {
+                const rawStr = String(raw || "").trim();
+                if (!rawStr) continue;
+                if (/^https?:\/\//i.test(rawStr)) {
+                    try {
+                        const url = new URL(rawStr);
+                        url.searchParams.set("text", draftMessage);
+                        return url.toString();
+                    } catch (_) {
+                        return rawStr;
+                    }
+                }
+                let digits = rawStr.replace(/\D/g, "");
+                if (digits.length < 7) continue;
+                if (digits.length === 10) digits = "91" + digits;
+                return `https://wa.me/${digits}?text=${encodeURIComponent(draftMessage)}`;
+            }
+            return "";
+        }
+
+        if (noticeSeenObserver) {
+            noticeSeenObserver.disconnect();
+            noticeSeenObserver = null;
+        }
+
+        const totalFiltered = filtered.length;
+        const startIdx = Math.max(0, totalFiltered - noticeVisibleLimit);
+        const visibleEvents = filtered.slice(startIdx);
+        const hasOlderEvents = startIdx > 0;
+
+        const cutoffMs = activeUnseenCutoffMs !== null ? activeUnseenCutoffMs : getStoredSeenMs();
+        const unseenInFeed = !q ? visibleEvents.filter((ev) => Number(ev.sortTimeMs || 0) > cutoffMs) : [];
+        const firstUnseenId = unseenInFeed.length > 0 ? unseenInFeed[0].id : null;
+
+        listEl.innerHTML = "";
+        if (hasOlderEvents) {
+            const olderWrap = document.createElement("div");
+            olderWrap.style.cssText = "display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg);";
+            const remainingOlder = startIdx;
+            const olderBtn = document.createElement("button");
+            olderBtn.type = "button";
+            olderBtn.className = "notice-refresh-btn";
+            olderBtn.textContent = `Load ${Math.min(NOTICE_PAGE_SIZE, remainingOlder)} More Events (${remainingOlder} earlier remaining)`;
+            olderBtn.onclick = () => {
+                const boardWinEl = document.getElementById("notice-board-window");
+                const prevHeight = boardWinEl ? boardWinEl.scrollHeight : 0;
+                const prevTop = boardWinEl ? boardWinEl.scrollTop : 0;
+                noticeVisibleLimit += NOTICE_PAGE_SIZE;
+                needsInitialNoticeScroll = false;
+                renderNoticeBoardList();
+                if (boardWinEl && prevHeight > 0) {
+                    boardWinEl.scrollTop = prevTop + (boardWinEl.scrollHeight - prevHeight);
+                }
+            };
+            olderWrap.appendChild(olderBtn);
+            listEl.appendChild(olderWrap);
+        }
+        visibleEvents.forEach((ev) => {
+            if (firstUnseenId && ev.id === firstUnseenId) {
+                const divider = document.createElement("div");
+                divider.className = "notice-unseen-divider";
+                divider.id = "notice-unseen-divider";
+                divider.innerHTML = `<span>${unseenInFeed.length} ${unseenInFeed.length === 1 ? "Unseen Event" : "Unseen Events"}</span>`;
+                listEl.appendChild(divider);
+            }
+            const post = document.createElement("article");
+            post.className = "notice-post";
+            post.dataset.sortMs = String(ev.sortTimeMs || 0);
+
+            const leftPin = document.createElement("span");
+            leftPin.className = "notice-card-pin left";
+            leftPin.setAttribute("aria-hidden", "true");
+            leftPin.textContent = "📌";
+            const rightPin = document.createElement("span");
+            rightPin.className = "notice-card-pin right";
+            rightPin.setAttribute("aria-hidden", "true");
+            rightPin.textContent = "📌";
+            post.appendChild(leftPin);
+            post.appendChild(rightPin);
+
+            const dateTimeStr = formatBoardDateTime(ev.noticeBoardAt || ev.updatedAt || ev.submittedAt);
+            const submitterDisplay = ev.submitterName || "Community Member";
+            const avatarInitials = getAvatarInitials(submitterDisplay);
+            const avatarColor = getAvatarColor(submitterDisplay);
+
+            const scheduleParts = [];
+            if (ev.datesDisplay) scheduleParts.push(ev.datesDisplay);
+            if (ev.timeDisplay) scheduleParts.push(ev.timeDisplay);
+
+            const rawDesc = String(ev.description || "").trim();
+            const shownDesc = rawDesc.length > 180 ? rawDesc.slice(0, 177).trimEnd() + "..." : rawDesc;
+
+            const images = Array.isArray(ev.mediaImages) && ev.mediaImages.length > 0
+                ? ev.mediaImages
+                : (ev.previewImage ? [ev.previewImage] : []);
+
+            const deleteHtml = ev.canDelete
+                ? (confirmingDeleteId === ev.id
+                    ? `<div class="notice-delete-controls">
+                           <button type="button" class="notice-delete-confirm-btn" data-confirm-del="${escapeNoticeHtml(ev.id)}" title="Confirm delete" aria-label="Confirm delete">${CHECK_SVG}</button>
+                           <button type="button" class="notice-delete-cancel-btn" data-cancel-del="${escapeNoticeHtml(ev.id)}" title="Cancel delete" aria-label="Cancel delete">${CLOSE_SVG}</button>
+                       </div>`
+                    : `<div class="notice-delete-controls">
+                           <button type="button" class="notice-delete-icon-btn" data-req-del="${escapeNoticeHtml(ev.id)}" title="Delete event" aria-label="Delete event">${TRASH_SVG}</button>
+                       </div>`)
+                : "";
+
+            const whatsappHref = resolveNoticeWhatsAppUrl(ev);
+            const whatsappHtml = whatsappHref
+                ? `<a href="${escapeNoticeHtml(whatsappHref)}" target="_blank" rel="noopener noreferrer" class="notice-whatsapp-icon-btn" title="WhatsApp Contact" aria-label="Contact on WhatsApp">${WHATSAPP_SVG}</a>`
+                : "";
+
+            // 1. Author Header (Avatar + Submitter Name + WhatsApp Contact + Share icon + Icon-only Owner/Admin Delete)
+            const headerDiv = document.createElement("div");
+            headerDiv.className = "notice-post-header";
+            const avatarUrl = typeof ev.submitterAvatarUrl === "string" && /^https?:\/\//i.test(ev.submitterAvatarUrl.trim())
+                ? ev.submitterAvatarUrl.trim()
+                : "";
+            headerDiv.innerHTML = `
+                <div class="notice-author-wrap">
+                    <div class="notice-avatar" style="background:${avatarColor};" aria-hidden="true">${avatarUrl ? `<img src="${escapeNoticeHtml(avatarUrl)}" alt="${escapeNoticeHtml(submitterDisplay)}" class="notice-avatar-img" loading="lazy">` : escapeNoticeHtml(avatarInitials)}</div>
+                    <div class="notice-author-text">
+                        <span class="notice-submitter-name">${escapeNoticeHtml(submitterDisplay)}</span>
+                    </div>
+                </div>
+                <div class="notice-header-right">
+                    ${whatsappHtml}
+                    <button type="button" class="notice-share-icon-btn" data-share-post="${escapeNoticeHtml(ev.id)}" title="Share event" aria-label="Share event">${SHARE_SVG}</button>
+                    ${deleteHtml}
+                </div>
+            `;
+            const waBtnEl = headerDiv.querySelector(".notice-whatsapp-icon-btn");
+            if (waBtnEl) {
+                waBtnEl.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                });
+            }
+            const avatarImgEl = headerDiv.querySelector(".notice-avatar-img");
+            if (avatarImgEl) {
+                avatarImgEl.addEventListener("error", () => {
+                    const box = avatarImgEl.parentElement;
+                    if (box) box.textContent = avatarInitials;
+                });
+            }
+            post.appendChild(headerDiv);
+
+            if (ev.canDelete) {
+                const errDiv = document.createElement("div");
+                errDiv.className = "notice-delete-error";
+                errDiv.setAttribute("data-del-err", ev.id);
+                post.appendChild(errDiv);
+            }
+
+            // 2. Title on Top
+            const titleRow = document.createElement("div");
+            titleRow.className = "notice-title-row";
+            titleRow.innerHTML = `<h3 class="notice-post-title">${escapeNoticeHtml(ev.title)}</h3>`;
+            post.appendChild(titleRow);
+
+            // 3. Date & Time + Full Location on next line
+            const actionRow = document.createElement("div");
+            actionRow.className = "notice-action-row";
+            actionRow.innerHTML = `
+                <div class="notice-when-where">
+                    <div class="notice-schedule-line">${escapeNoticeHtml(scheduleParts.join(" · ") || "Community Event")}</div>
+                    ${ev.venue ? `<div class="notice-location-line">📍 ${escapeNoticeHtml(ev.venue)}</div>` : ""}
+                </div>
+            `;
+            post.appendChild(actionRow);
+
+            // 4. Description Preview
+            if (shownDesc) {
+                const captionBody = document.createElement("div");
+                captionBody.className = "notice-caption-body";
+                captionBody.innerHTML = `<p class="notice-post-desc">${escapeNoticeHtml(shownDesc)}</p>`;
+                post.appendChild(captionBody);
+            }
+
+            // 5. Cost at the Bottom Above Image
+            if (ev.cost && String(ev.cost).trim()) {
+                const rawCost = String(ev.cost).trim();
+                const costDisplay = rawCost.startsWith("💰") ? rawCost : `💰 ${rawCost}`;
+                const bottomMetaEl = document.createElement("div");
+                bottomMetaEl.className = "notice-feed-meta";
+                bottomMetaEl.innerHTML = `<span class="notice-feed-meta-item">${escapeNoticeHtml(costDisplay)}</span>`;
+                post.appendChild(bottomMetaEl);
+            }
+
+            // 4. Full-Width Image / Carousel Stage (Below Text)
+            if (images.length > 0) {
+                let currentIdx = carouselIndexByEvent.get(ev.id) || 0;
+                if (currentIdx >= images.length) currentIdx = 0;
+
+                const stage = document.createElement("div");
+                stage.className = "notice-media-stage";
+
+                const imgBtn = document.createElement("button");
+                imgBtn.type = "button";
+                imgBtn.className = "notice-img-btn";
+                imgBtn.setAttribute("aria-label", `Expand image for ${ev.title}`);
+
+                const imgEl = document.createElement("img");
+                imgEl.src = images[currentIdx];
+                imgEl.alt = ev.title || "Event poster";
+                imgEl.loading = "lazy";
+                imgEl.className = "notice-stage-img";
+
+                imgBtn.appendChild(imgEl);
+                imgBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    const idxNow = carouselIndexByEvent.get(ev.id) || 0;
+                    openNoticeLightbox(images, idxNow, ev.title, dateTimeStr ? `${submitterDisplay} · ${dateTimeStr}` : submitterDisplay);
+                });
+                stage.appendChild(imgBtn);
+
+                let dotsRow = null;
+                let counterBadge = null;
+
+                const syncCarousel = (nextIdx) => {
+                    carouselIndexByEvent.set(ev.id, nextIdx);
+                    imgEl.src = images[nextIdx];
+                    if (counterBadge) counterBadge.textContent = `${nextIdx + 1} / ${images.length}`;
+                    if (dotsRow) {
+                        Array.from(dotsRow.children).forEach((dot, dIdx) => {
+                            dot.classList.toggle("active", dIdx === nextIdx);
+                        });
+                    }
+                };
+
+                if (images.length > 1) {
+                    counterBadge = document.createElement("span");
+                    counterBadge.className = "notice-carousel-counter";
+                    counterBadge.textContent = `${currentIdx + 1} / ${images.length}`;
+                    stage.appendChild(counterBadge);
+
+                    const prevBtn = document.createElement("button");
+                    prevBtn.type = "button";
+                    prevBtn.className = "notice-carousel-arrow prev";
+                    prevBtn.setAttribute("aria-label", "Previous photo");
+                    prevBtn.innerHTML = "&lsaquo;";
+                    prevBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const idxNow = carouselIndexByEvent.get(ev.id) || 0;
+                        syncCarousel((idxNow - 1 + images.length) % images.length);
+                    });
+
+                    const nextBtn = document.createElement("button");
+                    nextBtn.type = "button";
+                    nextBtn.className = "notice-carousel-arrow next";
+                    nextBtn.setAttribute("aria-label", "Next photo");
+                    nextBtn.innerHTML = "&rsaquo;";
+                    nextBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        const idxNow = carouselIndexByEvent.get(ev.id) || 0;
+                        syncCarousel((idxNow + 1) % images.length);
+                    });
+
+                    stage.appendChild(prevBtn);
+                    stage.appendChild(nextBtn);
+                }
+
+                post.appendChild(stage);
+
+                if (images.length > 1) {
+                    dotsRow = document.createElement("div");
+                    dotsRow.className = "notice-carousel-dots";
+                    images.forEach((_, dIdx) => {
+                        const dot = document.createElement("button");
+                        dot.type = "button";
+                        dot.className = "notice-carousel-dot" + (dIdx === currentIdx ? " active" : "");
+                        dot.setAttribute("aria-label", `Image ${dIdx + 1}`);
+                        dot.addEventListener("click", (e) => {
+                            e.stopPropagation();
+                            syncCarousel(dIdx);
+                        });
+                        dotsRow.appendChild(dot);
+                    });
+                    post.appendChild(dotsRow);
+                }
+            }
+
+            // 5. Post Date & Time at Bottom Left
+            if (dateTimeStr) {
+                const footerDiv = document.createElement("div");
+                footerDiv.className = "notice-post-footer";
+                footerDiv.innerHTML = `<span class="notice-post-submeta">${escapeNoticeHtml(dateTimeStr)}</span>`;
+                post.appendChild(footerDiv);
+            }
+
+            // Click anywhere on event post (except buttons/links/images) to open the full event detail page
+            post.addEventListener("click", (e) => {
+                if (e.target.closest("a, button")) return;
+                if (ev.slug) {
+                    window.location.href = `/event/${encodeURIComponent(ev.slug)}`;
+                }
+            });
+
+            const reqDelBtn = post.querySelector("[data-req-del]");
+            if (reqDelBtn) reqDelBtn.addEventListener("click", (e) => { e.stopPropagation(); promptNoticeDelete(ev.id); });
+
+            const confDelBtn = post.querySelector("[data-confirm-del]");
+            if (confDelBtn) confDelBtn.addEventListener("click", (e) => { e.stopPropagation(); confirmNoticeDelete(ev.id); });
+
+            const cancelDelBtn = post.querySelector("[data-cancel-del]");
+            if (cancelDelBtn) cancelDelBtn.addEventListener("click", (e) => { e.stopPropagation(); cancelNoticeDelete(); });
+
+            const shareBtn = post.querySelector("[data-share-post]");
+            if (shareBtn) shareBtn.addEventListener("click", (e) => { e.stopPropagation(); shareNoticePost(ev, shareBtn); });
+
+            listEl.appendChild(post);
+        });
+
+        const boardWin = document.getElementById("notice-board-window");
+        if (boardWin && "IntersectionObserver" in window) {
+            noticeSeenObserver = new IntersectionObserver((entries) => {
+                if (!isNoticeBoardActive()) return;
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        const ms = Number(entry.target.dataset.sortMs || 0);
+                        if (ms > 0) markNoticeTimeSeen(ms);
+                    }
+                });
+            }, { root: boardWin, threshold: 0.35 });
+            listEl.querySelectorAll(".notice-post").forEach((el) => noticeSeenObserver.observe(el));
+        }
+
+        positionNoticeBoardScroll();
+        updateJumpLatestVisibility();
+    }
+
+    async function loadNoticeBoard(force = false, opts = {}) {
+        if (noticeBoardLoaded && !force) return;
+        const listEl = document.getElementById("notice-board-list");
+        if (listEl && !noticeBoardLoaded) {
+            listEl.innerHTML = `<div class="notice-empty-state">Loading Notice Board...</div>`;
+        }
+        try {
+            const headers = {};
+            if (typeof window.getAuroAuthToken === "function") {
+                const token = await window.getAuroAuthToken();
+                if (token) headers["Authorization"] = "Bearer " + token;
+            }
+            const freshParam = opts && opts.fresh ? "&fresh=1" : "";
+            const res = await fetch("/api/notice-board?t=" + Date.now() + freshParam, { headers });
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.events)) {
+                const noticeCutoffMs = Date.now() - 45 * 24 * 60 * 60 * 1000;
+                noticeBoardEvents = data.events
+                    .filter((ev) => Number(ev.sortTimeMs || 0) >= noticeCutoffMs)
+                    .slice()
+                    .sort((a, b) => Number(a.sortTimeMs || 0) - Number(b.sortTimeMs || 0));
+                noticeBoardLoaded = true;
+                updateNoticeUnseenBadge();
+                renderNoticeBoardList();
+            }
+        } catch (err) {
+            console.error("Failed to load Notice Board:", err);
+            if (listEl) {
+                listEl.innerHTML = `<div class="notice-empty-state">Could not load Notice Board right now. Please click Refresh.</div>`;
+            }
+        }
+    }
+    window.loadNoticeBoard = loadNoticeBoard;
+
+    function refreshNoticeBoardManual() {
+        activeUnseenCutoffMs = getStoredSeenMs();
+        needsInitialNoticeScroll = true;
+        noticeVisibleLimit = NOTICE_PAGE_SIZE;
+        loadNoticeBoard(true, { fresh: true });
+    }
+    window.refreshNoticeBoardManual = refreshNoticeBoardManual;
+
+    window.addEventListener("auro-auth-changed", (e) => {
+        if ((e && e.detail && e.detail.user) || noticeBoardEvents.some((ev) => ev.canDelete)) {
+            loadNoticeBoard(true);
+        }
+    });
+
+    function switchMainTab(tabName) {
+        const chatBtn = document.getElementById("tab-btn-chat");
+        const noticeBtn = document.getElementById("tab-btn-notice-board");
+        const chatPanel = document.getElementById("chat-tab-panel");
+        const noticePanel = document.getElementById("notice-board-tab-panel");
+
+        const isNotice = tabName === "notice-board";
+        if (chatBtn) chatBtn.classList.toggle("active", !isNotice);
+        if (noticeBtn) noticeBtn.classList.toggle("active", isNotice);
+        if (chatPanel) chatPanel.style.display = isNotice ? "none" : "flex";
+        if (noticePanel) noticePanel.style.display = isNotice ? "flex" : "none";
+
+        if (isNotice) {
+            activeUnseenCutoffMs = getStoredSeenMs();
+            needsInitialNoticeScroll = true;
+            if (noticeBoardLoaded) {
+                renderNoticeBoardList();
+            } else {
+                loadNoticeBoard(false);
+            }
+        } else {
+            activeUnseenCutoffMs = null;
+            needsInitialNoticeScroll = false;
+            updateJumpLatestVisibility();
+        }
+    }
+    window.switchMainTab = switchMainTab;
+
+    const noticeBoardWinEl = document.getElementById("notice-board-window");
+    if (noticeBoardWinEl) {
+        noticeBoardWinEl.addEventListener("scroll", () => {
+            updateJumpLatestVisibility();
+            if (!isNoticeBoardActive() || noticeBoardEvents.length === 0) return;
+            const distFromBottom = noticeBoardWinEl.scrollHeight - noticeBoardWinEl.scrollTop - noticeBoardWinEl.clientHeight;
+            if (distFromBottom <= 40) {
+                const latestMs = Math.max(...noticeBoardEvents.map((ev) => Number(ev.sortTimeMs || 0)));
+                markNoticeTimeSeen(latestMs);
+            }
+        });
+    }
+
+    const noticeSearchEl = document.getElementById("notice-search-input");
+    if (noticeSearchEl) {
+        noticeSearchEl.addEventListener("input", () => {
+            noticeVisibleLimit = NOTICE_PAGE_SIZE;
+            renderNoticeBoardList();
+        });
+    }
+
+    // Load unseen badge count quietly and switch tab if URL requests ?tab=notice-board or #notice-board
+    loadNoticeBoard(false);
+    if (urlParams.get("tab") === "notice-board" || window.location.hash === "#notice-board") {
+        switchMainTab("notice-board");
+    }
 </script>
 <script src="/common.js" type="module"></script>
 </body>

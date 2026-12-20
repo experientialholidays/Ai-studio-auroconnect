@@ -785,6 +785,172 @@
       .input-scroll-wrapper input:not(:placeholder-shown) + .scrollable-placeholder-overlay {
         display: none !important;
       }
+
+      /* Previous Submissions Notice Board Repost Panel */
+      .previous-resubmit-box {
+        width: 100%;
+        max-width: 1100px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--accent);
+        border-radius: 12px;
+        padding: 1.15rem 1.25rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 2px 8px var(--shadow);
+        box-sizing: border-box;
+        display: none;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .previous-resubmit-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      .previous-resubmit-title {
+        margin: 0;
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .previous-resubmit-subtitle {
+        margin: 0.25rem 0 0 0;
+        font-size: 0.86rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+      .prev-events-search {
+        padding: 0.45rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 0.85rem;
+        min-width: 210px;
+        box-sizing: border-box;
+      }
+      .prev-events-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 0.2rem;
+      }
+      .prev-event-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--bg);
+        flex-wrap: wrap;
+      }
+      .prev-event-info {
+        flex: 1;
+        min-width: 220px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+      .prev-event-top {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+      }
+      .prev-event-name {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--text);
+      }
+      .prev-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+      }
+      .prev-badge.active {
+        background: rgba(22, 163, 74, 0.12);
+        color: #15803d;
+        border: 1px solid rgba(22, 163, 74, 0.28);
+      }
+      .prev-badge.past {
+        background: rgba(180, 83, 9, 0.12);
+        color: #b45309;
+        border: 1px solid rgba(180, 83, 9, 0.25);
+      }
+      .prev-badge.hidden {
+        background: rgba(220, 38, 38, 0.12);
+        color: #dc2626;
+        border: 1px solid rgba(220, 38, 38, 0.25);
+      }
+      .prev-badge.board {
+        background: rgba(11, 87, 208, 0.1);
+        color: #0b57d0;
+        border: 1px solid rgba(11, 87, 208, 0.24);
+      }
+      .prev-event-meta {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        line-height: 1.35;
+      }
+      .prev-event-repost-meta {
+        font-size: 0.78rem;
+        color: var(--text-secondary);
+        line-height: 1.35;
+      }
+      .prev-event-repost-meta.has-repost {
+        color: var(--accent);
+        font-weight: 500;
+      }
+      .prev-event-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .btn-repost-notice {
+        padding: 0.42rem 0.85rem;
+        border-radius: 8px;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.18s ease, transform 0.12s ease;
+      }
+      .btn-repost-notice:hover:not(:disabled) {
+        opacity: 0.92;
+      }
+      .btn-repost-notice:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .btn-edit-repost {
+        padding: 0.42rem 0.8rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 0.82rem;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn-edit-repost:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
     </style>
   </head>
   <body>
@@ -909,121 +1075,27 @@
         "
       ></div>
 
-      <div
-        id="admin-only-section"
-        style="
-          display: none;
-          width: 100%;
-          flex-direction: column;
-          gap: 1.5rem;
-          margin-bottom: 2.5rem;
-        "
-      >
-        <h2 style="font-size: 1.5rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
-          ⚙️ Administrative Control Panel
-        </h2>
-        
-        <div class="admin-panel-grid">
-          <!-- Card 1: Excel Bulk Import -->
-          <div class="admin-tool-card">
-            <h3>📈 Bulk Events Import (Excel)</h3>
-            <p>
-              Select an Excel sheet (.xlsx) containing event data. The first row must contain these exact headers (case-insensitive):
-              <strong>Title, Type, Category, Dates, Days, Times, Venue, Cost, Key Info, Contact Person, Contact Phone, WhatsApp, Email, Website, Description</strong>
+      <!-- Previously Submitted Events Notice Board Repost Prompt (Topmost Section) -->
+      <div id="previous-events-resubmit-box" class="previous-resubmit-box">
+        <div class="previous-resubmit-header">
+          <div>
+            <h2 class="previous-resubmit-title">
+              📌 Repost a Previous Event to the Notice Board
+            </h2>
+            <p class="previous-resubmit-subtitle">
+              Want to feature one of your current or past events back on the Notice Board? Click <strong>Post Again to Notice Board</strong> to refresh it without creating a duplicate database entry, or <strong>Edit &amp; Repost</strong> to update its dates/details first.
             </p>
-            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
-              <input type="file" id="excel-file" accept=".xlsx, .xls" style="max-width: 100%;" />
-              <button class="btn btn-primary" id="upload-btn" style="max-width: 100%; margin-top: 0.5rem;">
-                Upload Excel to DB
-              </button>
-              <div id="status" style="align-self: flex-start"></div>
-              
-              <!-- Progress container -->
-              <div id="excel-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="excel-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
-                  <span id="excel-progress-pct" style="font-weight: 600;">0%</span>
-                </div>
-                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
-                  <div id="excel-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
-                </div>
-                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
-                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
-                  <pre id="excel-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
-                </details>
-              </div>
-            </div>
           </div>
-
-          <!-- Card 2: Knowledge Ingestion -->
-          <div class="admin-tool-card">
-            <h3>📚 Knowledge Base Ingest (PDF/Word)</h3>
-            <p>
-              Select a PDF (.pdf) or Word (.docx) document containing <b>general knowledge</b> that the AI chatbot can reference.
-            </p>
-            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
-              <input type="file" id="pdf-file" accept=".pdf,.docx" style="max-width: 100%;" />
-              <button class="btn btn-primary" id="upload-pdf-btn" style="max-width: 100%; margin-top: 0.5rem;">
-                Upload Document Knowledge
-              </button>
-              <div id="pdf-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
-              
-              <!-- Progress container -->
-              <div id="pdf-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="pdf-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
-                  <span id="pdf-progress-pct" style="font-weight: 600;">0%</span>
-                </div>
-                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
-                  <div id="pdf-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
-                </div>
-                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
-                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
-                  <pre id="pdf-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
-                </details>
-              </div>
-            </div>
-          </div>
-
-          <!-- Card 3: Web Scraper -->
-          <div class="admin-tool-card">
-            <h3>🌐 Webpage URL Knowledge Scraper</h3>
-            <p>
-              Enter a public webpage URL to scrape and ingest its text content into the AI knowledge base.
-            </p>
-            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
-              <input
-                type="url"
-                id="knowledge-url"
-                placeholder="https://example.com/auroville-info"
-                style="width: 100%; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; box-sizing: border-box;"
-              />
-              <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; user-select: none; margin-top: 0.15rem;">
-                <input type="checkbox" id="scrape-deep" style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--accent);" />
-                Deep website crawl (scrapes up to 15 same-site subpages)
-              </label>
-              <button class="btn btn-primary" id="scrape-url-btn" style="max-width: 100%; margin-top: 0.5rem;">
-                Read Webpage
-              </button>
-              <div id="url-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
-              
-              <!-- Progress container -->
-              <div id="url-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="url-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
-                  <span id="url-progress-pct" style="font-weight: 600;">0%</span>
-                </div>
-                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
-                  <div id="url-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
-                </div>
-                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
-                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
-                  <pre id="url-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
-                </details>
-              </div>
-            </div>
-          </div>
+          <input
+            type="text"
+            id="prev-events-filter"
+            class="prev-events-search"
+            placeholder="Filter your previous events..."
+            style="display: none;"
+          />
         </div>
+        <div id="prev-events-feedback" style="display: none;"></div>
+        <div id="prev-events-list" class="prev-events-list"></div>
       </div>
 
       <h1 id="submit-heading" style="align-self: flex-start; max-width: 600px; width: 100%; font-size: 1.5rem; margin: 0.25rem 0 0.75rem 0;">
@@ -1797,6 +1869,124 @@
         <div id="single-event-status" class="form-col-12"></div>
       </form>
 
+      <div
+        id="admin-only-section"
+        style="
+          display: none;
+          width: 100%;
+          flex-direction: column;
+          gap: 1.5rem;
+          margin-top: 2.5rem;
+          margin-bottom: 1rem;
+        "
+      >
+        <h2 style="font-size: 1.5rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+          ⚙️ Administrative Control Panel
+        </h2>
+        
+        <div class="admin-panel-grid">
+          <!-- Card 1: Excel Bulk Import -->
+          <div class="admin-tool-card">
+            <h3>📈 Bulk Events Import (Excel)</h3>
+            <p>
+              Select an Excel sheet (.xlsx) containing event data. The first row must contain these exact headers (case-insensitive):
+              <strong>Title, Type, Category, Dates, Days, Times, Venue, Cost, Key Info, Contact Person, Contact Phone, WhatsApp, Email, Website, Description</strong>
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
+              <input type="file" id="excel-file" accept=".xlsx, .xls" style="max-width: 100%;" />
+              <button class="btn btn-primary" id="upload-btn" style="max-width: 100%; margin-top: 0.5rem;">
+                Upload Excel to DB
+              </button>
+              <div id="status" style="align-self: flex-start"></div>
+              
+              <!-- Progress container -->
+              <div id="excel-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
+                  <span id="excel-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="excel-progress-pct" style="font-weight: 600;">0%</span>
+                </div>
+                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
+                  <div id="excel-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
+                </div>
+                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
+                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
+                  <pre id="excel-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Knowledge Ingestion -->
+          <div class="admin-tool-card">
+            <h3>📚 Knowledge Base Ingest (PDF/Word)</h3>
+            <p>
+              Select a PDF (.pdf) or Word (.docx) document containing <b>general knowledge</b> that the AI chatbot can reference.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
+              <input type="file" id="pdf-file" accept=".pdf,.docx" style="max-width: 100%;" />
+              <button class="btn btn-primary" id="upload-pdf-btn" style="max-width: 100%; margin-top: 0.5rem;">
+                Upload Document Knowledge
+              </button>
+              <div id="pdf-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
+              
+              <!-- Progress container -->
+              <div id="pdf-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
+                  <span id="pdf-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="pdf-progress-pct" style="font-weight: 600;">0%</span>
+                </div>
+                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
+                  <div id="pdf-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
+                </div>
+                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
+                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
+                  <pre id="pdf-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Web Scraper -->
+          <div class="admin-tool-card">
+            <h3>🌐 Webpage URL Knowledge Scraper</h3>
+            <p>
+              Enter a public webpage URL to scrape and ingest its text content into the AI knowledge base.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
+              <input
+                type="url"
+                id="knowledge-url"
+                placeholder="https://example.com/auroville-info"
+                style="width: 100%; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; box-sizing: border-box;"
+              />
+              <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-secondary); cursor: pointer; user-select: none; margin-top: 0.15rem;">
+                <input type="checkbox" id="scrape-deep" style="cursor: pointer; width: 16px; height: 16px; accent-color: var(--accent);" />
+                Deep website crawl (scrapes up to 15 same-site subpages)
+              </label>
+              <button class="btn btn-primary" id="scrape-url-btn" style="max-width: 100%; margin-top: 0.5rem;">
+                Read Webpage
+              </button>
+              <div id="url-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
+              
+              <!-- Progress container -->
+              <div id="url-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
+                  <span id="url-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="url-progress-pct" style="font-weight: 600;">0%</span>
+                </div>
+                <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
+                  <div id="url-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
+                </div>
+                <details style="margin-top: 0.35rem; font-size: 0.8rem; border: 1px solid var(--border); border-radius: 6px; padding: 0.25rem 0.5rem; background: rgba(0,0,0,0.02);">
+                  <summary style="cursor: pointer; color: var(--text-secondary); outline: none; font-size: 0.75rem; font-weight: 500;">Console Log Logbook</summary>
+                  <pre id="url-progress-log" style="margin: 0.5rem 0 0 0; max-height: 120px; overflow-y: auto; background: var(--bg); padding: 0.5rem; border-radius: 4px; font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35; text-align: left;"></pre>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Coffee Support Modal -->
       <div id="coffee-support-modal" style="
         display: none;
@@ -2339,6 +2529,8 @@
         doc,
         addDoc,
         setDoc,
+        updateDoc,
+        increment,
         serverTimestamp,
         getDocs,
         getDoc,
@@ -2691,6 +2883,7 @@
 
       // Editing state
       let editingEventId = null;
+      let editingFromRepost = false;
       let existingMediaUrls = [];
 
       function formatDateToYYYYMMDD(dateStr) {
@@ -2957,6 +3150,8 @@
           return;
         }
         editingEventId = ev.id;
+        const prevBox = document.getElementById("previous-events-resubmit-box");
+        if (prevBox) prevBox.style.display = "none";
         
         // Change button text and show cancel button
         document.getElementById("submit-event-btn").textContent = "Update Event";
@@ -3243,6 +3438,7 @@
       function exitEditMode() {
         if (!editingEventId) return; // 👈 ADD THIS LINE HERE
         editingEventId = null;
+        editingFromRepost = false;
         existingMediaUrls = [];
         
         categoryManuallySet = false;
@@ -3285,6 +3481,9 @@
 
         if (window.clearFormAutosave) {
           window.clearFormAutosave();
+        }
+        if (typeof renderPreviousEventsResubmitBox === "function") {
+          renderPreviousEventsResubmitBox();
         }
       }
 
@@ -4629,48 +4828,18 @@
         }
 
         const cleanEmail = currentUser.email.trim().toLowerCase();
-        let isBlocked = false;
-
-        // Tier 1 (Fastest, in-memory local store): Server API Check
-        try {
-          const res = await fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`);
-          const data = await res.json();
-          if (data && data.isBlocked) {
-            isBlocked = true;
-          }
-        } catch (err) {
-          console.warn("Server API check_blocked error:", err);
-        }
-
-        // Tier 2: Direct Client Firestore Document Check (if server did not already flag blocked)
-        if (!isBlocked) {
-          try {
-            const docSnap = await getDoc(doc(db, "blocked_users", cleanEmail));
-            if (docSnap && docSnap.exists()) {
-              isBlocked = true;
-            } else {
-              const encDocSnap = await getDoc(doc(db, "blocked_users", encodeURIComponent(cleanEmail)));
-              if (encDocSnap && encDocSnap.exists()) {
-                isBlocked = true;
-              }
-            }
-          } catch (err) {
-            console.warn("Direct client doc blocked check error:", err);
-          }
-        }
-
-        // Tier 3: Direct Client Firestore Collection Query Check
-        if (!isBlocked) {
-          try {
-            const q = query(collection(db, "blocked_users"), where("email", "==", cleanEmail));
-            const qSnap = await getDocs(q);
-            if (qSnap && !qSnap.empty) {
-              isBlocked = true;
-            }
-          } catch (err) {
-            console.warn("Direct client query blocked check error:", err);
-          }
-        }
+        const [apiData, docSnap, encDocSnap] = await Promise.all([
+          fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+          getDoc(doc(db, "blocked_users", cleanEmail)).catch(() => null),
+          getDoc(doc(db, "blocked_users", encodeURIComponent(cleanEmail))).catch(() => null)
+        ]);
+        const isBlocked = Boolean(
+          (apiData && apiData.isBlocked) ||
+          (docSnap && docSnap.exists()) ||
+          (encDocSnap && encDocSnap.exists())
+        );
 
         window.isCurrentUserBlocked = isBlocked;
 
@@ -4759,8 +4928,43 @@
           loginSection.style.display = "none";
           dashboardSection.style.display = "none";
 
-          // Immediate Fast Check: If user is blocked, stop immediately and render blocked screen
-          const isBlocked = await checkCurrentUserBlockedStatus(currentUser);
+          const userEmailLower = (currentUser.email || "").toLowerCase();
+          const isStaticSuperAdmin =
+            userEmailLower === "info.experientialholidays@gmail.com" ||
+            userEmailLower === "info.auroconnect@gmail.com";
+
+          // Kick off independent checks & data fetches in parallel so the Repost box loads alongside the form
+          const blockedPromise = checkCurrentUserBlockedStatus(currentUser);
+          const profilePromise = typeof loadSubmitUserProfile === "function"
+            ? loadSubmitUserProfile(currentUser)
+            : Promise.resolve();
+          const prevEventsPromise = typeof loadPreviousEventsForSubmit === "function"
+            ? loadPreviousEventsForSubmit({ deferRender: true })
+            : Promise.resolve();
+          const adminPromise = (() => {
+            if (isStaticSuperAdmin) {
+              getDoc(doc(db, "admins", userEmailLower))
+                .then((snap) => {
+                  if (!snap.exists()) {
+                    return setDoc(doc(db, "admins", userEmailLower), {
+                      email: userEmailLower,
+                      role: "super_admin",
+                      createdAt: new Date().toISOString()
+                    });
+                  }
+                })
+                .catch(() => {});
+              return Promise.resolve(true);
+            }
+            return getDoc(doc(db, "admins", userEmailLower))
+              .then((snap) => snap.exists())
+              .catch((err) => {
+                console.error("Failed to query dynamic admins collection:", err);
+                return false;
+              });
+          })();
+
+          const [isBlocked, hasAdminAccess] = await Promise.all([blockedPromise, adminPromise]);
           if (isBlocked) {
             loginSection.style.setProperty("display", "none", "important");
             if (uploadSection) uploadSection.style.setProperty("display", "none", "important");
@@ -4771,38 +4975,6 @@
           // Show admin-only section for specific user
           const adminOnlySection = document.getElementById("admin-only-section");
           const myEventsFilters = document.getElementById("my-events-filters");
-          const userEmailLower = (currentUser.email || "").toLowerCase();
-          
-          let hasAdminAccess = false;
-          if (userEmailLower === "info.experientialholidays@gmail.com" || userEmailLower === "info.auroconnect@gmail.com") {
-            hasAdminAccess = true;
-            // Proactively auto-seed the admin document if it does not exist
-            // This ensures the "admins" collection instantly appears in the Firebase Console!
-            try {
-              const adminDocRef = doc(db, "admins", userEmailLower);
-              const adminDocSnap = await getDoc(adminDocRef);
-              if (!adminDocSnap.exists()) {
-                await setDoc(adminDocRef, {
-                  email: userEmailLower,
-                  role: "super_admin",
-                  createdAt: new Date().toISOString()
-                });
-                console.log(`Auto-seeded ${userEmailLower} into the database admins collection.`);
-              }
-            } catch (seedErr) {
-              console.warn("Auto-seeding admin document failed:", seedErr);
-            }
-          } else {
-            // Check dynamically in Firestore admins collection
-            try {
-              const adminDocSnap = await getDoc(doc(db, "admins", userEmailLower));
-              if (adminDocSnap.exists()) {
-                hasAdminAccess = true;
-              }
-            } catch (err) {
-              console.error("Failed to query dynamic admins collection:", err);
-            }
-          }
 
           if (hasAdminAccess) {
             adminOnlySection.style.display = "flex";
@@ -4832,18 +5004,455 @@
             categorySelect.disabled = !dashboardIsAdmin;
           }
 
-          // Now safely display uploadSection
+          // Display uploadSection together with the Repost box at the top of the page
           uploadSection.style.display = "flex";
-
-          // Automatically default to my-events view
-          switchTab("my-events");
+          renderPreviousEventsResubmitBox();
+          if (!editingEventId) {
+            window.scrollTo({ top: 0, behavior: "auto" });
+          }
+          await Promise.all([prevEventsPromise, profilePromise]);
+          if (!editingEventId) {
+            renderPreviousEventsResubmitBox();
+            window.scrollTo({ top: 0, behavior: "auto" });
+          }
 
           statusDiv.innerHTML = "";
         } else {
+          window._submitProfileName = "";
+          previousEventsLoading = false;
+          previousEventsLoaded = false;
+          cachedPreviousSubmitEvents = [];
           loginSection.style.display = "flex";
           uploadSection.style.display = "none";
           dashboardSection.style.display = "none";
+          const prevBox = document.getElementById("previous-events-resubmit-box");
+          if (prevBox) prevBox.style.display = "none";
         }
+      }
+
+      window._submitProfileName = "";
+      async function loadSubmitUserProfile(userObj) {
+        if (!userObj || typeof userObj.getIdToken !== "function") return;
+        try {
+          const token = await userObj.getIdToken();
+          if (!token) return;
+          const res = await fetch("/api/user-profile", {
+            headers: { "Authorization": "Bearer " + token }
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.success && data.profile && data.profile.displayName) {
+            window._submitProfileName = String(data.profile.displayName).trim();
+          }
+        } catch (err) {
+          console.warn("Could not load submitter profile name:", err);
+        }
+      }
+
+      // ---- Previous Events Notice Board Repost Helper ----
+      const PREV_EVENTS_PAGE_SIZE = 50;
+      let cachedPreviousSubmitEvents = [];
+      let prevEventsFallbackAll = null;
+      let prevEventsTotalMatching = 0;
+      let prevEventsHasMore = false;
+      let prevEventsNextOffset = 0;
+      let prevEventsLoadingMore = false;
+      let previousEventsLoading = false;
+      let previousEventsLoaded = false;
+      let prevEventsRequestSeq = 0;
+      const prevEventsFilterInput = document.getElementById("prev-events-filter");
+
+      function escapeNoticeAttr(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getLastPostInfo(ev) {
+        if (!ev) return { ts: "", isRepost: false };
+        const repostTs = ev.lastRepostedAt || (Number(ev.noticeBoardRepostCount || 0) > 0 ? ev.noticeBoardAt : "");
+        if (repostTs) {
+          return { ts: repostTs, isRepost: true };
+        }
+        const firstTs = ev.noticeBoardAt || ev.submittedAt || ev.updatedAt || "";
+        return { ts: firstTs, isRepost: false };
+      }
+
+      function formatLastPostDateTime(ev) {
+        const info = getLastPostInfo(ev);
+        if (!info.ts) return { text: "N/A", isRepost: false };
+        const d = new Date(info.ts);
+        const formatted = isNaN(d.getTime())
+          ? String(info.ts)
+          : d.toLocaleString(undefined, {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true
+            });
+        return { text: formatted, isRepost: info.isRepost };
+      }
+
+      function isPreviousEventPast(ev) {
+        const cat = String(ev.category || "").toLowerCase();
+        const sched = String(ev.scheduleType || "").toLowerCase();
+        if (cat.includes("daily") || cat.includes("weekly") || sched === "recurring") {
+          return false;
+        }
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const endStr = String(ev.endDate || ev.startDate || "").trim().slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(endStr)) {
+          return endStr < todayStr;
+        }
+        return false;
+      }
+
+      function buildPreviousEventRow(ev) {
+        const row = document.createElement("div");
+        row.className = "prev-event-row";
+
+        const isHidden = ev.hidden === true || ev.hidden === "true";
+        const isPast = isPreviousEventPast(ev);
+        const statusBadge = isHidden
+          ? `<span class="prev-badge hidden">Hidden by Admin</span>`
+          : isPast
+            ? `<span class="prev-badge past">Past Event</span>`
+            : `<span class="prev-badge active">Current / Active</span>`;
+
+        const repostCount = Number(ev.noticeBoardRepostCount || 0);
+        const boardBadge = (ev.onNoticeBoard || ev.excelFilename === "Single Form Submission") && !isHidden
+          ? `<span class="prev-badge board">On Notice Board${repostCount > 0 ? ` · Reposted ${repostCount}×` : ""}</span>`
+          : "";
+
+        const metaParts = [];
+        if (ev.dates || ev.days) metaParts.push(`📅 ${ev.dates || ev.days}`);
+        if (ev.times) metaParts.push(`🕒 ${ev.times}`);
+        if (ev.venue) metaParts.push(`📍 ${ev.venue}`);
+
+        const lastPost = formatLastPostDateTime(ev);
+        const lastPostNote = lastPost.isRepost
+          ? ` (Reposted${repostCount > 0 ? ` ${repostCount}×` : ""})`
+          : (lastPost.text !== "N/A" ? " (First Post)" : "");
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "prev-event-info";
+        infoDiv.innerHTML = `
+          <div class="prev-event-top">
+            <span class="prev-event-name">${escapeNoticeAttr(ev.title || "Untitled Event")}</span>
+            ${statusBadge}
+            ${boardBadge}
+          </div>
+          <div class="prev-event-meta">${escapeNoticeAttr(metaParts.join("  •  ") || ev.category || "Event")}</div>
+          <div class="prev-event-repost-meta ${lastPost.isRepost ? "has-repost" : ""}">🕒 Last Post: ${escapeNoticeAttr(lastPost.text)}${escapeNoticeAttr(lastPostNote)}</div>
+        `;
+
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "prev-event-actions";
+
+        if (!isHidden) {
+          const repostBtn = document.createElement("button");
+          repostBtn.type = "button";
+          repostBtn.className = "btn-repost-notice";
+          repostBtn.textContent = "📌 Post Again to Notice Board";
+          repostBtn.onclick = () => repostEventToNoticeBoard(ev.id, repostBtn);
+          actionsDiv.appendChild(repostBtn);
+        }
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn-edit-repost";
+        editBtn.textContent = "✏️ Edit & Repost";
+        editBtn.onclick = () => {
+          startEditEvent(ev);
+          editingFromRepost = true;
+          const heading = document.getElementById("submit-heading");
+          if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        actionsDiv.appendChild(editBtn);
+
+        row.appendChild(infoDiv);
+        row.appendChild(actionsDiv);
+        return row;
+      }
+
+      function updatePreviousEventsLoadMoreBar(listEl) {
+        if (!listEl) return;
+        const oldMore = document.getElementById("prev-events-more-wrap");
+        if (oldMore) oldMore.remove();
+        if (!prevEventsHasMore) return;
+
+        const remaining = Math.max(0, prevEventsTotalMatching - cachedPreviousSubmitEvents.length);
+        const nextBatch = Math.min(PREV_EVENTS_PAGE_SIZE, remaining || PREV_EVENTS_PAGE_SIZE);
+        const wrap = document.createElement("div");
+        wrap.id = "prev-events-more-wrap";
+        wrap.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.65rem 0.25rem 0.2rem; border-top: 1px dashed var(--border); margin-top: 0.25rem;";
+        wrap.innerHTML = `<span style="font-size: 0.8rem; color: var(--text-secondary);">Showing ${cachedPreviousSubmitEvents.length} of ${prevEventsTotalMatching} events</span>`;
+
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.id = "btn-load-more-prev-events";
+        moreBtn.className = "btn-edit-repost";
+        moreBtn.textContent = prevEventsLoadingMore ? "Loading..." : `Load More Events (+${nextBatch})`;
+        moreBtn.disabled = prevEventsLoadingMore;
+        moreBtn.onclick = () => {
+          if (prevEventsLoadingMore || !prevEventsHasMore) return;
+          loadPreviousEventsForSubmit({ append: true });
+        };
+        wrap.appendChild(moreBtn);
+        listEl.appendChild(wrap);
+      }
+
+      function renderPreviousEventsResubmitBox(appendedSlice = null) {
+        const box = document.getElementById("previous-events-resubmit-box");
+        const listEl = document.getElementById("prev-events-list");
+        if (!box || !listEl) return;
+
+        if (editingEventId) {
+          box.style.display = "none";
+          return;
+        }
+
+        if (previousEventsLoading && !previousEventsLoaded) {
+          box.style.display = "flex";
+          if (prevEventsFilterInput) prevEventsFilterInput.style.display = "none";
+          listEl.innerHTML = `<div style="font-size: 0.85rem; color: var(--text-secondary); padding: 0.35rem 0; font-style: italic;">Loading your previous events...</div>`;
+          return;
+        }
+
+        const qText = prevEventsFilterInput ? prevEventsFilterInput.value.trim().toLowerCase() : "";
+        if (cachedPreviousSubmitEvents.length === 0 && !qText) {
+          box.style.display = "none";
+          return;
+        }
+
+        box.style.display = "flex";
+        if (prevEventsFilterInput) {
+          prevEventsFilterInput.style.display = (cachedPreviousSubmitEvents.length > 3 || qText !== "") ? "block" : "none";
+        }
+
+        if (cachedPreviousSubmitEvents.length === 0) {
+          listEl.innerHTML = `<div style="font-size: 0.85rem; color: var(--text-secondary); padding: 0.5rem 0;">No previous events match "${escapeNoticeAttr(qText)}".</div>`;
+          return;
+        }
+
+        if (Array.isArray(appendedSlice) && appendedSlice.length > 0) {
+          const oldMore = document.getElementById("prev-events-more-wrap");
+          if (oldMore) oldMore.remove();
+          const frag = document.createDocumentFragment();
+          appendedSlice.forEach((ev) => frag.appendChild(buildPreviousEventRow(ev)));
+          listEl.appendChild(frag);
+          updatePreviousEventsLoadMoreBar(listEl);
+          return;
+        }
+
+        listEl.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        cachedPreviousSubmitEvents.forEach((ev) => frag.appendChild(buildPreviousEventRow(ev)));
+        listEl.appendChild(frag);
+        updatePreviousEventsLoadMoreBar(listEl);
+      }
+
+      async function repostEventToNoticeBoard(eventId, btn) {
+        if (window.isCurrentUserBlocked) {
+          alert("⛔ Account Blocked: Your account has been restricted by an administrator.");
+          return;
+        }
+        const currentUser = getCurrentUser();
+        const feedbackEl = document.getElementById("prev-events-feedback");
+        const origText = btn ? btn.textContent : "";
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Reposting...";
+        }
+        try {
+          const nowIso = new Date().toISOString();
+          const resolvedSubmitterName = (window._submitProfileName || (currentUser && currentUser.displayName) || "").trim();
+          await updateDoc(doc(db, "events", eventId), {
+            noticeBoardAt: nowIso,
+            lastRepostedAt: nowIso,
+            updatedAt: nowIso,
+            onNoticeBoard: true,
+            noticeBoardRepostCount: increment(1),
+            ...(resolvedSubmitterName ? { submitterName: resolvedSubmitterName } : {})
+          });
+
+          const repostedEvent = cachedPreviousSubmitEvents.find((item) => item && item.id === eventId);
+          const repostedTitle = repostedEvent && repostedEvent.title ? String(repostedEvent.title).trim() : "";
+          const displayedPinnerName = (typeof window.deriveAuroDisplayName === "function")
+            ? window.deriveAuroDisplayName(resolvedSubmitterName, currentUser && currentUser.email)
+            : (resolvedSubmitterName || "Community Member");
+          const pinnedMsg = repostedTitle
+            ? `"${repostedTitle}" has been reposted and pinned on the Notice Board without creating a duplicate entry.`
+            : "Your event has been reposted and pinned on the Notice Board without creating a duplicate entry.";
+
+          if (typeof window.showNoticePinnedNotification === "function") {
+            window.showNoticePinnedNotification({
+              inlineEl: feedbackEl,
+              title: "Pinned to the Notice Board",
+              message: pinnedMsg,
+              pinnerName: displayedPinnerName,
+              actionHref: "/?tab=notice-board",
+              actionText: "View Notice Board →"
+            });
+          } else if (feedbackEl) {
+            feedbackEl.style.display = "block";
+            feedbackEl.innerHTML = `📌 <strong>Pinned to the Notice Board</strong> — ${escapeNoticeAttr(pinnedMsg)} Pinned by <strong>${escapeNoticeAttr(displayedPinnerName)}</strong>. <a href="/?tab=notice-board" style="color: var(--accent); font-weight: 600; margin-left: 0.35rem;">View Notice Board →</a>`;
+          }
+
+          prevEventsFallbackAll = null;
+          try {
+            const token = await currentUser.getIdToken();
+            if (token) {
+              await fetch("/api/events/invalidate-cache", {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + token }
+              }).catch(() => {});
+            }
+          } catch {}
+
+          await loadPreviousEventsForSubmit({ forceFresh: true });
+          if (dashboardSection && dashboardSection.style.display !== "none" && typeof loadMyEvents === "function") {
+            loadMyEvents();
+          }
+        } catch (err) {
+          console.error("Failed to repost event to Notice Board:", err);
+          if (typeof window.renderAuroInlineFeedback === "function") {
+            window.renderAuroInlineFeedback(feedbackEl, {
+              type: "error",
+              title: "Could not pin event",
+              message: err.message || "Please try again."
+            });
+            window.showAuroToast({
+              type: "error",
+              title: "Could not pin event",
+              message: err.message || "Please try again."
+            });
+          } else if (feedbackEl) {
+            feedbackEl.style.display = "block";
+            feedbackEl.innerHTML = `❌ Could not repost event: ${escapeNoticeAttr(err.message)}`;
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = origText;
+          }
+        }
+      }
+
+      async function loadPreviousEventsForSubmit(options = {}) {
+        const currentUser = getCurrentUser();
+        if (!currentUser || !currentUser.email) return;
+
+        const isAppend = Boolean(options.append);
+        const reqSeq = ++prevEventsRequestSeq;
+        const qText = prevEventsFilterInput ? prevEventsFilterInput.value.trim() : "";
+
+        if (isAppend) {
+          prevEventsLoadingMore = true;
+          const moreBtn = document.getElementById("btn-load-more-prev-events");
+          if (moreBtn) { moreBtn.disabled = true; moreBtn.textContent = "Loading..."; }
+        } else {
+          prevEventsNextOffset = 0;
+          previousEventsLoading = true;
+          if (!options.deferRender) {
+            renderPreviousEventsResubmitBox();
+          }
+        }
+
+        try {
+          const offsetToFetch = isAppend ? prevEventsNextOffset : 0;
+          let pagePayload = null;
+          try {
+            const token = await currentUser.getIdToken();
+            if (token) {
+              const params = new URLSearchParams({
+                paginated: "1",
+                sortBy: "repost",
+                offset: String(offsetToFetch),
+                limit: String(PREV_EVENTS_PAGE_SIZE)
+              });
+              if (qText) params.set("q", qText);
+              if (options.forceFresh) params.set("fresh", "1");
+              const res = await fetch(`/api/my-events?${params.toString()}`, {
+                headers: { "Authorization": "Bearer " + token }
+              });
+              if (res.ok) {
+                const payload = await res.json();
+                if (payload && payload.success && Array.isArray(payload.events)) {
+                  pagePayload = payload;
+                }
+              }
+            }
+          } catch (apiErr) {
+            console.warn("Fast /api/my-events fallback to Firestore:", apiErr);
+          }
+
+          if (reqSeq !== prevEventsRequestSeq) return;
+
+          if (!pagePayload) {
+            if (!Array.isArray(prevEventsFallbackAll) || options.forceFresh) {
+              const eventsCol = collection(db, "events");
+              const q = query(eventsCol, where("submittedBy", "==", currentUser.email));
+              const snapshot = await getDocs(q);
+              const allFallback = [];
+              snapshot.forEach((docSnap) => allFallback.push({ id: docSnap.id, ...docSnap.data() }));
+              allFallback.sort((a, b) => {
+                const tA = new Date(a.lastRepostedAt || a.noticeBoardAt || a.updatedAt || a.submittedAt || 0).getTime() || 0;
+                const tB = new Date(b.lastRepostedAt || b.noticeBoardAt || b.updatedAt || b.submittedAt || 0).getTime() || 0;
+                return tB - tA;
+              });
+              prevEventsFallbackAll = allFallback;
+            }
+            const qLower = qText.toLowerCase();
+            const matched = qLower
+              ? prevEventsFallbackAll.filter((ev) => isEventMatchQuery(ev, qLower))
+              : prevEventsFallbackAll;
+            const slice = matched.slice(offsetToFetch, offsetToFetch + PREV_EVENTS_PAGE_SIZE);
+            pagePayload = {
+              events: slice,
+              totalMatching: matched.length,
+              hasMore: offsetToFetch + slice.length < matched.length,
+              nextOffset: offsetToFetch + slice.length
+            };
+          }
+
+          const incoming = pagePayload.events || [];
+          prevEventsTotalMatching = Number(pagePayload.totalMatching || incoming.length);
+          prevEventsHasMore = Boolean(pagePayload.hasMore);
+          prevEventsNextOffset = Number(pagePayload.nextOffset || (offsetToFetch + incoming.length));
+          cachedPreviousSubmitEvents = isAppend
+            ? cachedPreviousSubmitEvents.concat(incoming)
+            : incoming;
+
+          previousEventsLoaded = true;
+          previousEventsLoading = false;
+          prevEventsLoadingMore = false;
+          if (!window.isCurrentUserBlocked && uploadSection && uploadSection.style.display !== "none") {
+            renderPreviousEventsResubmitBox(isAppend ? incoming : null);
+          }
+        } catch (err) {
+          console.warn("Could not load previous events for resubmit prompt:", err);
+          previousEventsLoading = false;
+          prevEventsLoadingMore = false;
+          previousEventsLoaded = true;
+          if (uploadSection && uploadSection.style.display !== "none") {
+            renderPreviousEventsResubmitBox();
+          }
+        }
+      }
+
+      if (prevEventsFilterInput) {
+        let prevFilterTimer;
+        prevEventsFilterInput.addEventListener("input", () => {
+          clearTimeout(prevFilterTimer);
+          prevFilterTimer = setTimeout(() => {
+            loadPreviousEventsForSubmit();
+          }, 150);
+        });
       }
 
       // Auth State Check
@@ -5279,6 +5888,57 @@
 
       // Autosave/Persistence logic for form in submit.html
       const AUTOSAVE_KEY = "auroconnect_submit_form_autosave";
+      const EDIT_AUTOSAVE_KEY = "auroconnect_submit_edit_autosave";
+
+      function collectSubmitFormSnapshot(includeEditMeta = false) {
+        const regionInput = document.querySelector('input[name="ev-region"]:checked');
+        const scheduleTypeInput = document.querySelector('input[name="ev-schedule-type"]:checked');
+        const checkedWeekdays = Array.from(
+          document.querySelectorAll('input[name="ev-weekdays"]:checked')
+        ).map((cb) => cb.value);
+
+        const linkInputs = document.querySelectorAll(".ev-link");
+        const links = Array.from(linkInputs).map((inp) => inp.value);
+
+        const customTimeToggle = document.getElementById("ev-custom-time-toggle");
+
+        const snapshot = {
+          region: regionInput ? regionInput.value : "auroville",
+          title: document.getElementById("ev-title")?.value || "",
+          type: document.getElementById("ev-type")?.value || "",
+          category: document.getElementById("ev-category")?.value || "",
+          categoryManuallySet: (typeof categoryManuallySet !== "undefined") ? categoryManuallySet : false,
+          scheduleType: scheduleTypeInput ? scheduleTypeInput.value : "one-time",
+          startDate: document.getElementById("ev-start-date")?.value || "",
+          endDate: document.getElementById("ev-end-date")?.value || "",
+          weekdays: checkedWeekdays,
+          isCustomTime: customTimeToggle ? customTimeToggle.checked : false,
+          customTimeStr: document.getElementById("ev-custom-time")?.value || "",
+          startTime: document.getElementById("ev-start-time")?.value || "",
+          endTime: document.getElementById("ev-end-time")?.value || "",
+          venue: document.getElementById("ev-venue")?.value || "",
+          cost: document.getElementById("ev-cost")?.value || "",
+          audience: document.getElementById("ev-audience")?.value || "",
+          contactPerson: document.getElementById("ev-contact-person")?.value || "",
+          contactCode: document.getElementById("ev-contact-code")?.value || "+91",
+          contact: document.getElementById("ev-contact")?.value || "",
+          whatsappCode: document.getElementById("ev-whatsapp-code")?.value || "+91",
+          whatsapp: document.getElementById("ev-whatsapp")?.value || "",
+          email: document.getElementById("ev-email")?.value || "",
+          desc: document.getElementById("ev-desc")?.value || "",
+          excelFilename: document.getElementById("ev-excel-filename")?.value || "",
+          links: links,
+          timestamp: Date.now()
+        };
+
+        if (includeEditMeta) {
+          snapshot.editingEventId = (typeof editingEventId !== "undefined") ? editingEventId : null;
+          snapshot.editingFromRepost = (typeof editingFromRepost !== "undefined") ? Boolean(editingFromRepost) : false;
+          snapshot.existingMediaUrls = (typeof existingMediaUrls !== "undefined") ? existingMediaUrls : [];
+        }
+
+        return snapshot;
+      }
 
       window.saveFormAutosave = function() {
         try {
@@ -5287,49 +5947,14 @@
           const venueVal = document.getElementById("ev-venue")?.value || "";
           if (!titleVal && !descVal && !venueVal) return; // Prevent wiping valid draft on refresh
 
-          const regionInput = document.querySelector('input[name="ev-region"]:checked');
-          const scheduleTypeInput = document.querySelector('input[name="ev-schedule-type"]:checked');
-          const checkedWeekdays = Array.from(
-            document.querySelectorAll('input[name="ev-weekdays"]:checked')
-          ).map((cb) => cb.value);
+          // Keep active edit-mode snapshots only in sessionStorage for same-tab reload,
+          // never overwriting localStorage new-event drafts or reopening edit mode from other pages.
+          if (typeof editingEventId !== "undefined" && editingEventId) {
+            safeSessionSet(EDIT_AUTOSAVE_KEY, JSON.stringify(collectSubmitFormSnapshot(true)));
+            return;
+          }
 
-          const linkInputs = document.querySelectorAll(".ev-link");
-          const links = Array.from(linkInputs).map((inp) => inp.value);
-
-          const customTimeToggle = document.getElementById("ev-custom-time-toggle");
-
-          const data = {
-            editingEventId: (typeof editingEventId !== "undefined") ? editingEventId : null,
-            existingMediaUrls: (typeof existingMediaUrls !== "undefined") ? existingMediaUrls : [],
-            region: regionInput ? regionInput.value : "auroville",
-            title: document.getElementById("ev-title")?.value || "",
-            type: document.getElementById("ev-type")?.value || "",
-            category: document.getElementById("ev-category")?.value || "",
-            categoryManuallySet: (typeof categoryManuallySet !== "undefined") ? categoryManuallySet : false,
-            scheduleType: scheduleTypeInput ? scheduleTypeInput.value : "one-time",
-            startDate: document.getElementById("ev-start-date")?.value || "",
-            endDate: document.getElementById("ev-end-date")?.value || "",
-            weekdays: checkedWeekdays,
-            isCustomTime: customTimeToggle ? customTimeToggle.checked : false,
-            customTimeStr: document.getElementById("ev-custom-time")?.value || "",
-            startTime: document.getElementById("ev-start-time")?.value || "",
-            endTime: document.getElementById("ev-end-time")?.value || "",
-            venue: document.getElementById("ev-venue")?.value || "",
-            cost: document.getElementById("ev-cost")?.value || "",
-            audience: document.getElementById("ev-audience")?.value || "",
-            contactPerson: document.getElementById("ev-contact-person")?.value || "",
-            contactCode: document.getElementById("ev-contact-code")?.value || "+91",
-            contact: document.getElementById("ev-contact")?.value || "",
-            whatsappCode: document.getElementById("ev-whatsapp-code")?.value || "+91",
-            whatsapp: document.getElementById("ev-whatsapp")?.value || "",
-            email: document.getElementById("ev-email")?.value || "",
-            desc: document.getElementById("ev-desc")?.value || "",
-            excelFilename: document.getElementById("ev-excel-filename")?.value || "",
-            links: links,
-            timestamp: Date.now()
-          };
-
-          safeSetItem(AUTOSAVE_KEY, JSON.stringify(data));
+          safeSetItem(AUTOSAVE_KEY, JSON.stringify(collectSubmitFormSnapshot(false)));
         } catch (e) {
           console.error("Autosave save error:", e);
         }
@@ -5337,8 +5962,41 @@
 
       window.loadFormAutosave = function() {
         try {
-          const saved = safeGetItem(AUTOSAVE_KEY);
-          if (!saved) return;
+          const submitParams = new URLSearchParams(window.location.search);
+          const isPostEntry = submitParams.get("post") === "1";
+          const navEntries = (typeof performance !== "undefined" && typeof performance.getEntriesByType === "function")
+            ? performance.getEntriesByType("navigation")
+            : [];
+          const isPageReload = navEntries.length > 0 && navEntries[0].type === "reload";
+
+          if (isPostEntry) {
+            if ("scrollRestoration" in history) {
+              history.scrollRestoration = "manual";
+            }
+            window.scrollTo({ top: 0, behavior: "auto" });
+            safeSessionRemove(EDIT_AUTOSAVE_KEY);
+          }
+
+          let saved = null;
+          if (!isPostEntry && isPageReload) {
+            const editSaved = safeSessionGet(EDIT_AUTOSAVE_KEY);
+            if (editSaved) saved = editSaved;
+          } else {
+            safeSessionRemove(EDIT_AUTOSAVE_KEY);
+          }
+
+          if (!saved) {
+            const localSaved = safeGetItem(AUTOSAVE_KEY);
+            if (!localSaved) return;
+            const parsedLocal = JSON.parse(localSaved);
+            // Discard any legacy/stale edit state persisted in localStorage so /submit never unexpectedly opens Edit Event mode
+            if (parsedLocal && parsedLocal.editingEventId) {
+              safeRemoveItem(AUTOSAVE_KEY);
+              return;
+            }
+            saved = localSaved;
+          }
+
           const data = JSON.parse(saved);
 
           // Restore region
@@ -5350,9 +6008,10 @@
             }
           }
 
-          // Restore editing state variables if present
-          if (data.editingEventId) {
+          // Restore editing state variables ONLY for same-tab reload edit recovery
+          if (data.editingEventId && isPageReload && !isPostEntry) {
             editingEventId = data.editingEventId;
+            editingFromRepost = Boolean(data.editingFromRepost);
             existingMediaUrls = data.existingMediaUrls || [];
             
             // Re-render UI elements for Edit Mode
@@ -5453,6 +6112,7 @@
       window.clearFormAutosave = function() {
         try {
           safeRemoveItem(AUTOSAVE_KEY);
+          safeSessionRemove(EDIT_AUTOSAVE_KEY);
         } catch (e) {
           console.error("Autosave clear error:", e);
         }
@@ -6428,20 +7088,69 @@
             `<span style="color:var(--text-secondary)">${editingEventId ? 'Updating' : 'Submitting'} event data...</span>`;
 
           try {
+            const nowIso = new Date().toISOString();
+            const currentUser = getCurrentUser();
+            eventData.noticeBoardAt = nowIso;
+            eventData.onNoticeBoard = true;
+            const resolvedSubmitterName = (window._submitProfileName || (currentUser && currentUser.displayName) || "").trim();
+            if (resolvedSubmitterName) {
+              eventData.submitterName = resolvedSubmitterName;
+            }
+
+            const displayedPinnerName = (typeof window.deriveAuroDisplayName === "function")
+              ? window.deriveAuroDisplayName(resolvedSubmitterName, currentUser && currentUser.email)
+              : (resolvedSubmitterName || "Community Member");
+            const savedEventTitle = String(eventData.title || "").trim();
+
             if (editingEventId) {
-              eventData.updatedAt = new Date().toISOString();
+              const wasFromRepost = Boolean(editingFromRepost);
+              eventData.updatedAt = nowIso;
+              if (editingFromRepost) {
+                eventData.lastRepostedAt = nowIso;
+                eventData.noticeBoardRepostCount = increment(1);
+              }
               await setDoc(doc(db, "events", editingEventId), eventData, { merge: true });
               
-              singleEventStatus.innerHTML = `✅ <span style="color:var(--text);">Successfully updated event.</span>`;
+              const updateTitle = wasFromRepost
+                ? "Updated & Pinned to Notice Board"
+                : "Event Updated & Pinned";
+              const updateMsg = savedEventTitle
+                ? `"${savedEventTitle}" has been updated and pinned on the Notice Board.`
+                : "Your event has been updated and pinned on the Notice Board.";
+              if (typeof window.showNoticePinnedNotification === "function") {
+                window.showNoticePinnedNotification({
+                  inlineEl: singleEventStatus,
+                  title: updateTitle,
+                  message: updateMsg,
+                  pinnerName: displayedPinnerName,
+                  actionHref: "/?tab=notice-board",
+                  actionText: "View on Notice Board →"
+                });
+              } else {
+                singleEventStatus.innerHTML = `📌 <strong>${escapeNoticeAttr(updateTitle)}</strong> — ${escapeNoticeAttr(updateMsg)} Pinned by <strong>${escapeNoticeAttr(displayedPinnerName)}</strong>. <a href="/?tab=notice-board" style="color: var(--accent); font-weight: 600; margin-left: 0.35rem;">View on Notice Board →</a>`;
+              }
               exitEditMode();
             } else {
-              const currentUser = getCurrentUser();
               eventData.submittedBy = currentUser ? currentUser.email : "";
-              eventData.submittedAt = new Date().toISOString();
+              eventData.submittedAt = nowIso;
               
               await addDoc(collection(db, "events"), eventData);
               
-              singleEventStatus.innerHTML = `✅ <span style="color:var(--text);">Successfully submitted event.</span>`;
+              const submitMsg = savedEventTitle
+                ? `"${savedEventTitle}" has been posted and pinned on the Notice Board.`
+                : "Your event has been posted and pinned on the Notice Board.";
+              if (typeof window.showNoticePinnedNotification === "function") {
+                window.showNoticePinnedNotification({
+                  inlineEl: singleEventStatus,
+                  title: "Posted & Pinned to Notice Board",
+                  message: submitMsg,
+                  pinnerName: displayedPinnerName,
+                  actionHref: "/?tab=notice-board",
+                  actionText: "View on Notice Board →"
+                });
+              } else {
+                singleEventStatus.innerHTML = `📌 <strong>Posted &amp; Pinned to Notice Board</strong> — ${escapeNoticeAttr(submitMsg)} Pinned by <strong>${escapeNoticeAttr(displayedPinnerName)}</strong>. <a href="/?tab=notice-board" style="color: var(--accent); font-weight: 600; margin-left: 0.35rem;">View on Notice Board →</a>`;
+              }
               singleEventForm.reset();
               if (window.clearFormAutosave) window.clearFormAutosave();
               // Reset custom views manually
@@ -6453,7 +7162,19 @@
               document.getElementById("media-container").innerHTML =
                 '<input type="file" class="ev-media" accept="image/*,.pdf,.ppt,.pptx" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);">';
             }
-            if (window.loadDashboard) window.loadDashboard();
+            try {
+              const idTok = currentUser && typeof currentUser.getIdToken === "function" ? await currentUser.getIdToken() : "";
+              if (idTok) {
+                await fetch("/api/events/invalidate-cache", {
+                  method: "POST",
+                  headers: { "Authorization": "Bearer " + idTok }
+                });
+              }
+            } catch (_cacheErr) {}
+            if (typeof loadPreviousEventsForSubmit === "function") loadPreviousEventsForSubmit({ forceFresh: true });
+            if (dashboardSection && dashboardSection.style.display !== "none" && window.loadDashboard) {
+              window.loadDashboard();
+            }
           } catch (error) {
             singleEventStatus.innerHTML = `❌ <span style="color:red;">Error: ${error.message}</span>`;
           }

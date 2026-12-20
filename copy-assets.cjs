@@ -3,6 +3,7 @@ const path = require('path');
 
 const filesToCopy = [
   'about.html',
+  'admin.html',
   'contact.html',
   'dashboard.html',
   'event_details.html',

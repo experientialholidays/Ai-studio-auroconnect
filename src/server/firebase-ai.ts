@@ -46,14 +46,17 @@ export const MODEL = "gemini-3.1-flash-lite";
 
 import { getAuth } from "firebase-admin/auth";
 
-export async function verifyAuthToken(token: string): Promise<{ email: string } | null> {
+export async function verifyAuthToken(token: string): Promise<{ email: string; name?: string } | null> {
   if (!token) return null;
 
   // 1. Primary: Cryptographic verification via Firebase Admin SDK
   try {
     const decodedToken = await getAuth().verifyIdToken(token);
     if (decodedToken && decodedToken.email) {
-      return { email: decodedToken.email.toLowerCase() };
+      return {
+        email: decodedToken.email.toLowerCase(),
+        name: typeof decodedToken.name === "string" ? decodedToken.name : undefined
+      };
     }
   } catch (e: any) {
     console.error("Firebase ID Token verification failed:", e.message);
@@ -69,7 +72,10 @@ export async function verifyAuthToken(token: string): Promise<{ email: string } 
         const email = payload.email || payload.firebase?.identities?.email?.[0];
         if (payload && email) {
           console.warn("[DEV WARNING] Unverified token fallback used for local dev:", email);
-          return { email: email.toLowerCase() };
+          return {
+            email: email.toLowerCase(),
+            name: typeof payload.name === "string" ? payload.name : undefined
+          };
         }
       }
     } catch (parseErr: any) {
