@@ -62,27 +62,6 @@ export async function verifyAuthToken(token: string): Promise<{ email: string; n
     console.error("Firebase ID Token verification failed:", e.message);
   }
 
-  // 2. Non-production development fallback if Firebase Admin certs are unavailable offline
-  if (process.env.NODE_ENV !== "production") {
-    try {
-      const parts = token.split(".");
-      if (parts.length === 3) {
-        const payloadStr = Buffer.from(parts[1], "base64url").toString("utf8");
-        const payload = JSON.parse(payloadStr);
-        const email = payload.email || payload.firebase?.identities?.email?.[0];
-        if (payload && email) {
-          console.warn("[DEV WARNING] Unverified token fallback used for local dev:", email);
-          return {
-            email: email.toLowerCase(),
-            name: typeof payload.name === "string" ? payload.name : undefined
-          };
-        }
-      }
-    } catch (parseErr: any) {
-      console.error("JWT fast-decode error:", parseErr.message);
-    }
-  }
-
   return null;
 }
 

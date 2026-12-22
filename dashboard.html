@@ -32,17 +32,17 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Event Dashboard | AuroConnect</title>
+    <title>Event Dashboard – AuroConnect | Auroville</title>
     <meta name="description" content="Manage your Auroville event submissions, edit listings, track live happenings, and view details securely with the AuroConnect management dashboard.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="https://auroconnect.info/dashboard">
 
     <!-- Google Search Favicon Specifications & High-Res App Icons -->
-    <link rel="shortcut icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="48x48" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="192x192" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <style>
       :root {
         --accent: #C85A32;
@@ -288,6 +288,10 @@
       /* Tables styling */
       .table-wrapper {
         overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
         margin-top: 1rem;
         border-radius: 0.5rem;
         border: 1px solid var(--border);
@@ -440,18 +444,33 @@
       .event-details-card {
         position: sticky !important;
         left: 0.75rem !important;
-        width: calc(100vw - 6rem) !important;
-        max-width: 950px !important;
+        width: min(calc(var(--table-visible-width, calc(100vw - 4rem)) - 1.5rem), 950px) !important;
+        max-width: calc(var(--table-visible-width, 100vw) - 1rem) !important;
+        min-width: 0 !important;
         box-sizing: border-box !important;
-        margin: 1rem !important;
+        margin: 0.75rem !important;
+        overflow: hidden !important;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
         gap: 1.25rem;
         border: 1px solid var(--border) !important;
         border-radius: 8px !important;
         padding: 1.25rem !important;
         background: var(--surface) !important;
         box-shadow: 0 4px 12px var(--shadow) !important;
+      }
+
+      .event-details-card > * {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-wrap: break-word !important;
+        word-break: break-word !important;
+      }
+
+      .event-details-card a {
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
       }
 
       /* Actions Bar Styles side-by-side on desktop */
@@ -661,12 +680,15 @@
           font-weight: 600 !important;
         }
         .event-details-card {
-          width: calc(100vw - 2.5rem) !important;
-          max-width: 100% !important;
-          margin: 0.75rem 0.5rem !important;
-          padding: 1rem !important;
-          grid-template-columns: 1fr !important;
-          gap: 1rem !important;
+          left: 0.5rem !important;
+          width: calc(var(--table-visible-width, calc(100vw - 2.25rem)) - 1rem) !important;
+          max-width: calc(var(--table-visible-width, calc(100vw - 2.25rem)) - 1rem) !important;
+          min-width: 0 !important;
+          margin: 0.5rem !important;
+          padding: 0.85rem !important;
+          grid-template-columns: minmax(0, 1fr) !important;
+          gap: 0.9rem !important;
+          overflow: hidden !important;
         }
         .event-actions-bar {
           flex-direction: column !important;
@@ -674,6 +696,8 @@
           justify-content: flex-start !important;
           gap: 0.5rem !important;
           width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
           border-top: 1px solid var(--border) !important;
           padding-top: 1rem !important;
           margin-top: 0.5rem !important;
@@ -689,6 +713,8 @@
         .event-actions-bar .btn {
           width: 100% !important;
           max-width: 100% !important;
+          white-space: normal !important;
+          text-align: center !important;
           display: flex !important;
           justify-content: center !important;
           align-items: center !important;
@@ -1697,7 +1723,7 @@
           >
           <textarea
             id="ev-cost"
-            placeholder="e.g. ₹500, Donation or Free"
+            placeholder="e.g. ₹500 or custom amount"
             rows="1"
             style="
               width: 100%;
@@ -1710,6 +1736,16 @@
               min-height: 38px;
             "
           ></textarea>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.45rem;">
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text); cursor: pointer;">
+              <input type="checkbox" id="ev-cost-free" value="Free" style="width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer;" />
+              <span>Free</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text); cursor: pointer;">
+              <input type="checkbox" id="ev-cost-donation" value="Contributions welcome" style="width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer;" />
+              <span>Contributions welcome</span>
+            </label>
+          </div>
         </div>
 
         <!-- Key Info -->
@@ -1738,6 +1774,16 @@
               min-height: 38px;
             "
           ></textarea>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.45rem;">
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text); cursor: pointer;">
+              <input type="checkbox" id="ev-audience-dropin" value="Drop-in welcome" style="width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer;" />
+              <span>Drop-in welcome</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--text); cursor: pointer;">
+              <input type="checkbox" id="ev-audience-registration" value="Registration required" style="width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer;" />
+              <span>Registration required</span>
+            </label>
+          </div>
         </div>
 
         <!-- Media -->
@@ -2408,6 +2454,11 @@
       // Editing state
       let editingEventId = null;
       let existingMediaUrls = [];
+      let existingMediaOriginalUrls = [];
+      let existingMediaFullUrls = [];
+      let existingMediaFeedUrls = [];
+      let existingMediaDimensions = [];
+      let removedMediaUrlsToDelete = [];
       let editingFromAdmin = false;
       let editingOriginalSubmittedBy = "";
       let editingOriginalSubmitterName = "";
@@ -2948,7 +2999,9 @@
         document.getElementById("ev-type").value = ev.type || "";
         document.getElementById("ev-venue").value = ev.venue || "";
         document.getElementById("ev-cost").value = ev.cost || "";
+        if (typeof window.syncCostCheckboxesFromInput === "function") window.syncCostCheckboxesFromInput();
         document.getElementById("ev-audience").value = ev.audience || "";
+        if (typeof window.syncAudienceCheckboxesFromInput === "function") window.syncAudienceCheckboxesFromInput();
         
         if (document.getElementById("ev-category")) {
           document.getElementById("ev-category").value = ev.category || "Date-specific Events";
@@ -3132,6 +3185,11 @@
         }
         
         existingMediaUrls = mediaArray;
+        existingMediaOriginalUrls = Array.isArray(ev.mediaOriginalUrls) ? ev.mediaOriginalUrls.slice() : mediaArray.slice();
+        existingMediaFullUrls = Array.isArray(ev.mediaFullUrls) ? ev.mediaFullUrls.slice() : mediaArray.map(() => "");
+        existingMediaFeedUrls = Array.isArray(ev.mediaFeedUrls) ? ev.mediaFeedUrls.slice() : mediaArray.map(() => "");
+        existingMediaDimensions = Array.isArray(ev.mediaDimensions) ? ev.mediaDimensions.slice() : mediaArray.map(() => ({}));
+        removedMediaUrlsToDelete = [];
         renderExistingMediaList();
         
         // Custom Time Toggle Detection & Population
@@ -3221,13 +3279,29 @@
       }
 
       window.removeExistingMedia = function(index) {
+        const toRemove = [
+          existingMediaUrls[index],
+          existingMediaOriginalUrls[index],
+          existingMediaFullUrls[index],
+          existingMediaFeedUrls[index]
+        ].filter((u) => typeof u === "string" && u.trim());
+        if (toRemove.length > 0) removedMediaUrlsToDelete.push(...toRemove);
         existingMediaUrls.splice(index, 1);
+        existingMediaOriginalUrls.splice(index, 1);
+        existingMediaFullUrls.splice(index, 1);
+        existingMediaFeedUrls.splice(index, 1);
+        existingMediaDimensions.splice(index, 1);
         renderExistingMediaList();
       };
 
       function exitEditMode() {
         editingEventId = null;
         existingMediaUrls = [];
+        existingMediaOriginalUrls = [];
+        existingMediaFullUrls = [];
+        existingMediaFeedUrls = [];
+        existingMediaDimensions = [];
+        removedMediaUrlsToDelete = [];
         editingFromAdmin = false;
         editingOriginalSubmittedBy = "";
         editingOriginalSubmitterName = "";
@@ -4021,7 +4095,13 @@
                 }
                 if (confirm("Are you sure you want to delete this event? This action cannot be undone.")) {
                   try {
+                    const mediaToClean = (typeof window.collectEventMediaUrls === "function")
+                      ? window.collectEventMediaUrls(ev)
+                      : [];
                     await deleteDoc(doc(db, "events", ev.id));
+                    if (mediaToClean.length > 0 && typeof window.deleteAuroStorageUrls === "function") {
+                      window.deleteAuroStorageUrls(mediaToClean).catch(() => {});
+                    }
                     await invalidateServerEventsCache();
                     alert("Event deleted successfully!");
                     loadMyEvents(true);
@@ -4056,6 +4136,7 @@
 
           tr.onclick = () => {
             renderAndBindDetails();
+            syncMyEventsDetailsWidth();
             const isHidden = detailsTr.style.display === "none";
             detailsTr.style.display = isHidden ? "table-row" : "none";
             const chevron = tr.querySelector(".chevron-icon");
@@ -4085,7 +4166,23 @@
         }
 
         myEventsTableWrapper.style.display = "block";
+        syncMyEventsDetailsWidth();
         updateMyEventsPaginationBar();
+      }
+
+      function syncMyEventsDetailsWidth() {
+        if (!myEventsTableWrapper) return;
+        const visibleWidth = myEventsTableWrapper.clientWidth;
+        if (visibleWidth > 0) {
+          myEventsTableWrapper.style.setProperty("--table-visible-width", `${visibleWidth}px`);
+        }
+      }
+      if (myEventsTableWrapper) {
+        if (typeof ResizeObserver === "function") {
+          const tableWidthObserver = new ResizeObserver(() => syncMyEventsDetailsWidth());
+          tableWidthObserver.observe(myEventsTableWrapper);
+        }
+        window.addEventListener("resize", syncMyEventsDetailsWidth);
       }
 
       // Load My Submitted Events (50 events per batch)
@@ -4513,19 +4610,19 @@
         }
 
         const cleanEmail = currentUser.email.trim().toLowerCase();
+        const idToken = typeof currentUser.getIdToken === "function" ? await currentUser.getIdToken().catch(() => "") : "";
         let isBlocked = false;
 
         // Run Tier 1 & Tier 2 checks in parallel instead of sequentially
         const [serverBlocked, docBlocked] = await Promise.all([
-          fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`)
-            .then((r) => r.json())
+          fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`, {
+            headers: idToken ? { Authorization: "Bearer " + idToken } : {}
+          })
+            .then((r) => (r.ok ? r.json() : null))
             .then((d) => Boolean(d && d.isBlocked))
             .catch(() => false),
-          Promise.all([
-            getDoc(doc(db, "blocked_users", cleanEmail)),
-            getDoc(doc(db, "blocked_users", encodeURIComponent(cleanEmail)))
-          ])
-            .then(([s1, s2]) => Boolean((s1 && s1.exists()) || (s2 && s2.exists())))
+          getDoc(doc(db, "blocked_users", cleanEmail))
+            .then((s) => Boolean(s && s.exists()))
             .catch(() => false)
         ]);
         isBlocked = serverBlocked || docBlocked;
@@ -5251,7 +5348,9 @@
           if (data.endTime && document.getElementById("ev-end-time")) document.getElementById("ev-end-time").value = data.endTime;
           if (data.venue && document.getElementById("ev-venue")) document.getElementById("ev-venue").value = data.venue;
           if (data.cost && document.getElementById("ev-cost")) document.getElementById("ev-cost").value = data.cost;
+          if (typeof window.syncCostCheckboxesFromInput === "function") window.syncCostCheckboxesFromInput();
           if (data.audience && document.getElementById("ev-audience")) document.getElementById("ev-audience").value = data.audience;
+          if (typeof window.syncAudienceCheckboxesFromInput === "function") window.syncAudienceCheckboxesFromInput();
           if (data.contactPerson && document.getElementById("ev-contact-person")) document.getElementById("ev-contact-person").value = data.contactPerson;
           if (data.contactCode && document.getElementById("ev-contact-code")) document.getElementById("ev-contact-code").value = data.contactCode;
           if (data.contact && document.getElementById("ev-contact")) document.getElementById("ev-contact").value = data.contact;
@@ -5546,24 +5645,39 @@
             '<span style="color:var(--text-secondary)">Processing submission...</span>';
 
           const uploadedMediaUrls = [];
+          const uploadedMediaOriginalUrls = [];
+          const uploadedMediaFullUrls = [];
+          const uploadedMediaFeedUrls = [];
+          const uploadedMediaDimensions = [];
 
           if (mediaFiles.length > 0) {
             singleEventStatus.innerHTML =
-              '<span style="color:var(--text-secondary)">Uploading media files to storage...</span>';
+              '<span style="color:var(--text-secondary)">Optimizing &amp; uploading media files...</span>';
             for (let file of mediaFiles) {
               try {
-                const newRef = storageRef(
-                  storage,
-                  `event-media/${Date.now()}_${file.name}`,
-                );
-                const metadata = {
-                  customMetadata: {
-                    uploadedBy: getCurrentUser() ? getCurrentUser().email : 'anonymous'
-                  }
-                };
-                await uploadBytes(newRef, file, metadata);
-                const downloadUrl = await getDownloadURL(newRef);
-                uploadedMediaUrls.push(downloadUrl);
+                const uploaderEmail = getCurrentUser() ? getCurrentUser().email : 'anonymous';
+                if (window.AuroImageOptimizer && typeof window.AuroImageOptimizer.uploadThreeVersions === "function") {
+                  const upRes = await window.AuroImageOptimizer.uploadThreeVersions(file, { storage, storageRef, uploadBytes, getDownloadURL }, { baseName: file.name, uploadedBy: uploaderEmail, eventId: editingEventId || undefined });
+                  uploadedMediaUrls.push(upRes.originalUrl);
+                  uploadedMediaOriginalUrls.push(upRes.originalUrl);
+                  uploadedMediaFullUrls.push(upRes.fullUrl || "");
+                  uploadedMediaFeedUrls.push(upRes.feedUrl || "");
+                  uploadedMediaDimensions.push(upRes.dimensions);
+                } else {
+                  const newRef = storageRef(storage, `event-media/${Date.now()}_${file.name}`);
+                  const metadata = {
+                    contentType: file.type || undefined,
+                    cacheControl: "public, max-age=3888000, immutable",
+                    customMetadata: { uploadedBy: uploaderEmail }
+                  };
+                  await uploadBytes(newRef, file, metadata);
+                  const downloadUrl = await getDownloadURL(newRef);
+                  uploadedMediaUrls.push(downloadUrl);
+                  uploadedMediaOriginalUrls.push(downloadUrl);
+                  uploadedMediaFullUrls.push("");
+                  uploadedMediaFeedUrls.push("");
+                  uploadedMediaDimensions.push({ width: 0, height: 0, originalSize: file.size || 0, fullSize: 0, feedSize: 0 });
+                }
               } catch (uploadErr) {
                 console.error("Storage Upload Error:", uploadErr);
                 // If Storage is not enabled or permission denied,
@@ -5702,6 +5816,16 @@
             
             posterUrl: (existingMediaUrls.length > 0 || uploadedMediaUrls.length > 0) ? (existingMediaUrls[0] || uploadedMediaUrls[0]) : "",
             mediaUrls: [...existingMediaUrls, ...uploadedMediaUrls],
+            mediaOriginalUrls: [...existingMediaOriginalUrls, ...uploadedMediaOriginalUrls],
+            mediaFullUrls: [...existingMediaFullUrls, ...uploadedMediaFullUrls],
+            mediaFeedUrls: [...existingMediaFeedUrls, ...uploadedMediaFeedUrls],
+            mediaDimensions: [...existingMediaDimensions, ...uploadedMediaDimensions],
+            mediaVersionsOptimized: ([...existingMediaUrls, ...uploadedMediaUrls].length > 0) && [...existingMediaFeedUrls, ...uploadedMediaFeedUrls].every((u, idx) => {
+              const orig = [...existingMediaOriginalUrls, ...uploadedMediaOriginalUrls][idx] || "";
+              const isPdfOrGif = /\.(pdf|gif)(\?|#|$)/i.test(orig);
+              return Boolean(u) || isPdfOrGif;
+            }),
+            ...(uploadedMediaUrls.length > 0 ? { mediaOptimizedAt: new Date().toISOString() } : {}),
             
             excelFilename: document.getElementById("ev-excel-filename") ? document.getElementById("ev-excel-filename").value.trim() : "",
             
@@ -5714,9 +5838,17 @@
           try {
               // Generate embedding before saving
               const textToEmbed = `${eventData.title || ''} ${eventData.description || ''} ${eventData.category || ''} ${eventData.type || ''} ${eventData.venue || ''} ${eventData.days || ''} ${eventData.cost || ''} ${eventData.audience || ''} ${eventData.contactPerson || ''} ${eventData.contact || ''} ${eventData.email || ''}`.replace(/\s+/g, " ").trim();
+              const currentUserForEmbed = getCurrentUser();
+              const embedIdToken = currentUserForEmbed && typeof currentUserForEmbed.getIdToken === "function"
+                ? await currentUserForEmbed.getIdToken()
+                : "";
+              const embedHeaders = { "Content-Type": "application/json" };
+              if (embedIdToken) {
+                embedHeaders["Authorization"] = "Bearer " + embedIdToken;
+              }
               const embedRes = await fetch("/api/embed", {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: embedHeaders,
                   body: JSON.stringify({ text: textToEmbed })
               });
               
@@ -5765,6 +5897,11 @@
               const shouldReturnToAdmin = editingFromAdmin;
               eventData.updatedAt = nowIso;
               await setDoc(doc(db, "events", editingEventId), eventData, { merge: true });
+              if (removedMediaUrlsToDelete.length > 0 && typeof window.deleteAuroStorageUrls === "function") {
+                const cleanupBatch = removedMediaUrlsToDelete.slice();
+                removedMediaUrlsToDelete = [];
+                window.deleteAuroStorageUrls(cleanupBatch).catch(() => {});
+              }
               
               const updateMsg = savedEventTitle
                 ? `"${savedEventTitle}" has been updated and pinned on the Notice Board.`
@@ -6106,5 +6243,54 @@
 
     </script>
     <script src="/common.js" type="module"></script>
+    <script>
+      (function initPresetCheckboxes() {
+        function bindMutualCheckboxes(inputId, presets, syncGlobalName) {
+          const inputEl = document.getElementById(inputId);
+          if (!inputEl) return;
+          const items = presets.map((p) => ({
+            el: document.getElementById(p.id),
+            label: p.label,
+            aliases: p.aliases.map((a) => a.toLowerCase())
+          })).filter((it) => Boolean(it.el));
+          if (items.length === 0) return;
+
+          function syncFromInput() {
+            const val = (inputEl.value || "").trim().toLowerCase();
+            items.forEach((it) => {
+              it.el.checked = it.aliases.includes(val);
+            });
+          }
+          window[syncGlobalName] = syncFromInput;
+
+          items.forEach((it) => {
+            it.el.addEventListener("change", () => {
+              if (it.el.checked) {
+                items.forEach((other) => { if (other !== it) other.el.checked = false; });
+                inputEl.value = it.label;
+              } else {
+                const cur = (inputEl.value || "").trim().toLowerCase();
+                if (it.aliases.includes(cur)) inputEl.value = "";
+              }
+              inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+              inputEl.dispatchEvent(new Event("change", { bubbles: true }));
+            });
+          });
+
+          inputEl.addEventListener("input", syncFromInput);
+          syncFromInput();
+        }
+
+        bindMutualCheckboxes("ev-cost", [
+          { id: "ev-cost-free", label: "Free", aliases: ["free"] },
+          { id: "ev-cost-donation", label: "Contributions welcome", aliases: ["contributions welcome", "contribution welcome"] }
+        ], "syncCostCheckboxesFromInput");
+
+        bindMutualCheckboxes("ev-audience", [
+          { id: "ev-audience-dropin", label: "Drop-in welcome", aliases: ["drop-in welcome", "drop in welcome", "drop-ins welcome", "drop ins welcome"] },
+          { id: "ev-audience-registration", label: "Registration required", aliases: ["registration required"] }
+        ], "syncAudienceCheckboxesFromInput");
+      })();
+    </script>
   </body>
 </html>

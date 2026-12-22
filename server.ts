@@ -8,6 +8,7 @@ import multer from "multer";
 import { read, utils } from "xlsx";
 import { db, adminDb, firebaseConfig, verifyAuthToken, isUserAdmin, isUserBlocked } from "./src/server/firebase-ai.js";
 import { getBlockedUsers, blockUser, unblockUser } from "./src/server/blocked-users-store.js";
+import { FieldValue } from "firebase-admin/firestore";
 import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc, query, orderBy, where, limit, startAfter } from "firebase/firestore";
 import { GoogleGenAI } from "@google/genai";
 import mammoth from "mammoth";
@@ -59,10 +60,13 @@ const app = express();
 app.use(express.json());
 
 const CANONICAL_ORIGIN = "https://auroconnect.info";
-const DEFAULT_LOGO_URL = "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3";
+const DEFAULT_LOGO_URL = `${CANONICAL_ORIGIN}/logo-512.png`;
+const DEFAULT_OG_IMAGE_URL = `${CANONICAL_ORIGIN}/og-square.jpg`;
 
-// Prevent preview / raw Cloud Run (.run.app) URLs from getting indexed instead of auroconnect.info
+// Security headers & preview host indexing guard
 app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   const effectiveHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
   if (effectiveHost.includes("run.app") && !effectiveHost.includes("auroconnect.info")) {
     res.setHeader("X-Robots-Tag", "noindex, nofollow");
@@ -70,54 +74,128 @@ app.use((req, res, next) => {
   next();
 });
 
+const PDF_PROXY_MAX_BYTES = 25 * 1024 * 1024;
+const PDF_PROXY_MAX_REDIRECTS = 3;
+const PDF_PROXY_TIMEOUT_MS = 15000;
+
+function isAllowedPdfProxyUrl(rawUrl: string): URL | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:") return null;
+  const hostname = parsed.hostname.toLowerCase();
+  const isAllowed =
+    hostname === "firebasestorage.googleapis.com" ||
+    hostname === "storage.googleapis.com" ||
+    hostname === "firebasestorage.app" ||
+    hostname.endsWith(".firebasestorage.app") ||
+    hostname === "drive.google.com" ||
+    hostname === "drive.usercontent.google.com" ||
+    hostname === "docs.google.com" ||
+    hostname.endsWith(".googleusercontent.com");
+  return isAllowed ? parsed : null;
+}
+
 app.get("/api/pdf-proxy", async (req, res) => {
-    try {
-        const fileUrl = req.query.url as string;
-        if (!fileUrl) {
-            return res.status(400).send("Missing url parameter");
-        }
-        
-        // Validate URL and prevent Server-Side Request Forgery (SSRF)
-        let parsedUrl: URL;
-        try {
-            parsedUrl = new URL(fileUrl);
-        } catch (_err) {
-            return res.status(400).send("Invalid URL format");
-        }
-
-        if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
-            return res.status(400).send("Only http and https protocols are supported");
-        }
-
-        const hostname = parsedUrl.hostname.toLowerCase();
-        const isForbiddenHost = 
-            hostname === "localhost" || 
-            hostname === "127.0.0.1" || 
-            hostname === "169.254.169.254" || 
-            hostname === "0.0.0.0" || 
-            hostname === "::1" ||
-            hostname.startsWith("10.") ||
-            hostname.startsWith("192.168.") ||
-            /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname);
-
-        if (isForbiddenHost) {
-            return res.status(403).send("Forbidden target address");
-        }
-
-        const fetchRes = await fetch(fileUrl);
-        if (!fetchRes.ok) {
-            return res.status(fetchRes.status).send("Failed to fetch PDF resource");
-        }
-        const contentType = fetchRes.headers.get("content-type") || "application/pdf";
-        res.setHeader("Content-Type", contentType);
-        res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Cache-Control", "public, max-age=3600");
-        const arrayBuffer = await fetchRes.arrayBuffer();
-        res.send(Buffer.from(arrayBuffer));
-    } catch (err: any) {
-        console.error("PDF proxy error:", err);
-        res.status(500).send("Proxy error: " + err.message);
+  try {
+    const fileUrl = typeof req.query.url === "string" ? req.query.url.trim() : "";
+    if (!fileUrl) {
+      return res.status(400).send("Missing url parameter");
     }
+
+    let currentUrl = isAllowedPdfProxyUrl(fileUrl);
+    if (!currentUrl) {
+      return res.status(403).send("Only HTTPS Firebase Storage and Google Drive PDF URLs are permitted");
+    }
+
+    let fetchRes: Response | null = null;
+    for (let hops = 0; hops <= PDF_PROXY_MAX_REDIRECTS; hops++) {
+      fetchRes = await fetch(currentUrl.toString(), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(PDF_PROXY_TIMEOUT_MS)
+      });
+
+      if (fetchRes.status >= 300 && fetchRes.status < 400) {
+        const location = fetchRes.headers.get("location");
+        if (!location || hops === PDF_PROXY_MAX_REDIRECTS) {
+          return res.status(502).send("Too many or invalid redirects");
+        }
+        let nextRawUrl: string;
+        try {
+          nextRawUrl = new URL(location, currentUrl).toString();
+        } catch {
+          return res.status(403).send("Invalid redirect target");
+        }
+        const allowedNext = isAllowedPdfProxyUrl(nextRawUrl);
+        if (!allowedNext) {
+          return res.status(403).send("Redirect target host is not permitted");
+        }
+        currentUrl = allowedNext;
+        continue;
+      }
+      break;
+    }
+
+    if (!fetchRes || !fetchRes.ok) {
+      return res.status(fetchRes ? fetchRes.status : 502).send("Failed to fetch PDF resource");
+    }
+
+    const rawContentType = (fetchRes.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (rawContentType && rawContentType !== "application/pdf" && rawContentType !== "application/octet-stream") {
+      return res.status(415).send("Upstream resource is not a PDF");
+    }
+
+    const contentLengthHeader = fetchRes.headers.get("content-length");
+    if (contentLengthHeader) {
+      const declaredLength = parseInt(contentLengthHeader, 10);
+      if (Number.isFinite(declaredLength) && declaredLength > PDF_PROXY_MAX_BYTES) {
+        return res.status(413).send("PDF exceeds 25 MB limit");
+      }
+    }
+
+    // Stream with hard byte cap so oversized responses cannot exhaust memory
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    if (fetchRes.body) {
+      const reader = fetchRes.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > PDF_PROXY_MAX_BYTES) {
+            await reader.cancel().catch(() => {});
+            return res.status(413).send("PDF exceeds 25 MB limit");
+          }
+          chunks.push(value);
+        }
+      }
+    } else {
+      const ab = await fetchRes.arrayBuffer();
+      if (ab.byteLength > PDF_PROXY_MAX_BYTES) {
+        return res.status(413).send("PDF exceeds 25 MB limit");
+      }
+      chunks.push(new Uint8Array(ab));
+      totalBytes = ab.byteLength;
+    }
+
+    const buffer = Buffer.concat(chunks, totalBytes);
+    // Reject disguised non-PDF files when upstream sent generic octet-stream
+    if (rawContentType !== "application/pdf" && !buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))) {
+      return res.status(415).send("Upstream resource is not a valid PDF");
+    }
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(buffer);
+  } catch (err: any) {
+    console.error("PDF proxy error:", err);
+    res.status(502).send("Failed to proxy PDF resource");
+  }
 });
 
 
@@ -1591,365 +1669,89 @@ async function createServer() {
   const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
   const server = http.createServer(app);
   
-  app.post("/api/embed", express.json(), async (req, res) => {
+  const MAX_EMBED_TEXT_LENGTH = 30000;
+  const EMBED_RATE_LIMIT_PER_MIN = 10;
+  const EMBED_RATE_WINDOW_MS = 60 * 1000;
+  const embedRateBuckets = new Map<string, number[]>();
+
+  function checkEmbedRateLimit(userKey: string): { allowed: boolean; retryAfterSec: number } {
+    const now = Date.now();
+    const cutoff = now - EMBED_RATE_WINDOW_MS;
+
+    // Periodic cleanup so inactive users don't accumulate in memory
+    if (embedRateBuckets.size > 500) {
+      for (const [k, stamps] of embedRateBuckets.entries()) {
+        const recent = stamps.filter((t) => t > cutoff);
+        if (recent.length === 0) embedRateBuckets.delete(k);
+        else embedRateBuckets.set(k, recent);
+      }
+    }
+
+    const recent = (embedRateBuckets.get(userKey) || []).filter((t) => t > cutoff);
+    if (recent.length >= EMBED_RATE_LIMIT_PER_MIN) {
+      const oldest = recent[0];
+      const retryAfterSec = Math.max(1, Math.ceil((oldest + EMBED_RATE_WINDOW_MS - now) / 1000));
+      embedRateBuckets.set(userKey, recent);
+      return { allowed: false, retryAfterSec };
+    }
+
+    recent.push(now);
+    embedRateBuckets.set(userKey, recent);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  app.post("/api/embed", express.json({ limit: "128kb" }), async (req, res) => {
     try {
-        const { text } = req.body;
-        if (!text) return res.status(400).json({ error: "Missing text" });
-        
-        const embeddingRes = await ai.models.embedContent({
-            model: "gemini-embedding-2",
-            contents: text,
-            config: { outputDimensionality: 768 }
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const emailLower = verified.email.trim().toLowerCase();
+      const blocked = await isUserBlocked(emailLower);
+      if (blocked) {
+        return res.status(403).json({ error: "Your account is blocked from submitting events" });
+      }
+
+      const rateCheck = checkEmbedRateLimit(emailLower);
+      if (!rateCheck.allowed) {
+        res.setHeader("Retry-After", String(rateCheck.retryAfterSec));
+        return res.status(429).json({
+          error: `Rate limit exceeded (${EMBED_RATE_LIMIT_PER_MIN} requests per minute). Please retry in ${rateCheck.retryAfterSec}s.`
         });
-        
-        res.json({ embedding: embeddingRes.embeddings?.[0]?.values || [] });
+      }
+
+      const rawText = req.body?.text;
+      if (typeof rawText !== "string") {
+        return res.status(400).json({ error: "Missing text" });
+      }
+
+      const text = rawText.trim();
+      if (!text) {
+        return res.status(400).json({ error: "Missing text" });
+      }
+      if (text.length > MAX_EMBED_TEXT_LENGTH) {
+        return res.status(400).json({
+          error: `Text exceeds maximum allowed length of ${MAX_EMBED_TEXT_LENGTH} characters`
+        });
+      }
+
+      const embeddingRes = await ai.models.embedContent({
+        model: "gemini-embedding-2",
+        contents: text,
+        config: { outputDimensionality: 768 }
+      });
+
+      res.json({ embedding: embeddingRes.embeddings?.[0]?.values || [] });
     } catch (e) {
-        console.error("Embedding error:", e);
-        res.status(500).json({ error: "Failed to generate embedding" });
+      console.error("Embedding error:", e);
+      res.status(500).json({ error: "Failed to generate embedding" });
     }
   });
 
   // REST API routes for frontend UI queries
-
-  app.post("/api/chat", express.json(), async (req, res) => {
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache");
-    res.setHeader("Connection", "keep-alive");
-
-    try {
-        const { messages, timeZone } = req.body;
-        const tz = timeZone || "Asia/Kolkata";
-        const timeInfo = getCurrentTimeInfo(tz);
-
-        if (!Array.isArray(messages) || messages.length === 0) {
-            res.write(`data: ${JSON.stringify({ chunk: "No messages provided." })}\n\n`);
-            res.write("data: [DONE]\n\n");
-            return res.end();
-        }
-
-        const lastMessage = messages[messages.length - 1].content;
-        const chatHistory = messages.slice(0, -1).map((m: any) => ({
-            role: m.role === "assistant" ? "model" : "user",
-            text: m.content,
-            timestamp: m.timestampISO ? new Date(m.timestampISO).getTime() : Date.now()
-        }));
-
-        const lowerText = lastMessage.toLowerCase().trim();
-        
-        if (
-            lowerText.includes("show daily events") || 
-            lowerText.includes("pull down all diary events") || 
-            lowerText.includes("pull down all daily events") || 
-            lowerText.includes("show daily")
-        ) {
-            res.write(`data: ${JSON.stringify({ chunk: "<i>☀️ Pulling down all daily events...</i>\n\n" })}\n\n`);
-            const rawEvents = await searchAurovilleEvents("", "broad", undefined, undefined, undefined, undefined, undefined, true, tz);
-            if (Array.isArray(rawEvents)) {
-                const output = formatDailyEventsOnly(rawEvents);
-                res.write(`data: ${JSON.stringify({ chunk: output })}\n\n`);
-            } else {
-                res.write(`data: ${JSON.stringify({ chunk: "Failed to load daily events." })}\n\n`);
-            }
-            res.write("data: [DONE]\n\n");
-            return res.end();
-        }
-
-        if (lowerText === "no, thank you" || lowerText === "no" || lowerText === "no thanks" || lowerText === "no, thanks") {
-            res.write(`data: ${JSON.stringify({ chunk: "No problem! Let me know if you need help finding any other events." })}\n\n`);
-            res.write("data: [DONE]\n\n");
-            return res.end();
-        }
-
-        res.write(`data: ${JSON.stringify({ status: "Analyzing query..." })}\n\n`);
-
-        const TWENTY_HOURS_MS = 20 * 60 * 60 * 1000;
-        const now = Date.now();
-        const recentHistory = chatHistory
-            .filter((m: any) => !m.timestamp || (now - m.timestamp < TWENTY_HOURS_MS))
-            .slice(-5);
-        const historyText = recentHistory.map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.text}`).join("\n");
-
-        const classifierPrompt = `
-        You are an AI assistant designed to classify user queries for AuroConnect, an overall guide for Auroville that provides information about both Events and General Knowledge.
-        Today's date is: ${timeInfo.formattedNow}.
-
-        Recent Chat History (for context):
-        ${historyText || "No previous history."}
-
-        Analyze the user query: "${lastMessage}" (use history for context if the query is a follow-up or ambiguous)
-        
-        Categorize it into one of these buckets:
-        "A": Broad event/activity search based on date and/or time ONLY. The user wants to see what events, activities, or happenings are taking place for a given date or time without specifying any specific topic or category (e.g. "What's happening tomorrow?", "events tomorrow after 5pm", "activities today", "what's happening on Saturday").
-             CRITICAL: If the user query is strictly date and/or time specific without any specific topic words (like dance, yoga, music, movie, concert), choose Bucket A!
-             CRITICAL: If the user is responding to a clarifying question about a specific topic from history (e.g. they say "event" or "yes" or "events" after we asked "Would you like general info about Matrimandir, or events?"), choose Bucket B!
-        "B": Specific event search. The user explicitly asks for events, workshops, or classes about a specific topic, or implies a topic based on the recent chat history context. Example: "Yoga classes on Friday", "Sound healing events", "Are there any music concerts today?".
-             CRITICAL: If the query refers to a treatment, therapy, class, workshop, active practice, or wellness session (such as massage, yoga, sound healing, pilates, or meditation), you MUST classify it as "B" (Specific Event Search) instead of "C", even if they only typed a single keyword like "massage", "yoga", "sound healing", or "meditation" without explicitly writing "class" or "event".
-             CRITICAL: If the query is a follow-up about a topic from history, you MUST classify it as "B" and construct a search_query combining the topic and event keyword (e.g. "Matrimandir events").
-        "C": General information, facts, services, or conversational questions. Use this for places (e.g., "Matrimandir"), services (e.g., "bus service", "volunteering"), or broad topics. IF THE CURRENT QUERY IS AMBIGUOUS (and not an active practice/treatment like massage, yoga, sound healing, meditation), classify it as "C".
-
-        Return ONLY a valid JSON object matching this schema:
-        {
-            "bucket": "A", 
-            "search_query": "Cleaned, expanded query for semantic DB search. Combine context from chat history and the current query to make a detailed search string (REQUIRED for all buckets). If the user query is a short follow-up or response (e.g., 'event', 'yes', 'show events') to a topic from history, expand this to a clear search string including that topic (e.g. 'Matrimandir events').",
-            "intro_text": "A strictly objective, direct, and factual one-sentence introduction (e.g. 'Here are the events for tomorrow:'). DO NOT include any conversational fluff, polite fillers, greeting words, or open-ended questions. Keep it direct and factual.",
-            "filter_date": "YYYY-MM-DD. CRITICAL: Only populate if a single specific date (like 'today', 'tomorrow', '18 Sep') is requested.",
-            "filter_start_date": "YYYY-MM-DD. CRITICAL: Populate start date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
-            "filter_end_date": "YYYY-MM-DD. CRITICAL: Populate end date if a date range (like 'next week', 'this weekend', 'next 5 days') is requested.",
-            "filter_day": "Monday, Tuesday, etc. CRITICAL: Only populate if a single specific day of the week is explicitly requested.",
-            "filter_time_after": "HH:MM (24-hour lower bound, e.g., morning=00:00, afternoon=12:00, evening=17:00, night=20:00, after 5pm=17:00)",
-            "filter_time_before": "HH:MM (24-hour upper bound, e.g., morning=12:00, afternoon=17:00, before 2pm=14:00)"
-        }`;
-
-        const classRes = await ai.models.generateContent({
-            model: MODEL,
-            contents: classifierPrompt,
-            config: {
-                temperature: 0.1,
-                responseMimeType: "application/json"
-            }
-        });
-        
-        let bucket = "C", searchQuery = lastMessage, introText = "", filterDate = "", filterStartDate = "", filterEndDate = "", filterDay = "", filterTimeAfter = "", filterTimeBefore = "";
-        try {
-            const parsed = JSON.parse(classRes.text || "{}");
-            bucket = parsed.bucket || "C";
-            searchQuery = parsed.search_query || lastMessage;
-            introText = parsed.intro_text || "";
-            filterDate = parsed.filter_date || "";
-            filterStartDate = parsed.filter_start_date || "";
-            filterEndDate = parsed.filter_end_date || "";
-            filterDay = parsed.filter_day || "";
-            filterTimeAfter = parsed.filter_time_after || "";
-            filterTimeBefore = parsed.filter_time_before || "";
-        } catch { }
-
-        console.log(`\n=================== [CHAT HTTP REQUEST] ===================`);
-        console.log(`User Query: "${lastMessage}"`);
-        console.log(`Selected Bucket: "${bucket}"`);
-        console.log(`Search Query / Parameters: ${JSON.stringify({ searchQuery, filterDate, filterStartDate, filterEndDate, filterDay, filterTimeAfter, filterTimeBefore })}`);
-
-        if (bucket === "A") {
-             res.write(`data: ${JSON.stringify({ status: "Searching events" })}\n\n`);
-             const rawEvents = await searchAurovilleEvents(searchQuery, "broad", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz, filterTimeBefore);
-             let output = "";
-             if (Array.isArray(rawEvents)) {
-                 console.log(`[Bucket A] Matched ${rawEvents.length} events:`);
-                 rawEvents.forEach((ev, i) => {
-                     console.log(`  ${i+1}. Title: "${ev.title || 'Untitled'}", Start Date: ${ev.startDate || 'N/A'}, End Date: ${ev.endDate || 'N/A'}, Time: ${ev.times || ev.startTime || 'N/A'}`);
-                 });
-                 output = formatCategorizedEvents(rawEvents, introText, true, filterStartDate || filterDate || filterDay);
-             } else {
-                 output = "No upcoming events match the requested criteria.";
-             }
-             res.write(`data: ${JSON.stringify({ status: "" })}\n\n`);
-             res.write(`data: ${JSON.stringify({ chunk: output })}\n\n`);
-        }
-        else if (bucket === "B") {
-             res.write(`data: ${JSON.stringify({ status: "Extracting top matches" })}\n\n`);
-             const rawEventsArray = await searchAurovilleEvents(searchQuery, "specific", filterDay, filterDate, filterStartDate, filterEndDate, filterTimeAfter, true, tz, filterTimeBefore);
-             
-             let rawEventsMarkdown = "";
-             if (Array.isArray(rawEventsArray) && rawEventsArray.length > 0) {
-                 console.log(`[Bucket B] Chunks or events sent to AI:`);
-                 rawEventsArray.forEach((ev, i) => {
-                     console.log(`  ${i+1}. Title: "${ev.title || 'Untitled'}", Start Date: ${ev.startDate || 'N/A'}, End Date: ${ev.endDate || 'N/A'}, Time: ${ev.times || ev.startTime || 'N/A'}`);
-                 });
-                 let out = [];
-                 rawEventsArray.forEach((data) => {
-                     out.push(formatEventMarkdown(data));
-                     out.push("");
-                 });
-                 rawEventsMarkdown = out.join("\n");
-             } else {
-                 console.log(`[Bucket B] No matching events found.`);
-                 rawEventsMarkdown = "I couldn't find any upcoming events matching those criteria.";
-             }
-             
-             if (!rawEventsMarkdown.trim() || rawEventsMarkdown.includes("I couldn't find any upcoming events")) {
-                 res.write(`data: ${JSON.stringify({ status: "" })}\n\n`);
-                 res.write(`data: ${JSON.stringify({ chunk: "No matching events found." })}\n\n`);
-             } else {
-                 const curationPrompt = `
-             You are an expert AI event curator for Auroville.
-             User Query: "${lastMessage}"
-             Today's Date: ${timeInfo.formattedNow}
-             
-             Here are the raw events retrieved from our database:
-             ${rawEventsMarkdown}
-             
-             Based strictly on the User Query, carefully filter and present these events nicely to the user.
-             Only show the events that match their topic (e.g., if they asked for Yoga, don't show Dance).
-             
-             CRITICAL COMPLIANCE AND STYLE RULES FOR EVENT DISPLAY:
-             1. Your response MUST be strictly objective, direct, and factual. Completely remove all conversational fluff, polite fillers (e.g. "Certainly!", "Here are the events you requested"), and any follow-up/open-ended questions.
-             2. If matching events are found, list them directly.
-             3. If no events match the specific topic query, state simply: "No matching events found." and stop. Do NOT apologize, and do NOT ask if they want to try searching for anything else.
-             4. Each event in the raw database list is provided as a unique markdown string starting with \`**[Event Title](#DETAILS::uuid)**\`.
-             5. You MUST preserve and output the EXACT, unmodified markdown string for each event you select.
-             6. Do NOT escape the brackets or asterisks (e.g. do not write \\[ or \\*\\*). Output the markdown exactly as provided so the client can render it as interactive cards.
-             7. Do NOT wrap the events in markdown code blocks (such as \`\`\`markdown or backticks).
-             `;
-
-                 const aiRes = await ai.models.generateContent({
-                     model: MODEL,
-                     contents: [
-                         ...recentHistory.map((h: any) => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: h.text }] })),
-                         { role: "user", parts: [{ text: curationPrompt }] }
-                     ],
-                     config: { temperature: 0.3 }
-                 });
-
-                 let textAccumulator = aiRes.text || "";
-                 textAccumulator = textAccumulator.replace(/\\\[/g, '[').replace(/\\\]/g, ']').replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\*/g, '*').replace(/\\\_/g, '_');
-                 res.write(`data: ${JSON.stringify({ status: "" })}\n\n`);
-                 res.write(`data: ${JSON.stringify({ chunk: textAccumulator })}\n\n`);
-             }
-        }
-        else {
-             res.write(`data: ${JSON.stringify({ status: "Processing general question..." })}\n\n`);
-             
-             let knowledgeContext = "";
-             try {
-                let queryEmbedding: number[] | null = null;
-                try {
-                    const embedRes = await ai.models.embedContent({
-                        model: "gemini-embedding-2",
-                        contents: searchQuery || lastMessage,
-                        config: { outputDimensionality: 768 }
-                    });
-                    queryEmbedding = embedRes.embeddings?.[0]?.values || null;
-                } catch (embedErr) {
-                    console.error("Failed to generate query embedding for chat:", embedErr);
-                }
-
-                const knowledgeCol = collection(db, "knowledge");
-                const knowledgeSnap = await getDocs(knowledgeCol);
-                
-                if (!knowledgeSnap.empty) {
-                    const docs = knowledgeSnap.docs.map(docSnap => {
-                        const data = docSnap.data();
-                        return {
-                            filename: data.filename || "Unknown",
-                            text: data.text || "",
-                            embeddingVector: data.embeddingVector || null,
-                            chunkIndex: data.chunkIndex || 0
-                        };
-                    });
-
-                    if (queryEmbedding) {
-                        const scoredDocs = docs.map(doc => {
-                            let score = 0;
-                            if (doc.embeddingVector) {
-                                let docVec = doc.embeddingVector;
-                                if (docVec && typeof docVec.toArray === 'function') {
-                                    docVec = docVec.toArray();
-                                }
-                                if (Array.isArray(docVec) && docVec.length === queryEmbedding!.length) {
-                                    score = cosineSimilarity(queryEmbedding!, docVec);
-                                }
-                            }
-                            return { ...doc, score };
-                        });
-                        
-                        scoredDocs.sort((a, b) => b.score - a.score);
-                        const topChunks = scoredDocs.slice(0, 12);
-                        console.log(`[RAG] Top retrieved chunks (before neighbor expansion, k=12):`);
-                        topChunks.forEach((c, idx) => {
-                            const textPreview = c.text ? c.text.substring(0, 120).replace(/\n/g, ' ') + '...' : '';
-                            console.log(`  ${idx+1}. File: "${c.filename}", Chunk Index: ${c.chunkIndex}, Score: ${c.score.toFixed(4)}, Preview: "${textPreview}"`);
-                        });
-                        
-                        const docMap = new Map<string, typeof docs[0]>();
-                        docs.forEach(doc => {
-                            const key = `${doc.filename}_${doc.chunkIndex}`;
-                            docMap.set(key, doc);
-                        });
-                        
-                        const finalChunks: typeof docs = [];
-                        const addedKeys = new Set<string>();
-                        
-                        topChunks.forEach(chunk => {
-                            const indices = [chunk.chunkIndex - 1, chunk.chunkIndex, chunk.chunkIndex + 1];
-                            indices.forEach(idx => {
-                                const key = `${chunk.filename}_${idx}`;
-                                if (!addedKeys.has(key) && docMap.has(key)) {
-                                    addedKeys.add(key);
-                                    finalChunks.push(docMap.get(key)!);
-                                }
-                            });
-                        });
-
-                        console.log(`[RAG] Expanded final chunks sent to AI (Total: ${finalChunks.length}):`);
-                        finalChunks.forEach((c, idx) => {
-                            const textPreview = c.text ? c.text.substring(0, 120).replace(/\n/g, ' ') + '...' : '';
-                            console.log(`  ${idx+1}. File: "${c.filename}", Chunk Index: ${c.chunkIndex}, Preview: "${textPreview}"`);
-                        });
-                        
-                        const chunksByFile: Record<string, typeof docs> = {};
-                        finalChunks.forEach(c => {
-                            if (!chunksByFile[c.filename]) chunksByFile[c.filename] = [];
-                            chunksByFile[c.filename].push(c);
-                        });
-                        
-                        knowledgeContext = Object.entries(chunksByFile).map(([filename, fileChunks]) => {
-                            fileChunks.sort((a, b) => a.chunkIndex - b.chunkIndex);
-                            const combinedText = fileChunks.map(c => `[Chunk ${c.chunkIndex}]\n${c.text}`).join("\n...\n");
-                            return `DOCUMENT: ${filename}\n${combinedText}`;
-                        }).join("\n\n---\n\n");
-                    }
-                }
-             } catch (e) {
-                 console.error("Error fetching knowledge docs", e);
-             }
-
-             const fullPrompt = `You are an AI assistant for AuroConnect, an overall guide to Auroville. The user asked a general question or provided an unstructured/ambiguous query.
-
-Use the following provided reference documents to inform your answer. If the answer is not in the documents, try your best to answer generally, but prioritize the reference documents.
-
-CRITICAL INSTRUCTIONS FOR BUCKET C:
-1. Handling Ambiguity: If the query is ambiguous (e.g., the user just types a single topic like "Matrimandir" or "volunteering" and it is unclear if they want general info or active events), you MUST:
-   - Provide a brief, general answer based on the reference documents.
-   - Ask exactly one or two specific, clear questions to clarify whether they are looking for general information or active events (e.g., "Would you like general information about Matrimandir, or are you looking for events happening there?").
-2. Handling Unambiguous Queries: If the query is clear and unambiguous (e.g., they ask "When was Auroville founded?", "What are the timings for Matrimandir?", or ask for specific event details), you MUST:
-   - Provide the exact information directly.
-   - Do NOT ask any follow-up questions, do NOT include conversational prolonging, and do NOT try to keep the conversation going. Keep it clean and complete.
-
-### REFERENCE DOCUMENTS ###
-${knowledgeContext}
-
-### USER QUERY ###
-${lastMessage}
-
-### DETAILED CONTEXT / CLARIFIED INTENT ###
-${searchQuery || lastMessage}`;
-
-             const aiRes = await ai.models.generateContent({
-                 model: MODEL,
-                 contents: [
-                     ...recentHistory.map((h: any) => ({ role: h.role === "assistant" ? "model" : "user", parts: [{ text: h.text }] })),
-                     { role: "user", parts: [{ text: fullPrompt }] }
-                 ],
-                 config: { 
-                     temperature: 0.2 
-                 }
-             });
-
-             let textAccumulator = aiRes.text || "";
-             textAccumulator = textAccumulator.replace(/\\\[/g, '[').replace(/\\\]/g, ']').replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\*/g, '*').replace(/\\\_/g, '_');
-             res.write(`data: ${JSON.stringify({ status: "" })}\n\n`);
-             res.write(`data: ${JSON.stringify({ chunk: textAccumulator })}\n\n`);
-        }
-        
-        res.write("data: [DONE]\n\n");
-        res.end();
-    } catch (err: any) {
-        console.error("Chat error:", err);
-        let errorMsg = err.message || "Unknown error";
-        res.write(`data: ${JSON.stringify({ chunk: `\n\n<i>⚠️ ERROR processing request: ${errorMsg}</i>` })}\n\n`);
-        res.write("data: [DONE]\n\n");
-        res.end();
-    }
-  });
 
   app.get("/api/firebase_config", (req, res) => {
     res.json(firebaseConfig);
@@ -1957,8 +1759,7 @@ ${searchQuery || lastMessage}`;
 
   app.get("/api/presets", async (req, res) => {
     try {
-        const presetsCol = collection(db, "presets");
-        const snapshot = await getDocs(presetsCol);
+        const snapshot = await adminDb.collection("presets").get();
         let presets: any[] = [];
         snapshot.forEach((docSnap) => {
             const data = docSnap.data();
@@ -1982,6 +1783,107 @@ ${searchQuery || lastMessage}`;
     }
   });
 
+  // PWA Install Tracking (anonymous counters only; zero personal data)
+  const PWA_INSTALL_RATE_WINDOW_MS = 60 * 60 * 1000;
+  const PWA_INSTALL_MAX_PER_HOUR = 5;
+  const pwaInstallRateMap = new Map<string, number[]>();
+
+  function allowPwaInstallPing(ipKey: string): boolean {
+    const now = Date.now();
+    const cutoff = now - PWA_INSTALL_RATE_WINDOW_MS;
+    if (pwaInstallRateMap.size > 500) {
+      for (const [k, stamps] of pwaInstallRateMap.entries()) {
+        const recent = stamps.filter((t) => t > cutoff);
+        if (recent.length === 0) pwaInstallRateMap.delete(k);
+        else pwaInstallRateMap.set(k, recent);
+      }
+    }
+    const recent = (pwaInstallRateMap.get(ipKey) || []).filter((t) => t > cutoff);
+    if (recent.length >= PWA_INSTALL_MAX_PER_HOUR) {
+      pwaInstallRateMap.set(ipKey, recent);
+      return false;
+    }
+    recent.push(now);
+    pwaInstallRateMap.set(ipKey, recent);
+    return true;
+  }
+
+  app.post("/api/pwa-install", express.json({ limit: "4kb" }), async (req, res) => {
+    try {
+      const ipRaw = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+      if (!allowPwaInstallPing(ipRaw)) {
+        return res.status(429).json({ success: false, error: "Too many install pings" });
+      }
+
+      const platformRaw = String(req.body?.platform || "other").toLowerCase().trim();
+      const sourceRaw = String(req.body?.source || "standalone").toLowerCase().trim();
+      const isIos = platformRaw === "ios";
+      const isAndroidOrDesktop = platformRaw === "android" || platformRaw === "desktop";
+
+      const updatePayload: Record<string, any> = {
+        kind: "pwa_install_stats",
+        total: FieldValue.increment(1),
+        updatedAt: new Date().toISOString()
+      };
+      if (isIos) {
+        updatePayload.iosStandalone = FieldValue.increment(1);
+      } else if (isAndroidOrDesktop) {
+        updatePayload.androidDesktop = FieldValue.increment(1);
+        if (sourceRaw === "appinstalled") {
+          updatePayload.appInstalledEvents = FieldValue.increment(1);
+        }
+      } else {
+        updatePayload.other = FieldValue.increment(1);
+      }
+
+      await adminDb.collection("app_stats").doc("pwa_install_stats").set(updatePayload, { merge: true });
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error("Failed to record PWA install:", err);
+      res.status(500).json({ success: false, error: "Failed to record install" });
+    }
+  });
+
+  app.get("/api/admin/pwa-stats", async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ success: false, error: "Authentication required" });
+      }
+      const adminOk = await isUserAdmin(verified.email.trim().toLowerCase());
+      if (!adminOk) {
+        return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
+      }
+
+      let snap = await adminDb.collection("app_stats").doc("pwa_install_stats").get();
+      if (!snap.exists) {
+        snap = await adminDb.collection("presets").doc("pwa_install_stats").get();
+      }
+      if (!snap.exists) {
+        return res.json({
+          success: true,
+          stats: { total: 0, androidDesktop: 0, iosStandalone: 0, other: 0, updatedAt: null }
+        });
+      }
+      const d = snap.data() || {};
+      res.json({
+        success: true,
+        stats: {
+          total: Number(d.total) || 0,
+          androidDesktop: Number(d.androidDesktop) || 0,
+          iosStandalone: Number(d.iosStandalone) || 0,
+          other: Number(d.other) || 0,
+          updatedAt: d.updatedAt || null
+        }
+      });
+    } catch (err: any) {
+      console.error("Failed to fetch PWA install stats:", err);
+      res.status(500).json({ success: false, error: "Failed to load install stats" });
+    }
+  });
+
   app.post("/api/presets", express.json(), async (req, res) => {
     try {
         const { text, query, order, token } = req.body;
@@ -1996,7 +1898,7 @@ ${searchQuery || lastMessage}`;
 
         let assignedOrder = typeof order === "number" ? order : null;
         if (assignedOrder === null) {
-            const snapshot = await getDocs(collection(db, "presets"));
+            const snapshot = await adminDb.collection("presets").get();
             let maxOrder = 0;
             snapshot.forEach((docSnap) => {
                 const d = docSnap.data();
@@ -2005,7 +1907,7 @@ ${searchQuery || lastMessage}`;
             assignedOrder = maxOrder + 1;
         }
 
-        const docRef = await addDoc(collection(db, "presets"), { text, query, order: assignedOrder });
+        const docRef = await adminDb.collection("presets").add({ text, query, order: assignedOrder });
         res.json({ success: true, preset: { id: docRef.id, text, query, order: assignedOrder } });
     } catch (err: any) {
         console.error("Error adding preset:", err);
@@ -2026,7 +1928,7 @@ ${searchQuery || lastMessage}`;
         }
 
         const updatePromises = presetIds.map((id: string, index: number) => {
-            return updateDoc(doc(db, "presets", id), { order: index + 1 });
+            return adminDb.collection("presets").doc(id).update({ order: index + 1 });
         });
 
         await Promise.all(updatePromises);
@@ -2047,7 +1949,7 @@ ${searchQuery || lastMessage}`;
             return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
         }
 
-        await deleteDoc(doc(db, "presets", id));
+        await adminDb.collection("presets").doc(id).delete();
         res.json({ success: true });
     } catch (err: any) {
         console.error("Error deleting preset:", err);
@@ -2067,11 +1969,10 @@ ${searchQuery || lastMessage}`;
         // Active cleanup: delete any session older than 45 days
         try {
             const fortyFiveDaysAgo = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
-            const q = query(collection(db, "chat_sessions"), where("updatedAt", "<", fortyFiveDaysAgo));
-            const expiredSnapshot = await getDocs(q);
+            const expiredSnapshot = await adminDb.collection("chat_sessions").where("updatedAt", "<", fortyFiveDaysAgo).get();
             const deletePromises: Promise<any>[] = [];
             expiredSnapshot.forEach((docSnap) => {
-                deletePromises.push(deleteDoc(doc(db, "chat_sessions", docSnap.id)));
+                deletePromises.push(adminDb.collection("chat_sessions").doc(docSnap.id).delete());
             });
             if (deletePromises.length > 0) {
                 await Promise.all(deletePromises);
@@ -2084,32 +1985,18 @@ ${searchQuery || lastMessage}`;
         const pageSize = parseInt(req.query.limit as string) || 50;
         const lastDocId = req.query.lastDocId as string;
 
-        let qSessions;
+        let qSessions = adminDb.collection("chat_sessions").orderBy("updatedAt", "desc").limit(pageSize);
         if (lastDocId) {
-            const lastDocSnap = await getDoc(doc(db, "chat_sessions", lastDocId));
-            if (lastDocSnap.exists()) {
-                qSessions = query(
-                    collection(db, "chat_sessions"), 
-                    orderBy("updatedAt", "desc"), 
-                    startAfter(lastDocSnap), 
-                    limit(pageSize)
-                );
-            } else {
-                qSessions = query(
-                    collection(db, "chat_sessions"), 
-                    orderBy("updatedAt", "desc"), 
-                    limit(pageSize)
-                );
+            const lastDocSnap = await adminDb.collection("chat_sessions").doc(lastDocId).get();
+            if (lastDocSnap.exists) {
+                qSessions = adminDb.collection("chat_sessions")
+                    .orderBy("updatedAt", "desc")
+                    .startAfter(lastDocSnap)
+                    .limit(pageSize);
             }
-        } else {
-            qSessions = query(
-                collection(db, "chat_sessions"), 
-                orderBy("updatedAt", "desc"), 
-                limit(pageSize)
-            );
         }
 
-        const snapshot = await getDocs(qSessions);
+        const snapshot = await qSessions.get();
         const sessions: any[] = [];
         let nextCursor: string | null = null;
         snapshot.forEach((docSnap) => {
@@ -2128,15 +2015,30 @@ ${searchQuery || lastMessage}`;
   // Track active WebSocket connections by sessionId
   const activeWsClients = new Map<string, Set<WebSocket>>();
 
-  // Check if a user is blocked
+  // Check if a user is blocked (self or admin only)
   app.get("/api/check_blocked", async (req, res) => {
     try {
-      const email = req.query.email as string;
-      if (!email) return res.json({ isBlocked: false });
-      const isBlocked = await isUserBlocked(email);
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (!token) {
+        return res.status(401).json({ isBlocked: false, error: "Authentication required" });
+      }
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).json({ isBlocked: false, error: "Invalid or expired token" });
+      }
+      const callerEmail = verified.email.trim().toLowerCase();
+      const requestedEmail = String(req.query.email || callerEmail).trim().toLowerCase();
+      if (requestedEmail !== callerEmail) {
+        const adminOk = await isUserAdmin(callerEmail);
+        if (!adminOk) {
+          return res.status(403).json({ isBlocked: false, error: "Forbidden" });
+        }
+      }
+      const isBlocked = await isUserBlocked(requestedEmail);
       res.json({ isBlocked });
-    } catch (err: any) {
-      res.json({ isBlocked: false });
+    } catch (_err: any) {
+      res.status(500).json({ isBlocked: false, error: "Failed to check status" });
     }
   });
 
@@ -2274,9 +2176,8 @@ ${searchQuery || lastMessage}`;
           }
         }
 
-        // Persist to recent active chat sessions in Firestore using client db
-        const qSessions = query(collection(db, "chat_sessions"), orderBy("updatedAt", "desc"), limit(50));
-        const snapshot = await getDocs(qSessions);
+        // Persist to recent active chat sessions in Firestore via Admin SDK
+        const snapshot = await adminDb.collection("chat_sessions").orderBy("updatedAt", "desc").limit(50).get();
 
         const updatePromises: Promise<any>[] = [];
         snapshot.forEach((docSnap) => {
@@ -2288,9 +2189,9 @@ ${searchQuery || lastMessage}`;
             timestamp: Date.now(),
             isSupportPrompt: true
           });
-          const sessionRef = doc(db, "chat_sessions", docSnap.id);
+          const sessionRef = adminDb.collection("chat_sessions").doc(docSnap.id);
           updatePromises.push(
-            setDoc(sessionRef, { messages: msgs, lastSupportPushedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true })
+            sessionRef.set({ messages: msgs, lastSupportPushedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true })
           );
         });
 
@@ -2313,12 +2214,12 @@ ${searchQuery || lastMessage}`;
           }
         }
 
-        // Persist message to Firestore chat_sessions document using client db
-        const sessionRef = doc(db, "chat_sessions", sessionId);
-        const docSnap = await getDoc(sessionRef);
+        // Persist message to Firestore chat_sessions document via Admin SDK
+        const sessionRef = adminDb.collection("chat_sessions").doc(sessionId);
+        const docSnap = await sessionRef.get();
         let msgs: any[] = [];
-        const existingDocData = docSnap.exists() ? docSnap.data() : {};
-        if (docSnap.exists() && Array.isArray(existingDocData?.messages)) {
+        const existingDocData = docSnap.exists ? docSnap.data() : {};
+        if (docSnap.exists && Array.isArray(existingDocData?.messages)) {
           msgs = [...existingDocData.messages];
         }
         const pushTimeIso = new Date().toISOString();
@@ -2332,7 +2233,7 @@ ${searchQuery || lastMessage}`;
         const existingHistory = Array.isArray(existingDocData?.supportPushedHistory) ? [...existingDocData.supportPushedHistory] : [];
         existingHistory.push(pushTimeIso);
 
-        await setDoc(sessionRef, {
+        await sessionRef.set({
           messages: msgs,
           lastSupportPushedAt: pushTimeIso,
           supportPushedHistory: existingHistory,
@@ -2499,6 +2400,34 @@ ${searchQuery || lastMessage}`;
     }
   });
 
+  function sanitizePublicEvent(raw: any): Record<string, any> {
+    if (!raw || typeof raw !== "object") return {};
+    const oh = raw.originalHeaders && typeof raw.originalHeaders === "object" ? raw.originalHeaders : null;
+    const fallbackDescription =
+      raw.description ||
+      (oh
+        ? oh.description ||
+          oh.details ||
+          oh.about ||
+          oh["event description"] ||
+          oh["description / details"] ||
+          ""
+        : "");
+    const clean: Record<string, any> = { ...raw };
+    if (!clean.description && fallbackDescription) clean.description = fallbackDescription;
+    if (!clean.startDate && oh?.startDate) clean.startDate = oh.startDate;
+    if (!clean.endDate && oh?.endDate) clean.endDate = oh.endDate;
+    if (!clean.startTime && oh?.startTime) clean.startTime = oh.startTime;
+    if (!clean.endTime && oh?.endTime) clean.endTime = oh.endTime;
+    if (!clean.days && oh?.days) clean.days = oh.days;
+    if (!clean.times && oh?.times) clean.times = oh.times;
+
+    delete clean.embeddingVector;
+    delete clean.submittedBy;
+    delete clean.originalHeaders;
+    return clean;
+  }
+
   app.get("/api/events", async (req, res) => {
     try {
         const query = (req.query.query || "") as string;
@@ -2514,18 +2443,18 @@ ${searchQuery || lastMessage}`;
             );
         }
         
-        // Format times for client display
+        // Format times for client display and strip private/internal fields
         const displayEvents = eventsList.map((ev: any) => {
-            return {
+            return sanitizePublicEvent({
                 ...ev,
                 times: formatDisplayTimes(ev.times || "")
-            };
+            });
         });
         
         res.json({ success: true, events: displayEvents });
     } catch (err: any) {
         console.error("Failed to get events:", err);
-        res.status(500).json({ success: false, error: err.message });
+        res.status(500).json({ success: false, error: "Failed to load events" });
     }
   });
 
@@ -2548,15 +2477,30 @@ ${searchQuery || lastMessage}`;
     }
     cachedNoticeProfilesInFlight = (async () => {
       try {
-        const presetsSnap = await getDocs(collection(db, "presets"));
         const profileByEmail = new Map<string, { displayName: string; avatarUrl: string }>();
-        presetsSnap.forEach((docSnap) => {
+        const [profilesSnap, legacyPresetsSnap] = await Promise.all([
+          adminDb.collection("user_profiles").get(),
+          adminDb.collection("presets").get()
+        ]);
+        profilesSnap.forEach((docSnap) => {
           const d = docSnap.data() as any;
-          if (d && d.kind === "user_profile" && d.email) {
+          if (d && d.email) {
             profileByEmail.set(String(d.email).trim().toLowerCase(), {
               displayName: String(d.displayName || "").trim(),
               avatarUrl: String(d.avatarUrl || "").trim()
             });
+          }
+        });
+        legacyPresetsSnap.forEach((docSnap) => {
+          const d = docSnap.data() as any;
+          if (d && d.kind === "user_profile" && d.email) {
+            const key = String(d.email).trim().toLowerCase();
+            if (!profileByEmail.has(key)) {
+              profileByEmail.set(key, {
+                displayName: String(d.displayName || "").trim(),
+                avatarUrl: String(d.avatarUrl || "").trim()
+              });
+            }
           }
         });
         cachedNoticeProfiles = profileByEmail;
@@ -2866,6 +2810,70 @@ ${searchQuery || lastMessage}`;
     }
   });
 
+  app.get("/api/admin/media-proxy", async (req, res) => {
+    try {
+      const authHeader = String(req.headers.authorization || "");
+      const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      const verified = await verifyAuthToken(token);
+      if (!verified || !verified.email) {
+        return res.status(401).send("Authentication required");
+      }
+      const adminOk = await isUserAdmin(verified.email.trim().toLowerCase());
+      if (!adminOk) {
+        return res.status(403).send("Unauthorized: Admins only");
+      }
+
+      const targetUrl = String(req.query.url || "").trim();
+      if (!targetUrl) {
+        return res.status(400).send("Missing url parameter");
+      }
+
+      let parsedUrl: URL;
+      try {
+        parsedUrl = new URL(targetUrl);
+      } catch (_err) {
+        return res.status(400).send("Invalid URL format");
+      }
+
+      if (parsedUrl.protocol !== "https:") {
+        return res.status(400).send("Only https URLs are allowed");
+      }
+
+      const hostname = parsedUrl.hostname.toLowerCase();
+      const allowedHost =
+        hostname === "firebasestorage.googleapis.com" ||
+        hostname === "storage.googleapis.com" ||
+        hostname.endsWith(".firebasestorage.app");
+
+      if (!allowedHost) {
+        return res.status(403).send("Only Firebase Storage URLs are permitted");
+      }
+
+      const upstream = await fetch(parsedUrl.toString());
+      if (!upstream.ok) {
+        return res.status(upstream.status).send(`Upstream HTTP ${upstream.status}`);
+      }
+
+      const contentType = upstream.headers.get("content-type") || "application/octet-stream";
+      if (!contentType.toLowerCase().startsWith("image/") && contentType.toLowerCase() !== "application/octet-stream" && contentType.toLowerCase() !== "application/pdf") {
+        return res.status(415).send(`Unsupported content type: ${contentType}`);
+      }
+
+      const arrayBuffer = await upstream.arrayBuffer();
+      if (arrayBuffer.byteLength > 26 * 1024 * 1024) {
+        return res.status(413).send("File exceeds 25 MB limit");
+      }
+
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("X-Original-Size", String(arrayBuffer.byteLength));
+      res.setHeader("Cache-Control", "no-store");
+      res.send(Buffer.from(arrayBuffer));
+    } catch (err: any) {
+      console.error("Admin media proxy error:", err);
+      res.status(500).send("Proxy error: " + (err?.message || "Unknown error"));
+    }
+  });
+
   app.get("/api/events/:id", async (req, res) => {
     try {
         const id = req.params.id;
@@ -2873,13 +2881,19 @@ ${searchQuery || lastMessage}`;
         
         if (docSnap.exists()) {
             const evData = docSnap.data();
-            res.json({ success: true, event: { uuid: docSnap.id, ...evData, times: formatDisplayTimes(evData.times || "") } });
+            if (evData.hidden === true || evData.hidden === "true") {
+                return res.status(404).json({ success: false, error: "Event not found" });
+            }
+            res.json({
+                success: true,
+                event: sanitizePublicEvent({ uuid: docSnap.id, ...evData, times: formatDisplayTimes(evData.times || "") })
+            });
         } else {
             res.status(404).json({ success: false, error: "Event not found" });
         }
     } catch (err: any) {
         console.error("Failed to get event:", err);
-        res.status(500).json({ success: false, error: err.message });
+        res.status(500).json({ success: false, error: "Failed to load event" });
     }
   });
 
@@ -2913,11 +2927,19 @@ ${searchQuery || lastMessage}`;
       const realAccountName = accountNameParam || String(verified.name || "").trim();
       const defaultAccountName = deriveNoticeAccountName(realAccountName, emailLower);
 
-      const profileRef = doc(db, "presets", getUserProfileDocId(emailLower));
-      const snap = await getDoc(profileRef);
+      const profileRef = adminDb.collection("user_profiles").doc(emailLower);
+      let snap = await profileRef.get();
+      if (!snap.exists) {
+        const legacySnap = await adminDb.collection("presets").doc(getUserProfileDocId(emailLower)).get();
+        if (legacySnap.exists) {
+          const legacyData = legacySnap.data() as any;
+          await profileRef.set(legacyData);
+          snap = await profileRef.get();
+        }
+      }
       const nowIso = new Date().toISOString();
 
-      if (!snap.exists()) {
+      if (!snap.exists) {
         const initialProfile = {
           kind: "user_profile",
           email: emailLower,
@@ -2934,7 +2956,7 @@ ${searchQuery || lastMessage}`;
           createdAt: nowIso,
           updatedAt: nowIso
         };
-        await setDoc(profileRef, initialProfile);
+        await profileRef.set(initialProfile);
         return res.json({ success: true, profile: initialProfile });
       }
 
@@ -2957,7 +2979,7 @@ ${searchQuery || lastMessage}`;
           ],
           updatedAt: nowIso
         };
-        await setDoc(profileRef, upgraded);
+        await profileRef.set(upgraded);
         return res.json({ success: true, profile: upgraded });
       }
 
@@ -3020,9 +3042,15 @@ ${searchQuery || lastMessage}`;
         }
       }
 
-      const profileRef = doc(db, "presets", getUserProfileDocId(effectiveEmail));
-      const snap = await getDoc(profileRef);
-      const existing = snap.exists() ? (snap.data() as any) : null;
+      const profileRef = adminDb.collection("user_profiles").doc(effectiveEmail);
+      let snap = await profileRef.get();
+      if (!snap.exists) {
+        const legacySnap = await adminDb.collection("presets").doc(getUserProfileDocId(effectiveEmail)).get();
+        if (legacySnap.exists) {
+          snap = legacySnap;
+        }
+      }
+      const existing = snap.exists ? (snap.data() as any) : null;
       const nowIso = new Date().toISOString();
 
       const fallbackAccountName = deriveNoticeAccountName(
@@ -3076,7 +3104,7 @@ ${searchQuery || lastMessage}`;
         updatedAt: nowIso
       };
 
-      await setDoc(profileRef, updatedProfile);
+      await profileRef.set(updatedProfile);
       cachedNoticeProfiles = null;
       cachedNoticeProfilesTime = 0;
       res.json({ success: true, profile: updatedProfile });
@@ -3096,14 +3124,28 @@ ${searchQuery || lastMessage}`;
         return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
       }
 
-      const snap = await getDocs(collection(db, "presets"));
-      const profiles: any[] = [];
-      snap.forEach((docSnap) => {
+      const [profilesSnap, legacyPresetsSnap] = await Promise.all([
+        adminDb.collection("user_profiles").get(),
+        adminDb.collection("presets").get()
+      ]);
+      const byEmail = new Map<string, any>();
+      profilesSnap.forEach((docSnap) => {
         const data = docSnap.data() as any;
-        if (data && data.kind === "user_profile" && data.email) {
-          profiles.push({ id: docSnap.id, ...data });
+        if (data && data.email) {
+          const key = String(data.email).trim().toLowerCase();
+          byEmail.set(key, { id: docSnap.id, ...data });
         }
       });
+      legacyPresetsSnap.forEach((docSnap) => {
+        const data = docSnap.data() as any;
+        if (data && data.kind === "user_profile" && data.email) {
+          const key = String(data.email).trim().toLowerCase();
+          if (!byEmail.has(key)) {
+            byEmail.set(key, { id: docSnap.id, ...data });
+          }
+        }
+      });
+      const profiles = Array.from(byEmail.values());
       profiles.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
       res.json({ success: true, profiles });
     } catch (err: any) {
@@ -3173,15 +3215,39 @@ ${searchQuery || lastMessage}`;
           if (ev.posterUrl && typeof ev.posterUrl === "string") {
             rawMedia.push(ev.posterUrl.trim());
           }
-          const mediaImages = Array.from(
-            new Set(
-              rawMedia.filter((u) => {
-                const lower = u.toLowerCase();
-                return /^https?:\/\//i.test(u) && !lower.includes(".pdf") && !lower.includes(".doc") && !lower.includes(".ppt") && !lower.includes(".xls");
-              })
-            )
-          );
-          const previewImage = mediaImages[0] || "";
+          const isValidNoticeImg = (u: string) => {
+            if (!u || typeof u !== "string") return false;
+            const lower = u.toLowerCase();
+            return /^https?:\/\//i.test(u) && !lower.includes(".pdf") && !lower.includes(".doc") && !lower.includes(".ppt") && !lower.includes(".xls");
+          };
+          const origArr = Array.isArray(ev.mediaOriginalUrls) ? ev.mediaOriginalUrls.map((u: any) => String(u || "").trim()) : [];
+          const fullArr = Array.isArray(ev.mediaFullUrls) ? ev.mediaFullUrls.map((u: any) => String(u || "").trim()) : [];
+          const feedArr = Array.isArray(ev.mediaFeedUrls) ? ev.mediaFeedUrls.map((u: any) => String(u || "").trim()) : [];
+          const dimsArr = Array.isArray(ev.mediaDimensions) ? ev.mediaDimensions : [];
+
+          const baseMedia = origArr.length > 0 ? origArr : rawMedia;
+          const seenOrig = new Set<string>();
+          const mediaFeedImages: string[] = [];
+          const mediaFullImages: string[] = [];
+          const mediaOriginalImages: string[] = [];
+          const mediaDimensions: Array<{ width: number; height: number }> = [];
+
+          baseMedia.forEach((origUrl: string, idx: number) => {
+            if (!isValidNoticeImg(origUrl) || seenOrig.has(origUrl)) return;
+            seenOrig.add(origUrl);
+            const feedCandidate = feedArr[idx] && isValidNoticeImg(feedArr[idx]) ? feedArr[idx] : "";
+            const fullCandidate = fullArr[idx] && isValidNoticeImg(fullArr[idx]) ? fullArr[idx] : "";
+            const d = dimsArr[idx] || {};
+            const w = Number(d.feedWidth || d.fullWidth || d.originalWidth || d.width || 0);
+            const h = Number(d.feedHeight || d.fullHeight || d.originalHeight || d.height || 0);
+            mediaOriginalImages.push(origUrl);
+            mediaFullImages.push(fullCandidate || origUrl);
+            mediaFeedImages.push(feedCandidate || fullCandidate || origUrl);
+            mediaDimensions.push({ width: w > 0 ? w : 0, height: h > 0 ? h : 0 });
+          });
+
+          const mediaImages = mediaFeedImages;
+          const previewImage = mediaFeedImages[0] || "";
 
           const submittedByLower = String(ev.submittedBy || "").trim().toLowerCase();
           const submitterProfile = submittedByLower ? profileByEmail.get(submittedByLower) : undefined;
@@ -3221,6 +3287,10 @@ ${searchQuery || lastMessage}`;
             canDelete,
             previewImage,
             mediaImages,
+            mediaFeedImages,
+            mediaFullImages,
+            mediaOriginalImages,
+            mediaDimensions,
             submittedAt: ev.submittedAt || "",
             updatedAt: ev.updatedAt || "",
             noticeBoardAt: ev.noticeBoardAt || "",
@@ -3311,6 +3381,10 @@ ${searchQuery || lastMessage}`;
 
   const getPrimaryEventImage = (data: any): string => {
     const candidates: string[] = [];
+    // Prefer optimized 1600px full WebP version when available for fast crisp display
+    if (Array.isArray(data.mediaFullUrls)) {
+      candidates.push(...data.mediaFullUrls.filter(Boolean).map((s: any) => String(s).trim()));
+    }
     if (Array.isArray(data.mediaUrls)) {
       candidates.push(...data.mediaUrls.filter(Boolean));
     } else if (typeof data.mediaUrls === "string" && data.mediaUrls) {
@@ -3333,7 +3407,7 @@ ${searchQuery || lastMessage}`;
         !lower.includes(".xls")
       );
     });
-    return imageCandidate || DEFAULT_LOGO_URL;
+    return imageCandidate || DEFAULT_OG_IMAGE_URL;
   };
 
   let activeEventsCache: { timestamp: number; events: any[] } | null = null;
@@ -3417,11 +3491,73 @@ ${searchQuery || lastMessage}`;
     return combined;
   };
 
+  const toIso24Time = (raw: string): string | null => {
+    const s = String(raw || "").trim();
+    if (!s) return null;
+    const m24 = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (m24) {
+      const h = Number(m24[1]);
+      const min = Number(m24[2]);
+      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+        return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:00`;
+      }
+    }
+    const m12 = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+    if (m12) {
+      let h = Number(m12[1]);
+      const min = Number(m12[2] || "0");
+      const mer = m12[3].toLowerCase();
+      if (h === 12) h = mer === "am" ? 0 : 12;
+      else if (mer === "pm") h += 12;
+      if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+        return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}:00`;
+      }
+    }
+    return null;
+  };
+
+  const resolveNextRecurringDate = (data: any): string | null => {
+    const timeInfo = getCurrentTimeInfo("Asia/Kolkata");
+    const todayIso = timeInfo.dateStr;
+    const daysText = (Array.isArray(data.days) ? data.days.join(" ") : String(data.days || "")).toLowerCase();
+    const catText = String(data.category || "").toLowerCase();
+    if (daysText.includes("daily") || daysText.includes("every day") || daysText.includes("everyday") || catText.includes("daily")) {
+      return todayIso;
+    }
+    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const baseDate = new Date(`${todayIso}T00:00:00+05:30`);
+    const matchedOffsets: number[] = [];
+    for (let i = 0; i < 7; i++) {
+      // Use IST day of week safely
+      const d = new Date(baseDate.getTime() + i * 86400000);
+      const istDay = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "Asia/Kolkata" }).format(d).toLowerCase();
+      if (dayNames.includes(istDay) && (daysText.includes(istDay) || daysText.includes(istDay.slice(0, 3)))) {
+        matchedOffsets.push(i);
+      }
+    }
+    if (matchedOffsets.length > 0) {
+      const nextDate = new Date(baseDate.getTime() + matchedOffsets[0] * 86400000);
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(nextDate);
+    }
+    return null;
+  };
+
+  const parseOfferPrice = (rawCost: string): string => {
+    const s = String(rawCost || "").trim();
+    if (!s) return "0";
+    const lower = s.toLowerCase();
+    if (/\bfree\b|\bno fee\b|\bno charge\b|\bopen to all\b|\bcomplimentary\b/.test(lower)) return "0";
+    const numMatch = s.replace(/,/g, "").match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)/i);
+    if (numMatch) return numMatch[1];
+    return "0";
+  };
+
   const buildEventJsonLd = (data: any, canonicalUrl: string, imageUrl: string, metaDesc: string) => {
-    const jsonLd: any = {
-      "@context": "https://schema.org",
+    const eventName = String(data.title || "Auroville Event").trim();
+    const eventObj: any = {
       "@type": "Event",
-      name: data.title || "Auroville Event",
+      "@id": `${canonicalUrl}#event`,
+      name: eventName,
       description: metaDesc,
       url: canonicalUrl,
       image: [imageUrl],
@@ -3440,26 +3576,58 @@ ${searchQuery || lastMessage}`;
       },
       organizer: {
         "@type": "Organization",
-        name: data.contactPerson || "AuroConnect Community",
+        name: String(data.contactPerson || "").trim() || "AuroConnect Community",
         url: CANONICAL_ORIGIN,
       },
     };
-    const startIso = String(data.startDate || "").trim();
-    const endIso = String(data.endDate || "").trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(startIso)) {
-      jsonLd.startDate = startIso;
-      if (/^\d{4}-\d{2}-\d{2}$/.test(endIso)) {
-        jsonLd.endDate = endIso;
+
+    const { start: parsedStartTime, end: parsedEndTime } = getEventStartAndEndTimes(data);
+    const startTimeIso = toIso24Time(data.startTime || parsedStartTime || "");
+    const endTimeIso = toIso24Time(data.endTime || parsedEndTime || "");
+
+    const rawStartDate = String(data.startDate || "").trim();
+    const rawEndDate = String(data.endDate || "").trim();
+    const effectiveStartDate = /^\d{4}-\d{2}-\d{2}$/.test(rawStartDate)
+      ? rawStartDate
+      : resolveNextRecurringDate(data);
+
+    if (effectiveStartDate) {
+      eventObj.startDate = startTimeIso ? `${effectiveStartDate}T${startTimeIso}+05:30` : effectiveStartDate;
+      const effectiveEndDate = /^\d{4}-\d{2}-\d{2}$/.test(rawEndDate)
+        ? rawEndDate
+        : (endTimeIso ? effectiveStartDate : "");
+      if (effectiveEndDate) {
+        eventObj.endDate = endTimeIso ? `${effectiveEndDate}T${endTimeIso}+05:30` : effectiveEndDate;
       }
     }
-    if (data.cost && String(data.cost).trim()) {
-      jsonLd.offers = {
-        "@type": "Offer",
-        description: String(data.cost).trim(),
-        url: canonicalUrl,
-        availability: "https://schema.org/InStock",
-      };
-    }
+
+    const rawCost = String(data.cost || "").trim();
+    const submittedDateMatch = String(data.submittedAt || data.updatedAt || "").match(/^(\d{4}-\d{2}-\d{2})/);
+    const offerObj: any = {
+      "@type": "Offer",
+      url: canonicalUrl,
+      price: parseOfferPrice(rawCost),
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+    };
+    if (rawCost) offerObj.description = rawCost;
+    if (submittedDateMatch) offerObj.validFrom = submittedDateMatch[1];
+    eventObj.offers = offerObj;
+
+    const jsonLd = {
+      "@context": "https://schema.org",
+      "@graph": [
+        eventObj,
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+            { "@type": "ListItem", position: 2, name: "Events", item: `${CANONICAL_ORIGIN}/events` },
+            { "@type": "ListItem", position: 3, name: eventName, item: canonicalUrl },
+          ],
+        },
+      ],
+    };
     return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
   };
 
@@ -3504,8 +3672,8 @@ ${searchQuery || lastMessage}`;
     const ssrBody = `
       <div class="event-card" style="padding: 16px;">
         ${
-          imageUrl && imageUrl !== DEFAULT_LOGO_URL
-            ? `<div style="margin-bottom: 16px;"><img src="${escapeAttr(imageUrl)}" alt="${title}" style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px;"></div>`
+          imageUrl && imageUrl !== DEFAULT_LOGO_URL && imageUrl !== DEFAULT_OG_IMAGE_URL
+            ? `<div style="margin-bottom: 16px;"><img src="${escapeAttr(imageUrl)}" alt="${title}" loading="eager" decoding="async" style="width: 100%; max-height: 420px; object-fit: cover; border-radius: 12px;"></div>`
             : ""
         }
         <div class="details-boxes-grid">
@@ -3536,11 +3704,73 @@ ${searchQuery || lastMessage}`;
     );
   });
 
+  const renderNotFoundHtml = (
+    pageTitle = "Page Not Found – AuroConnect | Auroville",
+    heading = "Page not found",
+    message = "The page you are looking for does not exist or may have moved."
+  ) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(pageTitle)}</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: #F5F0EB; color: #3D2314; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 1.5rem; box-sizing: border-box; }
+    .card { max-width: 460px; width: 100%; background: #FFFFFF; border: 1px solid #E6DDD5; border-radius: 14px; padding: 2rem; text-align: center; box-shadow: 0 8px 24px rgba(61,35,20,0.08); }
+    h1 { margin: 0 0 0.5rem; font-size: 1.45rem; color: #C85A32; }
+    p { margin: 0 0 1.25rem; font-size: 0.95rem; color: #6E5D4F; line-height: 1.5; }
+    .actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    a { text-decoration: none; font-weight: 600; font-size: 0.92rem; padding: 0.65rem 1.15rem; border-radius: 8px; }
+    .primary { background: #C85A32; color: #FFFFFF; }
+    .secondary { background: #F5F0EB; color: #3D2314; border: 1px solid #E6DDD5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>${escapeHtml(heading)}</h1>
+    <p>${escapeHtml(message)}</p>
+    <div class="actions">
+      <a href="/events" class="primary">Browse Events</a>
+      <a href="/" class="secondary">Go Home</a>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const renderEventNotFoundHtml = () =>
+    renderNotFoundHtml(
+      "Event Not Found – AuroConnect | Auroville",
+      "Event not found",
+      "This event may have been removed or the link may be outdated."
+    );
+
+  const serveManifest = (req: any, res: any) => {
+    const candidates = [
+      path.join(process.cwd(), "public", "manifest.json"),
+      path.join(process.cwd(), "dist", "manifest.json"),
+    ];
+    const manifestPath = candidates.find((p) => fs.existsSync(p));
+    if (!manifestPath) {
+      return res.status(404).json({ error: "Manifest not found" });
+    }
+    res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+    res.sendFile(manifestPath);
+  };
+
+  app.get("/manifest.json", publicCache(3600), serveManifest);
+  app.get("/site.webmanifest", publicCache(3600), serveManifest);
+
   app.get("/sitemap.xml", publicCache(300), async (req, res) => {
     try {
       const todayIso = getCurrentTimeInfo("Asia/Kolkata").dateStr;
       const staticPages = [
         { path: "/", changefreq: "daily", priority: "1.0", lastmod: todayIso },
+        { path: "/events", changefreq: "daily", priority: "0.9", lastmod: todayIso },
         { path: "/about", changefreq: "monthly", priority: "0.7" },
         { path: "/submit", changefreq: "monthly", priority: "0.6" },
         { path: "/contact", changefreq: "monthly", priority: "0.5" },
@@ -3577,6 +3807,154 @@ ${searchQuery || lastMessage}`;
     }
   });
 
+  app.get("/events", publicCache(300), async (req, res) => {
+    try {
+      const events = await getActivePublicEvents();
+      const sorted = [...events].sort((a, b) => {
+        const ad = String(a.startDate || "9999-99-99");
+        const bd = String(b.startDate || "9999-99-99");
+        if (ad !== bd) return ad.localeCompare(bd);
+        return String(a.title || "").localeCompare(String(b.title || ""));
+      });
+
+      const listItemsHtml = sorted
+        .map((ev) => {
+          const title = escapeHtml(ev.title || "Auroville Event");
+          const metaParts = [ev.datesDisplay, ev.timeDisplay, ev.venue].filter(Boolean).map((p) => escapeHtml(String(p)));
+          const category = escapeHtml(ev.category || "Event");
+          return `<article class="event-item">
+            <div class="event-meta-top">${category}</div>
+            <h2><a href="/event/${escapeAttr(ev.slug)}">${title}</a></h2>
+            ${metaParts.length > 0 ? `<div class="event-meta">${metaParts.join(" • ")}</div>` : ""}
+          </article>`;
+        })
+        .join("\n");
+
+      const itemListJsonLd = JSON.stringify({
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "CollectionPage",
+            "@id": `${CANONICAL_ORIGIN}/events#page`,
+            url: `${CANONICAL_ORIGIN}/events`,
+            name: "Upcoming Events & Workshops – AuroConnect | Auroville",
+            description: "Browse upcoming events, workshops, exhibitions, and gatherings in Auroville on AuroConnect.",
+            inLanguage: "en",
+            isPartOf: { "@id": `${CANONICAL_ORIGIN}/#website` },
+          },
+          {
+            "@type": "ItemList",
+            name: "Upcoming Auroville Events",
+            numberOfItems: sorted.length,
+            itemListElement: sorted.slice(0, 100).map((ev, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: String(ev.title || "Auroville Event"),
+              url: `${CANONICAL_ORIGIN}/event/${ev.slug}`,
+            })),
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${CANONICAL_ORIGIN}/` },
+              { "@type": "ListItem", position: 2, name: "Events", item: `${CANONICAL_ORIGIN}/events` },
+            ],
+          },
+        ],
+      }).replace(/</g, "\\u003c");
+
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upcoming Events &amp; Workshops – AuroConnect | Auroville</title>
+  <meta name="description" content="Browse upcoming events, workshops, exhibitions, and gatherings in Auroville on AuroConnect. Explore schedules, venues, and details.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${CANONICAL_ORIGIN}/events">
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta property="og:title" content="Upcoming Events &amp; Workshops – AuroConnect | Auroville">
+  <meta property="og:description" content="Browse upcoming events, workshops, exhibitions, and gatherings in Auroville on AuroConnect.">
+  <meta property="og:image" content="${DEFAULT_OG_IMAGE_URL}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="600">
+  <meta property="og:image:alt" content="AuroConnect – Discover, Explore &amp; Navigate Auroville">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${CANONICAL_ORIGIN}/events">
+  <meta property="og:site_name" content="AuroConnect">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Upcoming Events &amp; Workshops – AuroConnect | Auroville">
+  <meta name="twitter:description" content="Browse upcoming events, workshops, exhibitions, and gatherings in Auroville on AuroConnect.">
+  <meta name="twitter:image" content="${DEFAULT_OG_IMAGE_URL}">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-39E75ED7Q6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-39E75ED7Q6');
+  </script>
+  <script type="application/ld+json">${itemListJsonLd}</script>
+  <style>
+    :root { --accent: #C85A32; --bg: #F5F0EB; --surface: #FFFFFF; --text: #3D2314; --text-secondary: #6E5D4F; --border: #E6DDD5; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1A1715; --surface: #24201D; --text: #F5E8DF; --text-secondary: #C4B5A5; --border: #3A342E; --accent: #E07A5F; }
+    }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 1.25rem; }
+    .head-inner { max-width: 860px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .brand { font-weight: 800; color: var(--accent); text-decoration: none; font-size: 1.1rem; }
+    nav { display: flex; gap: 1rem; font-size: 0.9rem; }
+    nav a { color: var(--text-secondary); text-decoration: none; font-weight: 600; }
+    main { max-width: 860px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.55rem; }
+    .subtitle { margin: 0 0 1.25rem; color: var(--text-secondary); font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.9rem; }
+    .event-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+    .event-meta-top { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--accent); letter-spacing: 0.04em; margin-bottom: 0.25rem; }
+    .event-item h2 { margin: 0 0 0.35rem; font-size: 1rem; line-height: 1.35; }
+    .event-item h2 a { color: var(--text); text-decoration: none; }
+    .event-item h2 a:hover { color: var(--accent); text-decoration: underline; }
+    .event-meta { font-size: 0.84rem; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="head-inner">
+      <a class="brand" href="/">AuroConnect</a>
+      <nav>
+        <a href="/?tab=notice-board">Notice Board</a>
+        <a href="/submit">Submit Event</a>
+        <a href="/about">About</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <h1>Upcoming Events &amp; Workshops in Auroville</h1>
+    <p class="subtitle">Discover, Explore &amp; Navigate Auroville — ${sorted.length} active listing${sorted.length === 1 ? "" : "s"}.</p>
+    <div class="grid">${listItemsHtml || "<p>No active events listed right now.</p>"}</div>
+  </main>
+</body>
+</html>`;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.send(html);
+    } catch (err) {
+      console.error("Error serving /events directory:", err);
+      res.status(500).send("Server Error");
+    }
+  });
+
+  app.get("/events.html", (req, res) => {
+    const qIdx = req.originalUrl.indexOf("?");
+    const qs = qIdx !== -1 ? req.originalUrl.slice(qIdx) : "";
+    res.redirect(301, `/events${qs}`);
+  });
+
   const resolveStaticPath = (filename: string) => {
     const prodPath = path.join(process.cwd(), "dist", filename);
     if (process.env.NODE_ENV === "production" && fs.existsSync(prodPath)) {
@@ -3589,13 +3967,20 @@ ${searchQuery || lastMessage}`;
     try {
         const slug = req.params.slug;
         const idMatch = slug.match(/-([a-zA-Z0-9]+)$/);
-        if (!idMatch) return res.status(404).send("Event not found");
+        if (!idMatch) return res.status(404).send(renderEventNotFoundHtml());
         const id = idMatch[1];
         
         const docSnap = await getDoc(doc(db, "events", id));
-        if (!docSnap.exists()) return res.status(404).send("Event not found");
+        if (!docSnap.exists()) return res.status(404).send(renderEventNotFoundHtml());
         
         const data = docSnap.data();
+        const canonicalSlug = createSlug(data.title, id);
+        if (slug !== canonicalSlug) {
+          const qIdx = req.originalUrl.indexOf("?");
+          const qs = qIdx !== -1 ? req.originalUrl.slice(qIdx) : "";
+          return res.redirect(301, `/event/${canonicalSlug}${qs}`);
+        }
+
         let displayTimes = formatDisplayTimes(data.times || "");
         if (!displayTimes) {
           const { start, end } = getEventStartAndEndTimes(data);
@@ -3609,29 +3994,46 @@ ${searchQuery || lastMessage}`;
         }
         const categoryType = getEventCategoryType(data);
         const datesDisplay = formatDatesDisplay(data, categoryType);
-        const canonicalSlug = createSlug(data.title, id);
         const canonicalUrl = `${CANONICAL_ORIGIN}/event/${canonicalSlug}`;
         const rawTitle = String(data.title || "Event Details").trim();
-        const metaTitle = rawTitle.length > 44 ? `${rawTitle.slice(0, 41)}... | AuroConnect` : `${rawTitle} | AuroConnect`;
+        const titleSuffix = " – AuroConnect | Auroville";
+        const shortSuffix = " | Auroville";
+        const metaTitle =
+          rawTitle.length + titleSuffix.length <= 60
+            ? `${rawTitle}${titleSuffix}`
+            : rawTitle.length + shortSuffix.length <= 60
+              ? `${rawTitle}${shortSuffix}`
+              : `${rawTitle.slice(0, 60 - shortSuffix.length - 3).trim()}...${shortSuffix}`;
         const metaDesc = buildEventMetaDescription(data, datesDisplay, displayTimes || data.times || "");
         const ogImage = getPrimaryEventImage(data);
+        const isDefaultOg = ogImage === DEFAULT_OG_IMAGE_URL;
+        const ogImageMeta = isDefaultOg
+          ? `<meta property="og:image:type" content="image/jpeg">\n    <meta property="og:image:width" content="600">\n    <meta property="og:image:height" content="600">\n    <meta property="og:image:alt" content="AuroConnect – Discover, Explore &amp; Navigate Auroville">`
+          : `<meta property="og:image:alt" content="${escapeAttr(rawTitle)} – Auroville">`;
+        const twitterCardType = isDefaultOg ? "summary" : "summary_large_image";
         const isHidden = data.hidden === true || data.hidden === "true";
         const robotsContent = isHidden ? "noindex, nofollow" : "index, follow";
         const eventJsonLd = buildEventJsonLd({ id, ...data }, canonicalUrl, ogImage, metaDesc);
         const { ssrHeader, ssrBody } = buildEventSsrContent(data, datesDisplay, displayTimes || data.times || "", ogImage);
 
         let html = fs.readFileSync(resolveStaticPath("event_details.html"), "utf8");
-        const eventJson = JSON.stringify({ id, ...data, times: displayTimes || data.times }).replace(/</g, '\\u003c');
+        const publicEvent = sanitizePublicEvent({ id, ...data, times: displayTimes || data.times });
+        const eventJson = JSON.stringify(publicEvent)
+          .replace(/</g, "\\u003c")
+          .replace(/\u2028/g, "\\u2028")
+          .replace(/\u2029/g, "\\u2029");
         html = html
-          .replace(/\{\{EVENT_META_TITLE\}\}/g, escapeHtml(metaTitle))
-          .replace(/\{\{EVENT_META_DESCRIPTION\}\}/g, escapeAttr(metaDesc))
-          .replace(/\{\{EVENT_ROBOTS\}\}/g, robotsContent)
-          .replace(/\{\{EVENT_CANONICAL_URL\}\}/g, escapeAttr(canonicalUrl))
-          .replace(/\{\{EVENT_OG_IMAGE\}\}/g, escapeAttr(ogImage))
-          .replace("{{EVENT_JSONLD}}", eventJsonLd)
-          .replace("{{EVENT_SSR_HEADER}}", ssrHeader)
-          .replace("{{EVENT_SSR_HTML}}", ssrBody)
-          .replace("{{EVENT_DATA}}", eventJson);
+          .replace(/\{\{EVENT_META_TITLE\}\}/g, () => escapeHtml(metaTitle))
+          .replace(/\{\{EVENT_META_DESCRIPTION\}\}/g, () => escapeAttr(metaDesc))
+          .replace(/\{\{EVENT_ROBOTS\}\}/g, () => robotsContent)
+          .replace(/\{\{EVENT_CANONICAL_URL\}\}/g, () => escapeAttr(canonicalUrl))
+          .replace(/\{\{EVENT_OG_IMAGE\}\}/g, () => escapeAttr(ogImage))
+          .replace("{{EVENT_OG_IMAGE_META}}", () => ogImageMeta)
+          .replace("{{EVENT_TWITTER_CARD}}", () => twitterCardType)
+          .replace("{{EVENT_JSONLD}}", () => eventJsonLd)
+          .replace("{{EVENT_SSR_HEADER}}", () => ssrHeader)
+          .replace("{{EVENT_SSR_HTML}}", () => ssrBody)
+          .replace("{{EVENT_DATA}}", () => eventJson);
         res.send(html);
     } catch (err) {
         console.error("Error serving event details page:", err);
@@ -3654,12 +4056,14 @@ ${searchQuery || lastMessage}`;
   app.get("/submit.html", redirectToCleanPath("/submit"));
 
   app.get("/dashboard", noCache, (req, res) => {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.sendFile(resolveStaticPath("dashboard.html"));
   });
 
   app.get("/dashboard.html", redirectToCleanPath("/dashboard"));
 
   app.get("/admin", noCache, (req, res) => {
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
     res.sendFile(resolveStaticPath("admin.html"));
   });
 
@@ -3697,19 +4101,44 @@ ${searchQuery || lastMessage}`;
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: "spa",
+      appType: "custom",
+    });
+    app.get("/", async (req, res, next) => {
+      try {
+        const indexPath = path.join(process.cwd(), "index.html");
+        const rawHtml = fs.readFileSync(indexPath, "utf8");
+        const html = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).setHeader("Content-Type", "text/html; charset=utf-8").send(html);
+      } catch (err) {
+        next(err);
+      }
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.join(process.cwd(), "dist")));
-    app.use(express.static(process.cwd()));
-    app.get("*", (req, res, next) => {
-      if (req.path.startsWith("/api") || req.path.startsWith("/event/") || req.path.includes(".")) {
-        return next();
-      }
+    app.get("/", (req, res) => {
       res.sendFile(path.join(process.cwd(), "dist", "index.html"));
     });
+    app.use((req, res, next) => {
+      const p = req.path.toLowerCase();
+      if (p === "/server.cjs" || p === "/server.cjs.map" || p.endsWith(".map")) {
+        return res.status(404).type("text/plain").send("Not found");
+      }
+      next();
+    });
+    app.use(express.static(path.join(process.cwd(), "dist")));
   }
+
+  // Real HTTP 404 handler (avoids Soft 404s on unknown routes in both dev and production)
+  app.use((req, res) => {
+    if (req.path.startsWith("/api/")) {
+      return res.status(404).json({ error: "Not found" });
+    }
+    const ext = path.extname(req.path).toLowerCase();
+    if (ext && ext !== ".html" && ext !== ".htm") {
+      return res.status(404).type("text/plain").send("Not found");
+    }
+    res.status(404).setHeader("Content-Type", "text/html; charset=utf-8").send(renderNotFoundHtml());
+  });
 
   async function saveChatSession(sessionId: string, history: any[], userId?: string) {
     try {
@@ -3723,7 +4152,7 @@ ${searchQuery || lastMessage}`;
       if (userId) {
         updateData.userId = userId;
       }
-      await setDoc(doc(db, "chat_sessions", sessionId), updateData, { merge: true });
+      await adminDb.collection("chat_sessions").doc(sessionId).set(updateData, { merge: true });
     } catch (err) {
       console.error("Error saving chat session history to Firestore:", err);
     }
@@ -3771,17 +4200,26 @@ ${searchQuery || lastMessage}`;
     // Initialize per-session chat history
     let chatHistory: any[] = [];
 
+    const WELCOME_MESSAGE =
+      "🌟 Welcome to Auroville Explorer! 🌟\n\n" +
+      "I am your AI companion, here to help you explore and experience Auroville. 🌿✨\n\n" +
+      "Auroville is a place to experience yourself and the world differently—to grow, create, and connect.\n\n" +
+      "Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.\n\n" +
+      "Curious about Auroville or looking for something specific? Just ask.\n\n" +
+      "If you find AuroConnect helpful and would like to support this project, you’re warmly welcome to connect with us through the Contact or Contribute tabs in the main menu. Every connection, contribution, and bit of feedback helps us grow. 💚\n\n" +
+      "Let's explore Auroville together. 💫";
+
     // Load from Firestore
     const loadSessionHistory = async () => {
       try {
-        const docSnap = await getDoc(doc(db, "chat_sessions", sessionId));
-        if (docSnap.exists()) {
+        const docSnap = await adminDb.collection("chat_sessions").doc(sessionId).get();
+        if (docSnap.exists) {
           const data = docSnap.data();
           if (data && Array.isArray(data.messages)) {
             const updatedAtMs = data.updatedAt ? new Date(data.updatedAt).getTime() : Date.now();
             const isExpired = Date.now() - updatedAtMs > 45 * 24 * 60 * 60 * 1000; // 45 days
             if (isExpired) {
-              await deleteDoc(doc(db, "chat_sessions", sessionId));
+              await adminDb.collection("chat_sessions").doc(sessionId).delete();
               console.log(`Deleted expired session ${sessionId} upon load attempt.`);
               return false;
             }
@@ -3793,12 +4231,7 @@ ${searchQuery || lastMessage}`;
               const convertedHistory = chatHistory.map(m => {
                 let content = m.text || "";
                 if (content.includes("Hello! I am **AuroConnect**") || content.includes("events and happenings in Auroville")) {
-                  content = "🌟 Welcome to Auroville Explorer! 🌟\n\n" +
-                            "I am your AI companion, here to help you explore and experience Auroville. 🌿✨\n\n" +
-                            "Auroville is a place to experience yourself and the world differently—to grow, create, and connect.\n\n" +
-                            "Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.\n\n" +
-                            "Curious about Auroville or looking for something specific? Just ask.\n\n" +
-                            "Let's explore Auroville together. 💫";
+                  content = WELCOME_MESSAGE;
                 }
                 return {
                   role: m.role,
@@ -3870,13 +4303,7 @@ ${searchQuery || lastMessage}`;
         // Send welcome if there's no history
         ws.send(JSON.stringify({ 
             type: "welcome", 
-            content: "🌟 Welcome to Auroville Explorer! 🌟\n\n" +
-                     "I am your AI companion, here to help you explore and experience Auroville. 🌿✨\n\n" +
-                     "Auroville is a place to experience yourself and the world differently—to grow, create, and connect.\n\n" +
-                     "Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.\n\n" +
-                     "Curious about Auroville or looking for something specific? Just ask.\n\n" +
-                     "If you find AuroConnect helpful and would like to support this project, you’re warmly welcome to connect with us through the Contact or Contribute tabs in the main menu. Every connection, contribution, and bit of feedback helps us grow. 💚\n\n" +
-                     "Let's explore Auroville together. 💫" + savitriPart
+            content: WELCOME_MESSAGE + savitriPart
         }));
       }
     });

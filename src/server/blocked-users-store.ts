@@ -66,7 +66,8 @@ export async function isEmailBlocked(email: string): Promise<boolean> {
     if (docSnap.exists()) return true;
     const encSnap = await getDoc(doc(db, "blocked_users", encodeURIComponent(clean)));
     return encSnap.exists();
-  } catch (_err) {
+  } catch (err: any) {
+    console.error("Error checking blocked user in Firestore:", err?.message || err);
     return false;
   }
 }
@@ -90,8 +91,9 @@ export async function blockUser(
     } else {
       await setDoc(doc(db, "blocked_users", clean), entry);
     }
-  } catch (_e) {
-    console.error("Error blocking user in Firestore:", _e);
+  } catch (err: any) {
+    console.error("Error blocking user in Firestore:", err?.message || err);
+    throw new Error("Failed to save blocked user in database");
   }
 
   return entry;
@@ -109,8 +111,8 @@ export async function unblockUser(email: string): Promise<boolean> {
       await deleteDoc(doc(db, "blocked_users", encodeURIComponent(clean)));
     }
     return true;
-  } catch (_e) {
-    console.error("Error unblocking user in Firestore:", _e);
-    return false;
+  } catch (err: any) {
+    console.error("Error unblocking user in Firestore:", err?.message || err);
+    throw new Error("Failed to remove blocked user from database");
   }
-    }
+}

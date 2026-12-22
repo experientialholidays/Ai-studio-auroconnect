@@ -1,16 +1,22 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
     // 1. HELPER FUNCTIONS
-    
-    // Check if the user is logged in and has a valid email address
+
+    // Check if the user is logged in with a verified email address
     function isAuthenticated() {
-      return request.auth != null && request.auth.token.email != null;
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
     }
 
     // Check if the authenticated user is an administrator
-    // Checks if their email matches the core admin email OR exists in the 'admins' collection
     function isAdmin() {
       return isAuthenticated() && (
         request.auth.token.email.lower() == "info.experientialholidays@gmail.com" ||
@@ -28,86 +34,86 @@ service cloud.firestore {
 
     // Admins Collection
     match /admins/{adminId} {
-      // Anyone can check if a specific admin document exists
-      allow get: if true;
+      allow get: if isAuthenticated() && request.auth.token.email.lower() == adminId.lower();
       allow list, write: if isAdmin();
     }
 
     // Blocked Users Collection
     match /blocked_users/{userEmail} {
-      // Anyone (public visitors, logged-in users, or app clients) can check/read the blocked list
-      allow get, list: if true;
-      // Only verified administrators can add, modify, or delete entries on the blocked list
+      allow get: if isAdmin() || (
+        isAuthenticated() && request.auth.token.email.lower() == userEmail.lower()
+      );
+      allow list: if isAdmin();
       allow create, update, delete: if isAdmin();
     }
 
-    // Events Collection (Specific to this project)
+    // Events Collection
     match /events/{docId} {
-      // Anyone (public visitors) can read/browse events
       allow read: if true;
 
-      // Logged-in users can submit an event, but they must sign it with their own email address,
-      // and they MUST NOT be blocked from submission.
-      allow create: if isAuthenticated() && 
+      allow create: if isAuthenticated() &&
                     !isBlocked() &&
                     request.resource.data.submittedBy.lower() == request.auth.token.email.lower();
 
-      // Only the original submitter or an administrator can delete an event
       allow delete: if isAuthenticated() && (
-        isAdmin() || 
+        isAdmin() ||
         resource.data.submittedBy.lower() == request.auth.token.email.lower()
       );
 
-      // Creator or Admin can update anything, UNLESS they are blocked.
-      // Unauthenticated public visitors can ONLY increment/update interaction counters securely.
-      allow update: if 
+      allow update: if
         (
           isAuthenticated() && !isBlocked() && (
-            isAdmin() || 
+            isAdmin() ||
             resource.data.submittedBy.lower() == request.auth.token.email.lower()
           )
-        ) 
-        || 
+        )
+        ||
         (
-          // Public visitors can only increment views, whatsappClicks, or externalLinkClicks
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'whatsappClicks', 'externalLinkClicks'])
         );
     }
 
     // Knowledge Base Collection
     match /knowledge/{docId} {
-      // Anyone can read knowledge base documents (for AI query purposes)
       allow read: if true;
       allow write: if isAdmin();
     }
 
     // Contact Messages Collection
     match /contact_messages/{docId} {
-      // Anyone can submit a contact message/inquiry
       allow create: if true;
-      // Only administrators can read, update, or delete submitted contact messages
       allow read, update, delete: if isAdmin();
-    }
-
-    // Chat Sessions Collection
-    match /chat_sessions/{sessionId} {
-      // Allow the backend (and clients, if they have the random session ID) to read/write chat history
-      allow read, write: if true;
     }
 
     // Feedback Collection
     match /feedback/{docId} {
-      // Anyone can submit feedback
       allow create: if true;
-      // Only administrators can view or manage feedback submissions
       allow read, update, delete: if isAdmin();
     }
 
-    // Presets Collection
+    // Chat Sessions Collection (server-only via Admin SDK)
+    match /chat_sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    // Presets Collection (public read-only; admin writes go through server Admin SDK)
     match /presets/{docId} {
-      // Anyone can read or write presets (server-side writes are unauthenticated, 
-      // but protected by API-level admin checks)
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // User Profiles Collection (private per-user or admin; also accessed by server Admin SDK)
+    match /user_profiles/{userEmail} {
+      allow get, create, update: if isAdmin() || (
+        isAuthenticated() && request.auth.token.email.lower() == userEmail.lower()
+      );
+      allow list, delete: if isAdmin();
+    }
+
+    // App Stats / PWA Install Counter (admin read-only; server increments via Admin SDK)
+    match /app_stats/{statId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
   }
 }

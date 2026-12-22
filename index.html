@@ -16,18 +16,26 @@
     <link id="inter-font-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 
     <!-- Google Search Favicon Specifications & High-Res App Icons -->
-    <link rel="shortcut icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="48x48" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="192x192" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#C85A32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="AuroConnect">
 
     <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
     <meta property="og:title" content="AuroConnect | Discover, Explore &amp; Navigate Auroville">
     <meta property="og:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and everyday info.">
-    <meta property="og:image" content="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
-    <meta property="og:image:width" content="512">
-    <meta property="og:image:height" content="512">
+    <meta property="og:image" content="https://auroconnect.info/og-square.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="600">
+    <meta property="og:image:height" content="600">
+    <meta property="og:image:alt" content="AuroConnect – Discover, Explore &amp; Navigate Auroville">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://auroconnect.info/">
     <meta property="og:site_name" content="AuroConnect">
@@ -36,7 +44,8 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="AuroConnect | Discover, Explore &amp; Navigate Auroville">
     <meta name="twitter:description" content="Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and everyday info.">
-    <meta name="twitter:image" content="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
+    <meta name="twitter:image" content="https://auroconnect.info/og-square.jpg">
+    <meta name="twitter:image:alt" content="AuroConnect – Discover, Explore &amp; Navigate Auroville">
 
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-39E75ED7Q6"></script>
     <script>
@@ -51,24 +60,52 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "AuroConnect",
-      "url": "https://auroconnect.info/",
-      "logo": "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3",
-      "image": "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3",
-      "description": "Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and the everyday information that helps you experience Auroville.",
-      "applicationCategory": "EducationalApplication, LifestyleApplication",
-      "operatingSystem": "All",
-      "creator": {
-        "@type": "Organization",
-        "name": "AuroConnect",
-        "url": "https://auroconnect.info/",
-        "logo": "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3"
-      }
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://auroconnect.info/#website",
+          "url": "https://auroconnect.info/",
+          "name": "AuroConnect",
+          "alternateName": "AuroConnect Auroville",
+          "description": "Discover, Explore & Navigate Auroville",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://auroconnect.info/#organization" }
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://auroconnect.info/#organization",
+          "name": "AuroConnect",
+          "url": "https://auroconnect.info/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://auroconnect.info/logo-512.png",
+            "width": 512,
+            "height": 512
+          },
+          "image": "https://auroconnect.info/og-square.jpg"
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://auroconnect.info/#webapp",
+          "name": "AuroConnect",
+          "url": "https://auroconnect.info/",
+          "image": "https://auroconnect.info/og-square.jpg",
+          "description": "Explore, discover, and navigate Auroville with AuroConnect—your interactive AI companion for events, workshops, communities, places, and the everyday information that helps you experience Auroville.",
+          "applicationCategory": "LifestyleApplication",
+          "operatingSystem": "All",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "INR"
+          },
+          "creator": { "@id": "https://auroconnect.info/#organization" }
+        }
+      ]
     }
     </script>
 
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <style>
     .support-notification-bubble {
         border: 1px solid #f59e0b !important;
@@ -806,6 +843,8 @@
         padding-bottom: 0.95rem;
         margin-top: clamp(0.2rem, 0.15rem + 0.2vw, 0.35rem);
         cursor: pointer;
+        content-visibility: auto;
+        contain-intrinsic-size: 520px;
         transition: box-shadow 0.16s ease, transform 0.16s ease;
     }
     .notice-post:hover {
@@ -839,9 +878,9 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: clamp(0.35rem, 0.25rem + 0.3vw, 0.6rem);
-        min-height: clamp(46px, 42px + 1vw, 54px);
-        padding: clamp(0.45rem, 0.4rem + 0.25vw, 0.65rem) clamp(0.65rem, 0.55rem + 0.45vw, 1rem);
+        gap: clamp(0.3rem, 0.2rem + 0.3vw, 0.55rem);
+        min-height: 0;
+        padding: 0.14rem clamp(0.55rem, 0.45rem + 0.4vw, 0.9rem);
         background: rgba(61, 35, 20, 0.045);
         border-bottom: 1px solid var(--border);
         border-top-left-radius: 10px;
@@ -913,8 +952,8 @@
     .notice-whatsapp-icon-btn {
         background: transparent;
         border: none;
-        width: clamp(34px, 30px + 1.1vw, 42px);
-        height: clamp(34px, 30px + 1.1vw, 42px);
+        width: clamp(30px, 28px + 0.7vw, 36px);
+        height: clamp(30px, 28px + 0.7vw, 36px);
         padding: 0;
         display: inline-flex;
         align-items: center;
@@ -941,8 +980,8 @@
     .notice-share-icon-btn {
         background: transparent;
         border: none;
-        width: clamp(34px, 30px + 1.1vw, 42px);
-        height: clamp(34px, 30px + 1.1vw, 42px);
+        width: clamp(30px, 28px + 0.7vw, 36px);
+        height: clamp(30px, 28px + 0.7vw, 36px);
         padding: 0;
         display: inline-flex;
         align-items: center;
@@ -966,17 +1005,37 @@
             background: rgba(255, 255, 255, 0.1);
         }
     }
+    .notice-edit-icon-btn {
+        background: transparent;
+        border: none;
+        width: clamp(30px, 28px + 0.7vw, 36px);
+        height: clamp(30px, 28px + 0.7vw, 36px);
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-secondary);
+        text-decoration: none;
+        cursor: pointer;
+        border-radius: 50%;
+        transition: background-color 0.15s ease, color 0.15s ease;
+        flex-shrink: 0;
+    }
+    .notice-edit-icon-btn:hover {
+        background: color-mix(in srgb, var(--accent) 12%, transparent);
+        color: var(--accent);
+    }
     .notice-delete-controls {
         display: inline-flex;
         align-items: center;
-        gap: clamp(0.15rem, 0.08rem + 0.3vw, 0.35rem);
+        gap: clamp(0.1rem, 0.06rem + 0.25vw, 0.3rem);
         flex-shrink: 0;
     }
     .notice-delete-icon-btn {
         background: transparent;
         border: none;
-        width: clamp(34px, 30px + 1.1vw, 42px);
-        height: clamp(34px, 30px + 1.1vw, 42px);
+        width: clamp(30px, 28px + 0.7vw, 36px);
+        height: clamp(30px, 28px + 0.7vw, 36px);
         padding: 0;
         display: inline-flex;
         align-items: center;
@@ -1018,9 +1077,10 @@
     }
     .notice-whatsapp-icon-btn svg,
     .notice-share-icon-btn svg,
+    .notice-edit-icon-btn svg,
     .notice-delete-icon-btn svg {
-        width: clamp(19px, 17px + 0.65vw, 25px);
-        height: clamp(19px, 17px + 0.65vw, 25px);
+        width: clamp(18px, 16px + 0.55vw, 23px);
+        height: clamp(18px, 16px + 0.55vw, 23px);
         display: block;
     }
     .notice-delete-confirm-btn svg,
@@ -1052,9 +1112,22 @@
         align-items: center;
         justify-content: center;
     }
+    .notice-media-stage.is-loading::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(160, 145, 130, 0.08) 25%, rgba(160, 145, 130, 0.18) 50%, rgba(160, 145, 130, 0.08) 75%);
+        background-size: 200% 100%;
+        animation: noticeShimmer 1.3s ease-in-out infinite;
+        pointer-events: none;
+    }
+    @keyframes noticeShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
     .notice-img-btn {
         width: 100%;
-        background: var(--bg);
+        background: transparent;
         border: none;
         padding: 0;
         margin: 0;
@@ -1062,6 +1135,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        position: relative;
+        z-index: 1;
     }
     .notice-stage-img {
         display: block;
@@ -1069,8 +1144,12 @@
         max-width: 100%;
         height: auto;
         max-height: 78vh;
-        background: var(--bg);
-        transition: opacity 0.18s ease;
+        background: transparent;
+        opacity: 0;
+        transition: opacity 0.22s ease;
+    }
+    .notice-stage-img.is-loaded {
+        opacity: 1;
     }
     .notice-carousel-counter {
         position: absolute;
@@ -1126,7 +1205,7 @@
     }
 
     .notice-title-row {
-        padding: 0.42rem 1rem 0.28rem;
+        padding: 0.34rem 1rem 0.24rem;
         display: flex;
         flex-direction: column;
     }
@@ -1404,6 +1483,125 @@
     #notice-lightbox-caption:empty {
         display: none;
     }
+
+    /* Notice Board Two-Step Delete Confirmation Modal */
+    #notice-delete-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000010;
+        background: rgba(26, 15, 10, 0.52);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    #notice-delete-modal.open {
+        display: flex;
+    }
+    .notice-del-dialog {
+        width: min(100%, 400px);
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--accent);
+        border-radius: 14px;
+        padding: 1.25rem 1.25rem 1.15rem;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        box-sizing: border-box;
+    }
+    .notice-del-dialog.step-final {
+        border-top-color: #b42318;
+    }
+    .notice-del-head {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+    .notice-del-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+        border: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    .notice-del-dialog.step-final .notice-del-icon {
+        background: color-mix(in srgb, #b42318 12%, var(--bg));
+    }
+    .notice-del-title {
+        margin: 0;
+        font-size: 1.04rem;
+        font-weight: 700;
+        color: var(--text);
+        line-height: 1.3;
+    }
+    .notice-del-text {
+        margin: 0;
+        font-size: 0.89rem;
+        color: var(--text-secondary);
+        line-height: 1.48;
+        word-break: break-word;
+    }
+    .notice-del-error {
+        display: none;
+        font-size: 0.82rem;
+        color: #b42318;
+        background: color-mix(in srgb, #b42318 8%, var(--surface));
+        border: 1px solid color-mix(in srgb, #b42318 28%, var(--border));
+        border-radius: 8px;
+        padding: 0.5rem 0.65rem;
+    }
+    .notice-del-error:not(:empty) {
+        display: block;
+    }
+    .notice-del-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+        margin-top: 0.2rem;
+    }
+    .notice-del-btn {
+        border-radius: 9px;
+        padding: 0.55rem 0.95rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        transition: opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .notice-del-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+    .notice-del-btn.cancel {
+        background: var(--bg);
+        color: var(--text);
+    }
+    .notice-del-btn.cancel:hover {
+        background: var(--border);
+    }
+    .notice-del-btn.confirm {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+    }
+    .notice-del-btn.confirm.final {
+        background: #b42318;
+        border-color: #b42318;
+    }
+    .notice-del-btn.confirm:hover:not(:disabled) {
+        opacity: 0.9;
+    }
     </style>
 </head>
 <body>
@@ -1424,7 +1622,9 @@
                 <p>I am your AI companion, here to help you explore and experience Auroville. 🌿✨</p>
                 <p>Auroville is a place to experience yourself and the world differently—to grow, create, and connect.</p>
                 <p>Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.</p>
-                <p>Curious about Auroville events, sound healing sessions, Matrimandir visits, or local workshops? Just ask below, or check the <a href="#notice-board" onclick="event.preventDefault(); if (typeof switchMainTab === 'function') switchMainTab('notice-board');">Notice Board →</a></p>
+                <p>Curious about Auroville or looking for something specific? Just ask.</p>
+                <p>If you find AuroConnect helpful and would like to support this project, you’re warmly welcome to connect with us through the Contact or Contribute tabs in the main menu. Every connection, contribution, and bit of feedback helps us grow. 💚</p>
+                <p>Let's explore Auroville together. 💫</p>
             </div>
         </div>
     </main>
@@ -1468,6 +1668,22 @@
     </div>
     <button type="button" id="notice-lightbox-next" class="notice-lightbox-nav next" aria-label="Next image">&rsaquo;</button>
     <div id="notice-lightbox-caption"></div>
+</div>
+
+<!-- Two-Step Delete Confirmation Modal for Notice Board -->
+<div id="notice-delete-modal" role="dialog" aria-modal="true" aria-labelledby="notice-del-title" onclick="if(event.target.id==='notice-delete-modal') cancelNoticeDelete()">
+    <div id="notice-del-dialog" class="notice-del-dialog">
+        <div class="notice-del-head">
+            <span id="notice-del-icon" class="notice-del-icon" aria-hidden="true">🗑️</span>
+            <h3 id="notice-del-title" class="notice-del-title">Delete this event?</h3>
+        </div>
+        <p id="notice-del-text" class="notice-del-text"></p>
+        <div id="notice-del-error" class="notice-del-error" role="alert"></div>
+        <div class="notice-del-actions">
+            <button type="button" id="notice-del-cancel-btn" class="notice-del-btn cancel" onclick="cancelNoticeDelete()">Cancel</button>
+            <button type="button" id="notice-del-confirm-btn" class="notice-del-btn confirm" onclick="advanceNoticeDeleteConfirm()">Yes, Delete</button>
+        </div>
+    </div>
 </div>
 
 <div class="disclaimer">
@@ -1755,7 +1971,7 @@
                     const contentDiv = welcomeBubble.querySelector('.msg-content');
                     if (contentDiv) {
                         const existingH1 = contentDiv.querySelector('h1');
-                        contentDiv.innerHTML = marked.parse(content || "", { breaks: true });
+                        contentDiv.innerHTML = safeMarkdownHtml(content || "");
                         if (existingH1) contentDiv.insertBefore(existingH1, contentDiv.firstChild);
                         format3SegmentEventCards(contentDiv);
                     }
@@ -1792,7 +2008,7 @@
                 hideStatus();
                 if (currentBotDiv) {
                     let targetDiv = currentBotDiv.querySelector('.msg-content') || currentBotDiv;
-                    targetDiv.innerHTML = marked.parse(data.chunk, { breaks: true });
+                    targetDiv.innerHTML = safeMarkdownHtml(data.chunk);
                     format3SegmentEventCards(targetDiv);
                     // Do not auto-scroll to the bottom during streaming to let the user scroll by themselves
                 }
@@ -1900,6 +2116,22 @@
         }, {passive: true});
     }
 
+    function safeMarkdownHtml(md) {
+        const text = String(md || "");
+        const rawHtml = (typeof marked !== "undefined" && typeof marked.parse === "function")
+            ? marked.parse(text, { breaks: true })
+            : text;
+        if (typeof DOMPurify !== "undefined" && typeof DOMPurify.sanitize === "function") {
+            return DOMPurify.sanitize(rawHtml, {
+                ADD_ATTR: ["target"],
+                ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|#|\/(?!\/))/i
+            });
+        }
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML.replace(/\n/g, "<br>");
+    }
+
     function appendMsg(role, text, shouldScroll = true) {
         if (!text && role !== 'bot') return;
         const div = document.createElement('div');
@@ -1907,7 +2139,7 @@
         
         const contentDiv = document.createElement('div');
         contentDiv.className = 'msg-content';
-        contentDiv.innerHTML = marked.parse(text || "", { breaks: true });
+        contentDiv.innerHTML = safeMarkdownHtml(text || "");
         
         format3SegmentEventCards(contentDiv);
         
@@ -1971,29 +2203,6 @@
     document.getElementById('send-btn').onclick = () => send();
     document.getElementById('user-input').onkeydown = (e) => { if(e.key === 'Enter') send(); };
 
-    const initialWelcomeText = `🌟 Welcome to Auroville Explorer! 🌟
-
-I am your AI companion, here to help you explore and experience Auroville. 🌿✨
-
-Auroville is a place to experience yourself and the world differently—to grow, create, and connect.
-
-Whether you're visiting, volunteering, newly arrived, or have been part of the community for years, there's always something new to discover and learn.
-
-Curious about Auroville or looking for something specific? Just ask.
-
-If you find AuroConnect helpful and would like to support this project, you’re warmly welcome to connect with us through the Contact or Contribute tabs in the main menu. Every connection, contribution, and bit of feedback helps us grow. 💚
-
-Let's explore Auroville together. 💫`;
-
-    function preRenderWelcome() {
-        if (chatWin.querySelector('.msg.bot') || document.getElementById('welcome-message-bubble')) {
-            return;
-        }
-        const botDiv = appendMsg('bot', initialWelcomeText, false);
-        botDiv.id = "welcome-message-bubble";
-    }
-
-    preRenderWelcome();
     fetchSavitriQuote();
     connect();
     loadPresets();
@@ -2001,8 +2210,10 @@ Let's explore Auroville together. 💫`;
     // --- Notice Board Tab & Feed Logic ---
     let noticeBoardEvents = [];
     let noticeBoardLoaded = false;
-    const NOTICE_PAGE_SIZE = 50;
+    const NOTICE_PAGE_SIZE = 25;
     let noticeVisibleLimit = NOTICE_PAGE_SIZE;
+    let noticeHasOlderEvents = false;
+    let noticeLoadingOlder = false;
     let confirmingDeleteId = null;
     const carouselIndexByEvent = new Map();
     let lightboxImages = [];
@@ -2223,31 +2434,108 @@ Let's explore Auroville together. 💫`;
         }
     });
 
-    function promptNoticeDelete(eventId) {
+    let pendingDeleteStep = 0;
+    let pendingDeleteTitle = "";
+
+    function openNoticeDeleteModal(eventId, eventTitle, step) {
+        const modal = document.getElementById("notice-delete-modal");
+        const dialog = document.getElementById("notice-del-dialog");
+        const iconEl = document.getElementById("notice-del-icon");
+        const titleEl = document.getElementById("notice-del-title");
+        const textEl = document.getElementById("notice-del-text");
+        const errEl = document.getElementById("notice-del-error");
+        const cancelBtn = document.getElementById("notice-del-cancel-btn");
+        const confirmBtn = document.getElementById("notice-del-confirm-btn");
+        if (!modal || !dialog || !titleEl || !textEl || !confirmBtn || !cancelBtn) return;
+
         confirmingDeleteId = eventId;
-        renderNoticeBoardList();
+        pendingDeleteTitle = String(eventTitle || "this event").trim();
+        pendingDeleteStep = step;
+        if (errEl) errEl.textContent = "";
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+
+        if (step === 1) {
+            dialog.classList.remove("step-final");
+            if (iconEl) iconEl.textContent = "🗑️";
+            titleEl.textContent = "Delete this event?";
+            textEl.textContent = `Are you sure you want to delete "${pendingDeleteTitle}"?`;
+            cancelBtn.textContent = "Cancel";
+            confirmBtn.textContent = "Yes, Delete";
+            confirmBtn.classList.remove("final");
+        } else {
+            dialog.classList.add("step-final");
+            if (iconEl) iconEl.textContent = "⚠️";
+            titleEl.textContent = "Are you really sure?";
+            textEl.textContent = `This will permanently delete "${pendingDeleteTitle}". This action cannot be undone.`;
+            cancelBtn.textContent = "No, Keep It";
+            confirmBtn.textContent = "Delete Permanently";
+            confirmBtn.classList.add("final");
+        }
+        modal.classList.add("open");
+    }
+
+    function promptNoticeDelete(eventId, eventTitle) {
+        const matched = noticeBoardEvents.find((item) => item && item.id === eventId);
+        openNoticeDeleteModal(eventId, eventTitle || (matched && matched.title) || "this event", 1);
+    }
+
+    function advanceNoticeDeleteConfirm() {
+        if (!confirmingDeleteId) return;
+        if (pendingDeleteStep === 1) {
+            openNoticeDeleteModal(confirmingDeleteId, pendingDeleteTitle, 2);
+            return;
+        }
+        confirmNoticeDelete(confirmingDeleteId);
     }
 
     function cancelNoticeDelete() {
         confirmingDeleteId = null;
-        renderNoticeBoardList();
+        pendingDeleteStep = 0;
+        pendingDeleteTitle = "";
+        const modal = document.getElementById("notice-delete-modal");
+        const errEl = document.getElementById("notice-del-error");
+        if (errEl) errEl.textContent = "";
+        if (modal) modal.classList.remove("open");
     }
 
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            const modal = document.getElementById("notice-delete-modal");
+            if (modal && modal.classList.contains("open")) {
+                cancelNoticeDelete();
+            }
+        }
+    });
+
     async function confirmNoticeDelete(eventId) {
-        const confirmBtn = document.querySelector(`[data-confirm-del="${CSS.escape(eventId)}"]`);
-        const errEl = document.querySelector(`[data-del-err="${CSS.escape(eventId)}"]`);
+        const confirmBtn = document.getElementById("notice-del-confirm-btn");
+        const cancelBtn = document.getElementById("notice-del-cancel-btn");
+        const errEl = document.getElementById("notice-del-error");
         if (confirmBtn) {
             confirmBtn.disabled = true;
+            confirmBtn.textContent = "Deleting...";
         }
+        if (cancelBtn) cancelBtn.disabled = true;
+        if (errEl) errEl.textContent = "";
         try {
             if (typeof window.deleteAuroEvent !== "function") {
                 throw new Error("Delete is still initializing, please try again.");
             }
+            const deletedTitle = pendingDeleteTitle;
             await window.deleteAuroEvent(eventId);
-            confirmingDeleteId = null;
+            cancelNoticeDelete();
             noticeBoardEvents = noticeBoardEvents.filter((ev) => ev.id !== eventId);
             updateNoticeUnseenBadge();
             renderNoticeBoardList();
+            if (typeof window.showAuroToast === "function") {
+                window.showAuroToast({
+                    type: "info",
+                    icon: "🗑️",
+                    title: "Event Deleted",
+                    message: deletedTitle ? `"${deletedTitle}" has been deleted.` : "The event has been deleted."
+                });
+            }
             if (typeof window.getAuroAuthToken === "function") {
                 window.getAuroAuthToken().then((tok) => {
                     if (tok) {
@@ -2262,9 +2550,11 @@ Let's explore Auroville together. 💫`;
             console.error("Failed to delete notice:", err);
             if (confirmBtn) {
                 confirmBtn.disabled = false;
+                confirmBtn.textContent = "Delete Permanently";
             }
+            if (cancelBtn) cancelBtn.disabled = false;
             if (errEl) {
-                errEl.textContent = err && err.message ? err.message : "Could not delete notice.";
+                errEl.textContent = err && err.message ? err.message : "Could not delete event.";
             }
         }
     }
@@ -2695,6 +2985,7 @@ Let's explore Auroville together. 💫`;
         }
 
         const TRASH_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+        const EDIT_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
         const CHECK_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
         const CLOSE_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
         const SHARE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
@@ -2738,6 +3029,7 @@ Let's explore Auroville together. 💫`;
         const startIdx = Math.max(0, totalFiltered - noticeVisibleLimit);
         const visibleEvents = filtered.slice(startIdx);
         const hasOlderEvents = startIdx > 0;
+        noticeHasOlderEvents = hasOlderEvents;
 
         const cutoffMs = activeUnseenCutoffMs !== null ? activeUnseenCutoffMs : getStoredSeenMs();
         const unseenInFeed = !q ? visibleEvents.filter((ev) => Number(ev.sortTimeMs || 0) > cutoffMs) : [];
@@ -2746,27 +3038,16 @@ Let's explore Auroville together. 💫`;
         listEl.innerHTML = "";
         if (hasOlderEvents) {
             const olderWrap = document.createElement("div");
-            olderWrap.style.cssText = "display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg);";
+            olderWrap.id = "notice-older-sentinel";
+            olderWrap.style.cssText = "display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg); font-size: 0.8rem; color: var(--text-secondary);";
             const remainingOlder = startIdx;
-            const olderBtn = document.createElement("button");
-            olderBtn.type = "button";
-            olderBtn.className = "notice-refresh-btn";
-            olderBtn.textContent = `Load ${Math.min(NOTICE_PAGE_SIZE, remainingOlder)} More Events (${remainingOlder} earlier remaining)`;
-            olderBtn.onclick = () => {
-                const boardWinEl = document.getElementById("notice-board-window");
-                const prevHeight = boardWinEl ? boardWinEl.scrollHeight : 0;
-                const prevTop = boardWinEl ? boardWinEl.scrollTop : 0;
-                noticeVisibleLimit += NOTICE_PAGE_SIZE;
-                needsInitialNoticeScroll = false;
-                renderNoticeBoardList();
-                if (boardWinEl && prevHeight > 0) {
-                    boardWinEl.scrollTop = prevTop + (boardWinEl.scrollHeight - prevHeight);
-                }
-            };
-            olderWrap.appendChild(olderBtn);
+            olderWrap.textContent = `Loading earlier events... (${remainingOlder} remaining)`;
+            olderWrap.style.cursor = "pointer";
+            olderWrap.onclick = () => loadMoreOlderNoticeEvents();
             listEl.appendChild(olderWrap);
         }
-        visibleEvents.forEach((ev) => {
+        visibleEvents.forEach((ev, evVisibleIdx) => {
+            const isNearBottomPriority = evVisibleIdx >= Math.max(0, visibleEvents.length - 2);
             if (firstUnseenId && ev.id === firstUnseenId) {
                 const divider = document.createElement("div");
                 divider.className = "notice-unseen-divider";
@@ -2801,19 +3082,21 @@ Let's explore Auroville together. 💫`;
             const rawDesc = String(ev.description || "").trim();
             const shownDesc = rawDesc.length > 180 ? rawDesc.slice(0, 177).trimEnd() + "..." : rawDesc;
 
-            const images = Array.isArray(ev.mediaImages) && ev.mediaImages.length > 0
-                ? ev.mediaImages
-                : (ev.previewImage ? [ev.previewImage] : []);
+            const images = Array.isArray(ev.mediaFeedImages) && ev.mediaFeedImages.length > 0
+                ? ev.mediaFeedImages
+                : (Array.isArray(ev.mediaImages) && ev.mediaImages.length > 0
+                    ? ev.mediaImages
+                    : (ev.previewImage ? [ev.previewImage] : []));
+            const fullImages = Array.isArray(ev.mediaFullImages) && ev.mediaFullImages.length === images.length
+                ? ev.mediaFullImages
+                : images;
+            const mediaDims = Array.isArray(ev.mediaDimensions) ? ev.mediaDimensions : [];
 
-            const deleteHtml = ev.canDelete
-                ? (confirmingDeleteId === ev.id
-                    ? `<div class="notice-delete-controls">
-                           <button type="button" class="notice-delete-confirm-btn" data-confirm-del="${escapeNoticeHtml(ev.id)}" title="Confirm delete" aria-label="Confirm delete">${CHECK_SVG}</button>
-                           <button type="button" class="notice-delete-cancel-btn" data-cancel-del="${escapeNoticeHtml(ev.id)}" title="Cancel delete" aria-label="Cancel delete">${CLOSE_SVG}</button>
-                       </div>`
-                    : `<div class="notice-delete-controls">
-                           <button type="button" class="notice-delete-icon-btn" data-req-del="${escapeNoticeHtml(ev.id)}" title="Delete event" aria-label="Delete event">${TRASH_SVG}</button>
-                       </div>`)
+            const ownerActionsHtml = ev.canDelete
+                ? `<a href="/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=notice-board" class="notice-edit-icon-btn" title="Edit event" aria-label="Edit event">${EDIT_SVG}</a>
+                   <div class="notice-delete-controls">
+                       <button type="button" class="notice-delete-icon-btn" data-req-del="${escapeNoticeHtml(ev.id)}" title="Delete event" aria-label="Delete event">${TRASH_SVG}</button>
+                   </div>`
                 : "";
 
             const whatsappHref = resolveNoticeWhatsAppUrl(ev);
@@ -2821,7 +3104,7 @@ Let's explore Auroville together. 💫`;
                 ? `<a href="${escapeNoticeHtml(whatsappHref)}" target="_blank" rel="noopener noreferrer" class="notice-whatsapp-icon-btn" title="WhatsApp Contact" aria-label="Contact on WhatsApp">${WHATSAPP_SVG}</a>`
                 : "";
 
-            // 1. Author Header (Avatar + Submitter Name + WhatsApp Contact + Share icon + Icon-only Owner/Admin Delete)
+            // 1. Author Header (Avatar + Submitter Name + WhatsApp Contact + Share icon + Owner/Admin Edit & Delete)
             const headerDiv = document.createElement("div");
             headerDiv.className = "notice-post-header";
             const avatarUrl = typeof ev.submitterAvatarUrl === "string" && /^https?:\/\//i.test(ev.submitterAvatarUrl.trim())
@@ -2837,7 +3120,7 @@ Let's explore Auroville together. 💫`;
                 <div class="notice-header-right">
                     ${whatsappHtml}
                     <button type="button" class="notice-share-icon-btn" data-share-post="${escapeNoticeHtml(ev.id)}" title="Share event" aria-label="Share event">${SHARE_SVG}</button>
-                    ${deleteHtml}
+                    ${ownerActionsHtml}
                 </div>
             `;
             const waBtnEl = headerDiv.querySelector(".notice-whatsapp-icon-btn");
@@ -2897,13 +3180,33 @@ Let's explore Auroville together. 💫`;
                 post.appendChild(bottomMetaEl);
             }
 
-            // 4. Full-Width Image / Carousel Stage (Below Text)
+            // 4. Full-Width Image / Carousel Stage (Below Text) — feed version only, full version on zoom
             if (images.length > 0) {
                 let currentIdx = carouselIndexByEvent.get(ev.id) || 0;
                 if (currentIdx >= images.length) currentIdx = 0;
 
                 const stage = document.createElement("div");
-                stage.className = "notice-media-stage";
+                stage.className = "notice-media-stage is-loading";
+
+                const applyDims = (idx) => {
+                    const d = mediaDims[idx];
+                    if (d && d.width > 0 && d.height > 0) {
+                        stage.style.aspectRatio = `${d.width} / ${d.height}`;
+                        imgEl.width = d.width;
+                        imgEl.height = d.height;
+                    } else {
+                        stage.style.aspectRatio = "";
+                    }
+                };
+
+                const preloadNeighbors = (idx) => {
+                    if (images.length <= 1) return;
+                    const nextUrl = images[(idx + 1) % images.length];
+                    const prevUrl = images[(idx - 1 + images.length) % images.length];
+                    [nextUrl, prevUrl].forEach((u) => {
+                        if (u) { const p = new Image(); p.decoding = "async"; p.src = u; }
+                    });
+                };
 
                 const imgBtn = document.createElement("button");
                 imgBtn.type = "button";
@@ -2911,16 +3214,29 @@ Let's explore Auroville together. 💫`;
                 imgBtn.setAttribute("aria-label", `Expand image for ${ev.title}`);
 
                 const imgEl = document.createElement("img");
-                imgEl.src = images[currentIdx];
                 imgEl.alt = ev.title || "Event poster";
-                imgEl.loading = "lazy";
+                imgEl.decoding = "async";
+                imgEl.loading = isNearBottomPriority ? "eager" : "lazy";
+                if (isNearBottomPriority) imgEl.fetchPriority = "high";
                 imgEl.className = "notice-stage-img";
+
+                const markLoaded = () => {
+                    imgEl.classList.add("is-loaded");
+                    stage.classList.remove("is-loading");
+                };
+                imgEl.addEventListener("load", markLoaded);
+                imgEl.addEventListener("error", markLoaded);
+
+                applyDims(currentIdx);
+                imgEl.src = images[currentIdx];
+                if (imgEl.complete && imgEl.naturalWidth > 0) markLoaded();
+                preloadNeighbors(currentIdx);
 
                 imgBtn.appendChild(imgEl);
                 imgBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
                     const idxNow = carouselIndexByEvent.get(ev.id) || 0;
-                    openNoticeLightbox(images, idxNow, ev.title, dateTimeStr ? `${submitterDisplay} · ${dateTimeStr}` : submitterDisplay);
+                    openNoticeLightbox(fullImages, idxNow, ev.title, dateTimeStr ? `${submitterDisplay} · ${dateTimeStr}` : submitterDisplay);
                 });
                 stage.appendChild(imgBtn);
 
@@ -2929,7 +3245,12 @@ Let's explore Auroville together. 💫`;
 
                 const syncCarousel = (nextIdx) => {
                     carouselIndexByEvent.set(ev.id, nextIdx);
+                    stage.classList.add("is-loading");
+                    imgEl.classList.remove("is-loaded");
+                    applyDims(nextIdx);
                     imgEl.src = images[nextIdx];
+                    if (imgEl.complete && imgEl.naturalWidth > 0) markLoaded();
+                    preloadNeighbors(nextIdx);
                     if (counterBadge) counterBadge.textContent = `${nextIdx + 1} / ${images.length}`;
                     if (dotsRow) {
                         Array.from(dotsRow.children).forEach((dot, dIdx) => {
@@ -3006,14 +3327,15 @@ Let's explore Auroville together. 💫`;
                 }
             });
 
+            const editBtnEl = post.querySelector(".notice-edit-icon-btn");
+            if (editBtnEl) {
+                editBtnEl.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                });
+            }
+
             const reqDelBtn = post.querySelector("[data-req-del]");
-            if (reqDelBtn) reqDelBtn.addEventListener("click", (e) => { e.stopPropagation(); promptNoticeDelete(ev.id); });
-
-            const confDelBtn = post.querySelector("[data-confirm-del]");
-            if (confDelBtn) confDelBtn.addEventListener("click", (e) => { e.stopPropagation(); confirmNoticeDelete(ev.id); });
-
-            const cancelDelBtn = post.querySelector("[data-cancel-del]");
-            if (cancelDelBtn) cancelDelBtn.addEventListener("click", (e) => { e.stopPropagation(); cancelNoticeDelete(); });
+            if (reqDelBtn) reqDelBtn.addEventListener("click", (e) => { e.stopPropagation(); promptNoticeDelete(ev.id, ev.title); });
 
             const shareBtn = post.querySelector("[data-share-post]");
             if (shareBtn) shareBtn.addEventListener("click", (e) => { e.stopPropagation(); shareNoticePost(ev, shareBtn); });
@@ -3115,11 +3437,30 @@ Let's explore Auroville together. 💫`;
     }
     window.switchMainTab = switchMainTab;
 
+    function loadMoreOlderNoticeEvents() {
+        if (!noticeHasOlderEvents || noticeLoadingOlder) return;
+        const boardWinEl = document.getElementById("notice-board-window");
+        noticeLoadingOlder = true;
+        const prevHeight = boardWinEl ? boardWinEl.scrollHeight : 0;
+        const prevTop = boardWinEl ? boardWinEl.scrollTop : 0;
+        noticeVisibleLimit += NOTICE_PAGE_SIZE;
+        needsInitialNoticeScroll = false;
+        renderNoticeBoardList();
+        if (boardWinEl && prevHeight > 0) {
+            boardWinEl.scrollTop = prevTop + (boardWinEl.scrollHeight - prevHeight);
+        }
+        requestAnimationFrame(() => { noticeLoadingOlder = false; });
+    }
+
     const noticeBoardWinEl = document.getElementById("notice-board-window");
     if (noticeBoardWinEl) {
         noticeBoardWinEl.addEventListener("scroll", () => {
             updateJumpLatestVisibility();
             if (!isNoticeBoardActive() || noticeBoardEvents.length === 0) return;
+            // Instagram-style auto-load of the next 25 earlier posts when scrolling near top
+            if (noticeHasOlderEvents && !needsInitialNoticeScroll && noticeBoardWinEl.scrollTop <= 280) {
+                loadMoreOlderNoticeEvents();
+            }
             const distFromBottom = noticeBoardWinEl.scrollHeight - noticeBoardWinEl.scrollTop - noticeBoardWinEl.clientHeight;
             if (distFromBottom <= 40) {
                 const latestMs = Math.max(...noticeBoardEvents.map((ev) => Number(ev.sortTimeMs || 0)));
@@ -3133,6 +3474,13 @@ Let's explore Auroville together. 💫`;
         noticeSearchEl.addEventListener("input", () => {
             noticeVisibleLimit = NOTICE_PAGE_SIZE;
             renderNoticeBoardList();
+        });
+    }
+
+    // Register lightweight feed-image-only Service Worker (100 images / 45 days / ~40 MB)
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("/sw.js").catch(() => {});
         });
     }
 

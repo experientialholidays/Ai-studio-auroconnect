@@ -9,29 +9,38 @@
     <link rel="canonical" href="{{EVENT_CANONICAL_URL}}">
 
     <!-- Google Search Favicon Specifications & High-Res App Icons -->
-    <link rel="shortcut icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="48x48" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="192x192" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
     <!-- Open Graph (Facebook, WhatsApp, LinkedIn) -->
     <meta property="og:title" content="{{EVENT_META_TITLE}}">
     <meta property="og:description" content="{{EVENT_META_DESCRIPTION}}">
     <meta property="og:image" content="{{EVENT_OG_IMAGE}}">
+    {{EVENT_OG_IMAGE_META}}
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{EVENT_CANONICAL_URL}}">
     <meta property="og:site_name" content="AuroConnect">
 
     <!-- Twitter/X Cards -->
-    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:card" content="{{EVENT_TWITTER_CARD}}">
     <meta name="twitter:title" content="{{EVENT_META_TITLE}}">
     <meta name="twitter:description" content="{{EVENT_META_DESCRIPTION}}">
     <meta name="twitter:image" content="{{EVENT_OG_IMAGE}}">
 
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-39E75ED7Q6"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-39E75ED7Q6');
+    </script>
+
     <!-- Event Structured Data (Schema.org JSON-LD) -->
     <script type="application/ld+json">{{EVENT_JSONLD}}</script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <style>
     :root { 
         --accent: #C85A32; 
@@ -1108,6 +1117,28 @@
         });
     }
 
+    function escapeHtml(val) {
+        return String(val == null ? "" : val)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function safeHttpUrl(val) {
+        const s = String(val || "").trim();
+        if (!s) return "";
+        if (s.startsWith("/") && !s.startsWith("//")) return s;
+        try {
+            const parsed = new URL(s);
+            if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+                return parsed.toString();
+            }
+        } catch (_e) {}
+        return "";
+    }
+
     function isPdf(url) {
         if (!url || typeof url !== 'string') return false;
         const clean = url.split('?')[0].toLowerCase();
@@ -1209,18 +1240,20 @@
                 renderPdfToCanvas(currentUrl, mainCanvas, {
                     scale: 1.8,
                     onError: () => {
-                        container.innerHTML = `
+                        const safePdfSrc = safeHttpUrl(currentUrl);
+                        container.innerHTML = safePdfSrc ? `
                             <div class="pdf-media-wrapper" onclick="openLightbox(currentImgIndex)">
-                                <iframe class="main-display-pdf" src="https://docs.google.com/gview?url=${encodeURIComponent(currentUrl)}&embedded=true" title="PDF Document"></iframe>
+                                <iframe class="main-display-pdf" src="https://docs.google.com/gview?url=${encodeURIComponent(safePdfSrc)}&embedded=true" title="PDF Document"></iframe>
                                 <div class="pdf-click-overlay">
                                     <span class="pdf-overlay-badge">📄 Tap for Full View</span>
                                 </div>
-                            </div>`;
+                            </div>` : `<div class="pdf-media-wrapper"><span class="pdf-overlay-badge">PDF preview unavailable</span></div>`;
                     }
                 });
             } else {
+                const safeImgSrc = escapeHtml(safeHttpUrl(currentUrl));
                 container.innerHTML = `
-                    <img id="main-display-image" class="main-display-img" src="${currentUrl}" alt="${event.title || 'Event Image'}" onclick="openLightbox(currentImgIndex)">`;
+                    <img id="main-display-image" class="main-display-img" src="${safeImgSrc}" alt="${escapeHtml(event.title || 'Event Image')}" onclick="openLightbox(currentImgIndex)">`;
                 const imgEl = document.getElementById("main-display-image");
                 if (imgEl) attachTouchZoomHandlers(imgEl);
             }
@@ -1307,19 +1340,21 @@
         }
 
         if (isCurrentPdf) {
+            const safePdfHref = escapeHtml(safeHttpUrl(currentUrl) || "#");
             contentEl.innerHTML = `
                 <div class="lightbox-pdf-wrapper">
                     <div style="flex:1; width:100%; display:flex; align-items:center; justify-content:center; overflow:auto; position:relative;">
                         <canvas id="lightbox-pdf-canvas" style="max-width:100%; max-height:75vh; object-fit:contain; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,0.5);"></canvas>
                     </div>
-                    <a href="${currentUrl}" target="_blank" class="lightbox-pdf-download-link" onclick="event.stopPropagation()">
+                    <a href="${safePdfHref}" target="_blank" rel="noopener noreferrer" class="lightbox-pdf-download-link" onclick="event.stopPropagation()">
                         <span>Open Original PDF in New Tab</span> ↗
                     </a>
                 </div>`;
             const lightboxCanvas = document.getElementById("lightbox-pdf-canvas");
             renderPdfToCanvas(currentUrl, lightboxCanvas, { scale: 2.2 });
         } else {
-            contentEl.innerHTML = `<img id="lightbox-img" class="lightbox-img" src="${currentUrl}" alt="Full size image">`;
+            const safeImgSrc = escapeHtml(safeHttpUrl(currentUrl));
+            contentEl.innerHTML = `<img id="lightbox-img" class="lightbox-img" src="${safeImgSrc}" alt="Full size image">`;
             const lightboxImg = document.getElementById("lightbox-img");
             if (lightboxImg) {
                 resetZoom(lightboxImg);
@@ -1348,7 +1383,8 @@
                         <span>PDF</span>
                     </div>`;
                 }
-                return `<img src="${url}" class="lightbox-thumb ${idx === currentImgIndex ? 'active' : ''}" onclick="selectLightboxImage(${idx})" alt="Thumb ${idx + 1}">`;
+                const safeThumbSrc = escapeHtml(safeHttpUrl(url));
+                return `<img src="${safeThumbSrc}" class="lightbox-thumb ${idx === currentImgIndex ? 'active' : ''}" onclick="selectLightboxImage(${idx})" alt="Thumb ${idx + 1}">`;
             }).join('');
         }
     }
@@ -1624,18 +1660,18 @@
             <div class="sheet-main-header-content" style="width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 2px 0 6px; box-sizing: border-box;">
                 <!-- Type & Category -->
                 <div class="ec-topbar" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 2px;">
-                    <span class="ec-type" style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--accent);">${event.type || 'EVENT'}</span>
-                    <span class="ec-date" style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">${event.category || ''}</span>
+                    <span class="ec-type" style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--accent);">${escapeHtml(event.type || 'EVENT')}</span>
+                    <span class="ec-date" style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">${escapeHtml(event.category || '')}</span>
                 </div>
                 <!-- Main Title -->
-                <h1 style="margin: 4px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--text); text-align: center;">${event.title || 'Event Details'}</h1>
+                <h1 style="margin: 4px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--text); text-align: center;">${escapeHtml(event.title || 'Event Details')}</h1>
                 <!-- Date, Days, Time, Location -->
                 ${(formattedDate || formattedDays || formattedTime || event.venue) ? `
                 <div class="ec-below-title" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border);">
-                    ${formattedDate ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">📅 Date:</span> <span style="font-weight: 600; color: var(--text);">${formattedDate}</span></div>` : ''}
-                    ${formattedDays ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">🗓️ Days:</span> <span style="font-weight: 600; color: var(--text);">${formattedDays}</span></div>` : ''}
-                    ${formattedTime ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">🕒 Time:</span> <span style="font-weight: 600; color: var(--text);">${formattedTime}</span></div>` : ''}
-                    ${event.venue ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">📍 Location:</span> <span style="font-weight: 600; color: var(--text);">${event.venue}</span></div>` : ''}
+                    ${formattedDate ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">📅 Date:</span> <span style="font-weight: 600; color: var(--text);">${escapeHtml(formattedDate)}</span></div>` : ''}
+                    ${formattedDays ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">🗓️ Days:</span> <span style="font-weight: 600; color: var(--text);">${escapeHtml(formattedDays)}</span></div>` : ''}
+                    ${formattedTime ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">🕒 Time:</span> <span style="font-weight: 600; color: var(--text);">${escapeHtml(formattedTime)}</span></div>` : ''}
+                    ${event.venue ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">📍 Location:</span> <span style="font-weight: 600; color: var(--text);">${escapeHtml(event.venue)}</span></div>` : ''}
                 </div>` : ''}
             </div>`;
         }
@@ -1646,6 +1682,7 @@
         if (eventImages.length > 0) {
             const firstUrl = eventImages[0];
             const isFirstPdf = isPdf(firstUrl);
+            const safeFirstImgSrc = escapeHtml(safeHttpUrl(firstUrl));
 
             html += `
             <div class="media-gallery-container">
@@ -1659,7 +1696,7 @@
                             </div>
                         </div>
                     ` : `
-                        <img id="main-display-image" class="main-display-img" src="${firstUrl}" alt="${event.title || 'Event Image'}" onclick="openLightbox(0)">
+                        <img id="main-display-image" class="main-display-img" src="${safeFirstImgSrc}" alt="${escapeHtml(event.title || 'Event Image')}" onclick="openLightbox(0)">
                     `}
                     </div>`;
 
@@ -1686,8 +1723,9 @@
                             <span class="pdf-thumb-label">PDF</span>
                         </div>`;
                     } else {
+                        const safeThumbUrl = escapeHtml(safeHttpUrl(imgUrl));
                         html += `<div class="thumbnail-item ${idx === 0 ? 'active' : ''}" onclick="selectImage(${idx})" id="thumb-${idx}">
-                            <img src="${imgUrl}" alt="Thumbnail ${idx + 1}" loading="lazy">
+                            <img src="${safeThumbUrl}" alt="Thumbnail ${idx + 1}" loading="lazy">
                         </div>`;
                     }
                 });
@@ -1710,7 +1748,7 @@
             html += `
             <div class="detail-box">
                 <div class="detail-box-title">Contribution</div>
-                <div class="detail-box-content">${event.cost.trim()}</div>
+                <div class="detail-box-content">${escapeHtml(event.cost.trim())}</div>
             </div>`;
         }
 
@@ -1719,7 +1757,7 @@
             html += `
             <div class="detail-box">
                 <div class="detail-box-title">Key Info</div>
-                <div class="detail-box-content">${event.audience.trim()}</div>
+                <div class="detail-box-content">${escapeHtml(event.audience.trim())}</div>
             </div>`;
         }
 
@@ -1732,12 +1770,12 @@
         if (event.contactPerson || hasValidWhatsapp || hasValidContact || hasValidEmail) {
             contactHtml = `<div style="display: flex; flex-direction: column; gap: 6px;">`;
             if (event.contactPerson) {
-                contactHtml += `<div style="font-size: 0.9rem; font-weight: 600; color: var(--text);">${event.contactPerson}</div>`;
+                contactHtml += `<div style="font-size: 0.9rem; font-weight: 600; color: var(--text);">${escapeHtml(event.contactPerson)}</div>`;
             }
             if (hasValidWhatsapp) {
                 const cleanWa = String(event.whatsapp).replace(/^https?:\/\/wa\.me\//i, '').replace(/[^0-9+]/g, '');
                 const waDisplay = cleanWa ? (cleanWa.startsWith('+') ? cleanWa : '+' + cleanWa) : event.whatsapp;
-                contactHtml += `<div style="font-size: 0.88rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; color: var(--text);">💬 WhatsApp: ${waDisplay}</div>`;
+                contactHtml += `<div style="font-size: 0.88rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; color: var(--text);">💬 WhatsApp: ${escapeHtml(waDisplay)}</div>`;
             }
             if (hasValidContact) {
                 const phoneVal = String(event.contact || event.phone).trim();
@@ -1745,11 +1783,12 @@
                 const cleanWa = hasValidWhatsapp ? String(event.whatsapp).replace(/[^0-9]/g, '') : '';
                 if (cleanPhone !== cleanWa) {
                     const telVal = phoneVal.replace(/[^0-9+]/g, '');
-                    contactHtml += `<div style="font-size: 0.88rem;"><a href="tel:${telVal}" style="color: var(--accent); text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; word-break: break-all;">📞 Call: ${phoneVal}</a></div>`;
+                    contactHtml += `<div style="font-size: 0.88rem;"><a href="tel:${escapeHtml(telVal)}" style="color: var(--accent); text-decoration: underline; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; word-break: break-all;">📞 Call: ${escapeHtml(phoneVal)}</a></div>`;
                 }
             }
             if (hasValidEmail) {
-                contactHtml += `<div style="font-size: 0.88rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${event.email.trim()}">✉️ Email: ${event.email.trim()}</div>`;
+                const safeEmailText = escapeHtml(String(event.email).trim());
+                contactHtml += `<div style="font-size: 0.88rem; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${safeEmailText}">✉️ Email: ${safeEmailText}</div>`;
             }
             contactHtml += `</div>`;
         }
@@ -1775,10 +1814,14 @@
         if (linksList.length > 0) {
             linksHtml = `<div style="display: flex; flex-direction: column; gap: 6px;">`;
             linksList.forEach((link) => {
-                const fullUrl = link.startsWith('http') ? link : 'https://' + link;
+                if (/^(?:javascript|data|vbscript|file|blob):/i.test(link)) return;
+                if (/^[a-z][a-z0-9+.-]*:\/\//i.test(link) && !/^https?:\/\//i.test(link)) return;
+                const candidateUrl = /^https?:\/\//i.test(link) ? link : 'https://' + link;
+                const safeLink = safeHttpUrl(candidateUrl);
+                if (!safeLink) return;
                 let displayUrl = link.replace(/^https?:\/\//i, '').replace(/\/$/, '');
                 if (displayUrl.length > 25) displayUrl = displayUrl.substring(0, 22) + '...';
-                linksHtml += `<a href="${fullUrl}" target="_blank" style="font-size: 0.9rem; font-weight: 500; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">🔗 ${displayUrl || fullUrl}</a>`;
+                linksHtml += `<a href="${escapeHtml(safeLink)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.9rem; font-weight: 500; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">🔗 ${escapeHtml(displayUrl || safeLink)}</a>`;
             });
             linksHtml += `</div>`;
         }
@@ -1790,10 +1833,12 @@
                 linksHtml = linksHtml.replace(/<\/div>$/, `<div style="margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px;">`);
             }
             eventDocs.forEach((docUrl, i) => {
+                const safeDoc = safeHttpUrl(docUrl);
+                if (!safeDoc) return;
                 const name = docUrl.split('/').pop().split('?')[0].replace(/^event-media\/\d+_/, "");
                 let displayName = name || ('Document ' + (i+1));
                 if (displayName.length > 25) displayName = displayName.substring(0, 22) + '...';
-                linksHtml += `<a href="${docUrl}" target="_blank" style="font-size: 0.9rem; font-weight: 500; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📄 ${displayName}</a>`;
+                linksHtml += `<a href="${escapeHtml(safeDoc)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.9rem; font-weight: 500; color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">📄 ${escapeHtml(displayName)}</a>`;
             });
             linksHtml += `</div>`;
         }
@@ -1810,7 +1855,7 @@
             html += `
             <div class="detail-box">
                 <div class="detail-box-title">Description</div>
-                <div class="detail-box-content" style="white-space: pre-wrap; word-break: break-word;">${descText}</div>
+                <div class="detail-box-content" style="white-space: pre-wrap; word-break: break-word;">${escapeHtml(descText)}</div>
             </div>`;
         }
 
@@ -1821,10 +1866,10 @@
                     🔒 Structured Calculation Fields (Admin Only)
                 </div>
                 <div class="detail-box-content" style="display: flex; flex-direction: column; gap: 4px; font-family: monospace; font-size: 0.82rem;">
-                    <div><strong style="color: var(--text-secondary);">startDate:</strong> <span style="color: var(--text); font-weight: 600;">${event.startDate || 'None'}</span></div>
-                    <div><strong style="color: var(--text-secondary);">endDate:</strong> <span style="color: var(--text); font-weight: 600;">${event.endDate || 'None'}</span></div>
-                    <div><strong style="color: var(--text-secondary);">startTime:</strong> <span style="color: var(--text); font-weight: 600;">${event.startTime || 'None'}</span></div>
-                    <div><strong style="color: var(--text-secondary);">endTime:</strong> <span style="color: var(--text); font-weight: 600;">${event.endTime || 'None'}</span></div>
+                    <div><strong style="color: var(--text-secondary);">startDate:</strong> <span style="color: var(--text); font-weight: 600;">${escapeHtml(event.startDate || 'None')}</span></div>
+                    <div><strong style="color: var(--text-secondary);">endDate:</strong> <span style="color: var(--text); font-weight: 600;">${escapeHtml(event.endDate || 'None')}</span></div>
+                    <div><strong style="color: var(--text-secondary);">startTime:</strong> <span style="color: var(--text); font-weight: 600;">${escapeHtml(event.startTime || 'None')}</span></div>
+                    <div><strong style="color: var(--text-secondary);">endTime:</strong> <span style="color: var(--text); font-weight: 600;">${escapeHtml(event.endTime || 'None')}</span></div>
                 </div>
             </div>`;
         }
@@ -1862,27 +1907,31 @@
                     if (event.whatsapp.startsWith("http")) {
                         try {
                             const url = new URL(event.whatsapp);
-                            url.searchParams.set("text", draftMessage);
-                            waHref = url.toString();
+                            if (url.protocol === "https:" || url.protocol === "http:") {
+                                url.searchParams.set("text", draftMessage);
+                                waHref = url.toString();
+                            }
                         } catch(e) {
-                            waHref = event.whatsapp;
+                            waHref = "";
                         }
                     } else {
                         const waNumber = event.whatsapp.replace(/[^0-9]/g, '');
                         waHref = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(draftMessage);
                     }
-                    floatingHtml += `
-                    <a href="${waHref}" target="_blank" class="floating-contact-btn whatsapp-btn" aria-label="WhatsApp Organizer" title="WhatsApp Organizer">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                        </svg>
-                    </a>`;
+                    if (waHref) {
+                        floatingHtml += `
+                        <a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="floating-contact-btn whatsapp-btn" aria-label="WhatsApp Organizer" title="WhatsApp Organizer">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                            </svg>
+                        </a>`;
+                    }
                 }
                 
                 if (hasValidEmail) {
                     const mailHref = "mailto:" + event.email.trim() + "?subject=" + encodeURIComponent("Inquiry regarding: " + eventTitle) + "&body=" + encodeURIComponent(draftMessage);
                     floatingHtml += `
-                    <a href="${mailHref}" target="_blank" class="floating-contact-btn email-btn" aria-label="Email Organizer" title="Email Organizer">
+                    <a href="${escapeHtml(mailHref)}" target="_blank" rel="noopener noreferrer" class="floating-contact-btn email-btn" aria-label="Email Organizer" title="Email Organizer">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                             <polyline points="22,6 12,13 2,6"></polyline>

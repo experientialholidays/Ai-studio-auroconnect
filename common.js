@@ -8,20 +8,27 @@
     document.head.appendChild(fontLink);
   }
 
-  // Inject dynamic favicon with the official AuroConnect logo
-  const logoUrl = "https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/Auroconnect_logo.png?alt=media&token=6defdb8f-f913-48b2-aa71-c0cccb82d642";
+  // Inject fallback favicon, touch icon, and web app manifest when missing
   if (!document.querySelector("link[rel='icon']")) {
     const favicon = document.createElement("link");
     favicon.rel = "icon";
     favicon.type = "image/png";
-    favicon.href = logoUrl;
+    favicon.sizes = "48x48";
+    favicon.href = "/favicon-48.png";
     document.head.appendChild(favicon);
   }
   if (!document.querySelector("link[rel='apple-touch-icon']")) {
     const appleIcon = document.createElement("link");
     appleIcon.rel = "apple-touch-icon";
-    appleIcon.href = logoUrl;
+    appleIcon.sizes = "180x180";
+    appleIcon.href = "/apple-touch-icon.png";
     document.head.appendChild(appleIcon);
+  }
+  if (!document.querySelector("link[rel='manifest']")) {
+    const manifestLink = document.createElement("link");
+    manifestLink.rel = "manifest";
+    manifestLink.href = "/manifest.json";
+    document.head.appendChild(manifestLink);
   }
 
   // Inject CSS styles for the common header, typography, dropdown, and footer disclaimer
@@ -669,17 +676,19 @@
     measurementId: "G-S4L4Z530CS"
   };
 
-  let firebaseApp, firebaseAuth, firebaseFirestore, authInstance = null, firestoreInstance = null;
+  let firebaseApp, firebaseAuth, firebaseFirestore, firebaseStorage, authInstance = null, firestoreInstance = null, storageInstance = null;
   let savedLightboxScrollPositions = [];
   try {
     firebaseApp = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-app.js");
     firebaseAuth = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-auth.js");
     firebaseFirestore = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js");
+    firebaseStorage = await import("https://www.gstatic.com/firebasejs/10.14.0/firebase-storage.js");
     
     const apps = firebaseApp.getApps();
     const app = apps.length > 0 ? apps[0] : firebaseApp.initializeApp(firebaseConfig);
     authInstance = firebaseAuth.getAuth(app);
     firestoreInstance = firebaseFirestore.getFirestore(app);
+    storageInstance = firebaseStorage.getStorage(app);
     window._commonFirebaseApp = app;
     window._commonAuthInstance = authInstance;
 
@@ -692,11 +701,58 @@
       return "";
     };
 
+    window.collectEventMediaUrls = (ev) => {
+      const urls = new Set();
+      if (!ev || typeof ev !== "object") return [];
+      const addVal = (val) => {
+        if (Array.isArray(val)) {
+          val.forEach(addVal);
+        } else if (typeof val === "string" && val.trim()) {
+          val.split(",").forEach((part) => {
+            const clean = part.trim();
+            if (clean && /^https?:\/\//i.test(clean)) urls.add(clean);
+          });
+        }
+      };
+      addVal(ev.mediaOriginalUrls);
+      addVal(ev.mediaFullUrls);
+      addVal(ev.mediaFeedUrls);
+      addVal(ev.mediaUrls);
+      addVal(ev.posterUrl);
+      return Array.from(urls);
+    };
+
+    window.deleteAuroStorageUrls = async (urlList) => {
+      if (!storageInstance || !firebaseStorage || !Array.isArray(urlList) || urlList.length === 0) return;
+      const unique = Array.from(new Set(urlList.filter((u) => typeof u === "string" && u.trim())));
+      const tasks = unique.map(async (rawUrl) => {
+        try {
+          if (!window.AuroImageOptimizer || !window.AuroImageOptimizer.isFirebaseStorageUrl(rawUrl)) return;
+          const fileRef = firebaseStorage.ref(storageInstance, rawUrl.trim());
+          await firebaseStorage.deleteObject(fileRef);
+        } catch (_err) {
+          // Ignore missing files or permission errors so event delete/update always completes
+        }
+      });
+      await Promise.allSettled(tasks);
+    };
+
     window.deleteAuroEvent = async (eventId) => {
       if (!authInstance || !authInstance.currentUser || !firestoreInstance || !firebaseFirestore) {
         throw new Error("Please sign in to delete this notice.");
       }
-      await firebaseFirestore.deleteDoc(firebaseFirestore.doc(firestoreInstance, "events", eventId));
+      const evRef = firebaseFirestore.doc(firestoreInstance, "events", eventId);
+      let mediaToClean = [];
+      try {
+        const snap = await firebaseFirestore.getDoc(evRef);
+        if (snap && snap.exists()) {
+          mediaToClean = window.collectEventMediaUrls(snap.data());
+        }
+      } catch (_e) {}
+      await firebaseFirestore.deleteDoc(evRef);
+      if (mediaToClean.length > 0) {
+        window.deleteAuroStorageUrls(mediaToClean).catch(() => {});
+      }
     };
   } catch (err) {
     console.error("Failed to initialize Firebase Auth in common.js", err);
@@ -722,7 +778,13 @@
     
     let menuHtml = "";
     if (user) {
-      menuHtml += `<div class="dropdown-user-info">Logged in as:<br><strong>${user.email}</strong></div>`;
+      const safeEmail = String(user.email || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+      menuHtml += `<div class="dropdown-user-info">Logged in as:<br><strong>${safeEmail}</strong></div>`;
     }
     
     menuHtml += `
@@ -730,6 +792,7 @@
       <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
       <a href="/submit" id="common-menu-submit-link" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
       <a href="/dashboard" style="${isDashboard ? "font-weight: bold;" : ""}">Dashboard</a>
+      <button type="button" id="common-menu-install-btn">Install App</button>
       <a href="https://rzp.io/rzp/AuroConnect" target="_blank">Contribute</a>
       <a href="/contact" style="${isContact ? "font-weight: bold;" : ""}">Contact</a>
     `;
@@ -1041,8 +1104,11 @@
       window._commonCurrentUser = user || null;
       if (user && user.email) {
         try {
-          const res = await fetch(`/api/check_blocked?email=${encodeURIComponent(user.email.trim().toLowerCase())}`);
-          const data = await res.json();
+          const idToken = typeof user.getIdToken === "function" ? await user.getIdToken() : "";
+          const res = await fetch(`/api/check_blocked?email=${encodeURIComponent(user.email.trim().toLowerCase())}`, {
+            headers: idToken ? { Authorization: "Bearer " + idToken } : {}
+          });
+          const data = res.ok ? await res.json() : null;
           if (data && data.isBlocked) {
             window._commonUserIsBlocked = true;
           }
@@ -1054,4 +1120,739 @@
       }));
     });
   }
+
+  // Reusable client-side image optimizer (feed 720px + full 1600px WebP variants)
+  window.AuroImageOptimizer = {
+    FEED_MAX_WIDTH: 720,
+    FEED_MAX_HEIGHT: 1600,
+    FEED_QUALITY: 0.80,
+    FULL_MAX_WIDTH: 1600,
+    FULL_MAX_HEIGHT: 2600,
+    FULL_QUALITY: 0.85,
+    CACHE_CONTROL: "public, max-age=3888000, immutable",
+
+    formatBytes(bytes) {
+      const n = Number(bytes) || 0;
+      if (n <= 0) return "0 B";
+      if (n < 1024) return `${n} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+      return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+    },
+
+    isFirebaseStorageUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      try {
+        const parsed = new URL(url.trim());
+        const host = parsed.hostname.toLowerCase();
+        return (
+          host === "firebasestorage.googleapis.com" ||
+          host === "storage.googleapis.com" ||
+          host.endsWith(".firebasestorage.app")
+        );
+      } catch (_e) {
+        return false;
+      }
+    },
+
+    isPdfUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      const clean = url.split("?")[0].split("#")[0].toLowerCase();
+      return clean.endsWith(".pdf") || clean.includes("%2f") && clean.endsWith(".pdf");
+    },
+
+    isGifUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      const clean = url.split("?")[0].split("#")[0].toLowerCase();
+      return clean.endsWith(".gif");
+    },
+
+    isConvertibleImageUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      const trimmed = url.trim();
+      if (!/^https?:\/\//i.test(trimmed)) return false;
+      if (this.isPdfUrl(trimmed) || this.isGifUrl(trimmed)) return false;
+      if (/\.(svg|mp4|mov|webm|doc|docx|xls|xlsx|txt|zip)(\?|#|$)/i.test(trimmed)) return false;
+      return true;
+    },
+
+    async fetchImageBlob(url, authToken) {
+      // Try direct browser fetch first; fall back to admin media proxy if CORS blocks it
+      let directErr = null;
+      try {
+        const directRes = await fetch(url, { mode: "cors", credentials: "omit" });
+        if (directRes.ok) {
+          const blob = await directRes.blob();
+          return { blob, via: "direct" };
+        }
+        directErr = new Error(`Direct fetch HTTP ${directRes.status}`);
+      } catch (e) {
+        directErr = e;
+      }
+
+      if (!authToken) {
+        throw directErr || new Error("Could not fetch image");
+      }
+
+      const proxyRes = await fetch(`/api/admin/media-proxy?url=${encodeURIComponent(url)}`, {
+        headers: { Authorization: "Bearer " + authToken }
+      });
+      if (!proxyRes.ok) {
+        let msg = `Proxy HTTP ${proxyRes.status}`;
+        try {
+          const t = await proxyRes.text();
+          if (t) msg = t.slice(0, 140);
+        } catch (_e) {}
+        throw new Error(msg);
+      }
+      const blob = await proxyRes.blob();
+      return { blob, via: "proxy" };
+    },
+
+    async _decodeImage(blob) {
+      if (typeof createImageBitmap === "function") {
+        try {
+          const bitmap = await createImageBitmap(blob, { imageOrientation: "from-image" });
+          return {
+            source: bitmap,
+            width: bitmap.width,
+            height: bitmap.height,
+            cleanup: () => { try { bitmap.close(); } catch (_e) {} }
+          };
+        } catch (_e) {}
+      }
+      return await new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          resolve({
+            source: img,
+            width: img.naturalWidth || img.width,
+            height: img.naturalHeight || img.height,
+            cleanup: () => { try { URL.revokeObjectURL(objUrl); } catch (_e) {} }
+          });
+        };
+        img.onerror = () => {
+          try { URL.revokeObjectURL(objUrl); } catch (_e) {}
+          reject(new Error("Could not decode image"));
+        };
+        img.src = objUrl;
+      });
+    },
+
+    _computeTargetDims(srcW, srcH, maxW, maxH) {
+      let scale = 1;
+      if (srcW > maxW) scale = Math.min(scale, maxW / srcW);
+      if (srcH > maxH) scale = Math.min(scale, maxH / srcH);
+      return {
+        width: Math.max(1, Math.round(srcW * scale)),
+        height: Math.max(1, Math.round(srcH * scale))
+      };
+    },
+
+    _canvasToBlob(canvas, mime, quality) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => resolve(blob), mime, quality);
+      });
+    },
+
+    async _renderVariant(decoded, maxW, maxH, quality) {
+      const target = this._computeTargetDims(decoded.width, decoded.height, maxW, maxH);
+      const canvas = document.createElement("canvas");
+      canvas.width = target.width;
+      canvas.height = target.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas context unavailable");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(decoded.source, 0, 0, target.width, target.height);
+
+      // Prefer WebP (preserves transparency & best compression); fallback to JPEG
+      let blob = await this._canvasToBlob(canvas, "image/webp", quality);
+      let ext = "webp";
+      let type = "image/webp";
+
+      if (!blob || blob.type !== "image/webp") {
+        const jpegCanvas = document.createElement("canvas");
+        jpegCanvas.width = target.width;
+        jpegCanvas.height = target.height;
+        const jctx = jpegCanvas.getContext("2d");
+        jctx.fillStyle = "#ffffff";
+        jctx.fillRect(0, 0, target.width, target.height);
+        jctx.imageSmoothingEnabled = true;
+        jctx.imageSmoothingQuality = "high";
+        jctx.drawImage(decoded.source, 0, 0, target.width, target.height);
+        blob = await this._canvasToBlob(jpegCanvas, "image/jpeg", quality);
+        ext = "jpg";
+        type = "image/jpeg";
+      }
+
+      if (!blob) throw new Error("Image encoding failed");
+      return {
+        blob,
+        meta: {
+          width: target.width,
+          height: target.height,
+          size: blob.size,
+          type,
+          ext
+        }
+      };
+    },
+
+    async generateVariants(blob) {
+      const mime = (blob && blob.type ? blob.type : "").toLowerCase();
+      if (mime === "application/pdf") {
+        return { skipped: true, reason: "PDF document" };
+      }
+      if (mime === "image/gif") {
+        return { skipped: true, reason: "Animated GIF kept untouched" };
+      }
+      if (mime && !mime.startsWith("image/") && mime !== "application/octet-stream") {
+        return { skipped: true, reason: `Unsupported file type (${mime})` };
+      }
+
+      const decoded = await this._decodeImage(blob);
+      try {
+        const originalMeta = {
+          width: decoded.width,
+          height: decoded.height,
+          size: blob.size,
+          type: mime || "image/unknown"
+        };
+        const feed = await this._renderVariant(
+          decoded,
+          this.FEED_MAX_WIDTH,
+          this.FEED_MAX_HEIGHT,
+          this.FEED_QUALITY
+        );
+        const full = await this._renderVariant(
+          decoded,
+          this.FULL_MAX_WIDTH,
+          this.FULL_MAX_HEIGHT,
+          this.FULL_QUALITY
+        );
+        return {
+          skipped: false,
+          originalMeta,
+          feedBlob: feed.blob,
+          feedMeta: feed.meta,
+          fullBlob: full.blob,
+          fullMeta: full.meta
+        };
+      } finally {
+        decoded.cleanup();
+      }
+    },
+
+    async uploadThreeVersions(fileOrBlob, storageApi, opts = {}) {
+      const { storage, storageRef, uploadBytes, getDownloadURL } = storageApi;
+      const uploadedBy = String(opts.uploadedBy || "anonymous").trim().toLowerCase();
+      const rawName = String(opts.baseName || (fileOrBlob && fileOrBlob.name) || "media");
+      const lastDot = rawName.lastIndexOf(".");
+      const origExt = (lastDot > 0 ? rawName.slice(lastDot + 1) : "").toLowerCase().replace(/[^a-z0-9]/g, "") || (fileOrBlob.type && fileOrBlob.type.includes("png") ? "png" : fileOrBlob.type && fileOrBlob.type.includes("pdf") ? "pdf" : fileOrBlob.type && fileOrBlob.type.includes("webp") ? "webp" : "jpg");
+      const safeStem = (lastDot > 0 ? rawName.slice(0, lastDot) : rawName).toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 36) || "media";
+      const ts = Date.now();
+      const rand = Math.random().toString(36).slice(2, 8);
+      const mime = (fileOrBlob && fileOrBlob.type ? fileOrBlob.type : "").toLowerCase();
+
+      const baseMeta = {
+        contentType: fileOrBlob.type || (origExt === "pdf" ? "application/pdf" : "image/jpeg"),
+        cacheControl: this.CACHE_CONTROL,
+        customMetadata: {
+          uploadedBy,
+          variant: "original",
+          ...(opts.eventId ? { eventId: String(opts.eventId) } : {})
+        }
+      };
+
+      const originalRef = storageRef(storage, `event-media/${ts}_${safeStem}_${rand}.${origExt}`);
+      const originalUploadPromise = uploadBytes(originalRef, fileOrBlob, baseMeta).then((res) => getDownloadURL(res.ref));
+
+      // Skip generating resized copies for PDFs, GIFs, or non-image files
+      if (mime === "application/pdf" || origExt === "pdf" || mime === "image/gif" || origExt === "gif" || (mime && !mime.startsWith("image/") && mime !== "application/octet-stream")) {
+        const originalUrl = await originalUploadPromise;
+        return {
+          originalUrl,
+          fullUrl: "",
+          feedUrl: "",
+          dimensions: { width: 0, height: 0, originalSize: fileOrBlob.size || 0, fullSize: 0, feedSize: 0 }
+        };
+      }
+
+      let variants = null;
+      try {
+        variants = await this.generateVariants(fileOrBlob);
+      } catch (_e) {
+        variants = { skipped: true };
+      }
+
+      if (!variants || variants.skipped) {
+        const originalUrl = await originalUploadPromise;
+        return {
+          originalUrl,
+          fullUrl: "",
+          feedUrl: "",
+          dimensions: { width: 0, height: 0, originalSize: fileOrBlob.size || 0, fullSize: 0, feedSize: 0 }
+        };
+      }
+
+      const fullRef = storageRef(storage, `event-media/${ts}_${safeStem}_full_${rand}.${variants.fullMeta.ext}`);
+      const feedRef = storageRef(storage, `event-media/${ts}_${safeStem}_feed_${rand}.${variants.feedMeta.ext}`);
+
+      const [originalUrl, fullUrl, feedUrl] = await Promise.all([
+        originalUploadPromise,
+        uploadBytes(fullRef, variants.fullBlob, {
+          contentType: variants.fullMeta.type,
+          cacheControl: this.CACHE_CONTROL,
+          customMetadata: {
+            uploadedBy,
+            variant: "full",
+            ...(opts.eventId ? { eventId: String(opts.eventId) } : {})
+          }
+        }).then((res) => getDownloadURL(res.ref)),
+        uploadBytes(feedRef, variants.feedBlob, {
+          contentType: variants.feedMeta.type,
+          cacheControl: this.CACHE_CONTROL,
+          customMetadata: {
+            uploadedBy,
+            variant: "feed",
+            ...(opts.eventId ? { eventId: String(opts.eventId) } : {})
+          }
+        }).then((res) => getDownloadURL(res.ref))
+      ]);
+
+      return {
+        originalUrl,
+        fullUrl,
+        feedUrl,
+        dimensions: {
+          width: variants.originalMeta.width,
+          height: variants.originalMeta.height,
+          originalWidth: variants.originalMeta.width,
+          originalHeight: variants.originalMeta.height,
+          originalSize: variants.originalMeta.size,
+          fullWidth: variants.fullMeta.width,
+          fullHeight: variants.fullMeta.height,
+          fullSize: variants.fullMeta.size,
+          feedWidth: variants.feedMeta.width,
+          feedHeight: variants.feedMeta.height,
+          feedSize: variants.feedMeta.size
+        }
+      };
+    }
+  };
 })();
+
+// ============================================================
+// AuroConnect PWA Install Prompt & Tracking
+// Banner + ⋮ Menu Item + iOS Guide + Escalating Cooldown
+// Schedule on dismiss: 7 days -> 14 days -> 30 days -> never
+// ============================================================
+(function() {
+  if (typeof window === "undefined") return;
+
+  const KEY_DISMISS_COUNT = "auro_pwa_dismiss_count";
+  const KEY_NEXT_PROMPT = "auro_pwa_next_prompt_at";
+  const KEY_REPORTED = "auro_pwa_install_reported";
+  const COOLDOWN_DAYS = [7, 14, 30];
+
+  let deferredPrompt = null;
+  let bannerEl = null;
+  let iosModalEl = null;
+  let bannerTimer = null;
+
+  function safeGet(k) {
+    try { return localStorage.getItem(k); } catch (_e) { return null; }
+  }
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (_e) {}
+  }
+
+  function isStandaloneMode() {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches ||
+             window.navigator.standalone === true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function detectPlatform() {
+    const ua = String(navigator.userAgent || "").toLowerCase();
+    const isIPadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+    if (/iphone|ipad|ipod/.test(ua) || isIPadOS) return "ios";
+    if (/android/.test(ua)) return "android";
+    return "desktop";
+  }
+
+  function isIOSDevice() {
+    return detectPlatform() === "ios";
+  }
+
+  function isIOSSafari() {
+    if (!isIOSDevice()) return false;
+    const ua = String(navigator.userAgent || "").toLowerCase();
+    return /safari/.test(ua) && !/crios|fxios|edgios|opios/.test(ua);
+  }
+
+  function isBannerAllowedOnPath() {
+    const p = window.location.pathname || "/";
+    if (p.startsWith("/admin") || p.startsWith("/dashboard") || p.startsWith("/submit")) {
+      return false;
+    }
+    return true;
+  }
+
+  function isDismissSuppressed() {
+    const nextVal = safeGet(KEY_NEXT_PROMPT);
+    if (nextVal === "never") return true;
+    const ts = Number(nextVal || 0);
+    return ts > 0 && Date.now() < ts;
+  }
+
+  function recordDismiss() {
+    const prevCount = parseInt(safeGet(KEY_DISMISS_COUNT) || "0", 10) || 0;
+    const nextCount = prevCount + 1;
+    safeSet(KEY_DISMISS_COUNT, String(nextCount));
+    if (nextCount <= COOLDOWN_DAYS.length) {
+      const days = COOLDOWN_DAYS[nextCount - 1];
+      safeSet(KEY_NEXT_PROMPT, String(Date.now() + days * 24 * 60 * 60 * 1000));
+    } else {
+      safeSet(KEY_NEXT_PROMPT, "never");
+    }
+    hideBanner();
+  }
+
+  function reportInstallOnce(source) {
+    if (safeGet(KEY_REPORTED) === "1") return;
+    safeSet(KEY_REPORTED, "1");
+    const platform = detectPlatform();
+    try {
+      fetch("/api/pwa-install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ platform, source: source || "standalone" })
+      }).catch(() => {});
+    } catch (_e) {}
+    try {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "pwa_install", { platform, source: source || "standalone" });
+      }
+    } catch (_e) {}
+  }
+
+  function ensurePwaStyles() {
+    if (document.getElementById("auro-pwa-styles")) return;
+    const style = document.createElement("style");
+    style.id = "auro-pwa-styles";
+    style.textContent = `
+      .auro-pwa-banner {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        z-index: 9990;
+        width: calc(100% - 24px);
+        max-width: 440px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--surface, #ffffff);
+        color: var(--text, #1f2937);
+        border: 1px solid var(--border, #e5e7eb);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+        font-family: inherit;
+        box-sizing: border-box;
+      }
+      .auro-pwa-banner img {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        flex-shrink: 0;
+        object-fit: cover;
+        background: #F5F0EB;
+      }
+      .auro-pwa-banner-text {
+        flex: 1;
+        min-width: 0;
+      }
+      .auro-pwa-banner-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        line-height: 1.25;
+        margin: 0;
+      }
+      .auro-pwa-banner-sub {
+        font-size: 0.78rem;
+        color: var(--text-secondary, #6b7280);
+        margin: 2px 0 0;
+        line-height: 1.3;
+      }
+      .auro-pwa-banner-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .auro-pwa-btn-install {
+        border: none;
+        border-radius: 8px;
+        background: var(--accent, #C85A32);
+        color: #ffffff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+      }
+      .auro-pwa-btn-dismiss {
+        border: 1px solid var(--border, #e5e7eb);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-secondary, #6b7280);
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 7px 9px;
+        cursor: pointer;
+        font-family: inherit;
+        white-space: nowrap;
+      }
+      .auro-pwa-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .auro-pwa-modal {
+        width: 100%;
+        max-width: 360px;
+        border-radius: 16px;
+        background: var(--surface, #ffffff);
+        color: var(--text, #1f2937);
+        border: 1px solid var(--border, #e5e7eb);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+        padding: 20px;
+        font-family: inherit;
+        box-sizing: border-box;
+      }
+      .auro-pwa-modal h3 {
+        margin: 0 0 8px;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+      .auro-pwa-modal p, .auro-pwa-modal li {
+        font-size: 0.88rem;
+        line-height: 1.5;
+        color: var(--text-secondary, #4b5563);
+      }
+      .auro-pwa-modal ol {
+        margin: 10px 0 16px;
+        padding-left: 18px;
+      }
+      .auro-pwa-modal-close {
+        width: 100%;
+        border: none;
+        border-radius: 10px;
+        background: var(--accent, #C85A32);
+        color: #ffffff;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 10px 14px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function hideBanner() {
+    if (bannerTimer) {
+      clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
+    if (bannerEl && bannerEl.parentNode) {
+      bannerEl.parentNode.removeChild(bannerEl);
+    }
+    bannerEl = null;
+  }
+
+  function closeIosGuide() {
+    if (iosModalEl && iosModalEl.parentNode) {
+      iosModalEl.parentNode.removeChild(iosModalEl);
+    }
+    iosModalEl = null;
+  }
+
+  function openInstallGuide() {
+    ensurePwaStyles();
+    closeIosGuide();
+    const platform = detectPlatform();
+    const stepsHtml = platform === "ios"
+      ? (isIOSSafari()
+        ? `
+          <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top corner.</li>
+        `
+        : `
+          <li>Open <strong>AuroConnect</strong> in <strong>Safari</strong> (iPhone/iPad requires Safari to install web apps).</li>
+          <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+          <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+        `)
+      : platform === "android"
+        ? `
+          <li>Open this page in <strong>Chrome</strong> (if you are inside another app).</li>
+          <li>Tap the browser's <strong>⋮</strong> menu in the top-right corner.</li>
+          <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+        `
+        : `
+          <li>In <strong>Chrome</strong> or <strong>Edge</strong>, click the <strong>Install</strong> icon in the address bar (or open the browser menu → <strong>Install AuroConnect</strong>).</li>
+          <li>In <strong>Safari</strong> on Mac, click <strong>File → Add to Dock</strong>.</li>
+          <li>If you opened this inside an app preview, open the site directly in its own browser tab first.</li>
+        `;
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "auro-pwa-modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="auro-pwa-modal" role="dialog" aria-modal="true" aria-labelledby="auro-pwa-guide-title">
+        <h3 id="auro-pwa-guide-title">Install AuroConnect</h3>
+        <p>Add AuroConnect to your home screen for quick, app-like access:</p>
+        <ol>${stepsHtml}</ol>
+        <button type="button" class="auro-pwa-modal-close" id="auro-pwa-ios-close">Got it</button>
+      </div>
+    `;
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeIosGuide();
+    });
+    document.body.appendChild(backdrop);
+    const closeBtn = backdrop.querySelector("#auro-pwa-ios-close");
+    if (closeBtn) closeBtn.addEventListener("click", closeIosGuide);
+    iosModalEl = backdrop;
+  }
+
+  async function triggerInstall() {
+    const dropdown = document.getElementById("common-dropdown-content");
+    if (dropdown) dropdown.classList.remove("show-menu");
+
+    if (deferredPrompt) {
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === "accepted") {
+          hideBanner();
+          syncMenuButton();
+          reportInstallOnce("appinstalled");
+        } else {
+          recordDismiss();
+        }
+      } catch (_e) {}
+      syncMenuButton();
+      return;
+    }
+
+    openInstallGuide();
+  }
+
+  function syncMenuButton() {
+    const btn = document.getElementById("common-menu-install-btn");
+    if (!btn) return;
+    if (isStandaloneMode()) {
+      if (btn.style.display !== "none") btn.style.display = "none";
+      return;
+    }
+    if (btn.style.display !== "block") btn.style.display = "block";
+    if (!btn.dataset.pwaBound) {
+      btn.dataset.pwaBound = "1";
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerInstall();
+      });
+    }
+  }
+
+  function maybeShowBanner() {
+    if (bannerEl) return;
+    if (!isBannerAllowedOnPath()) return;
+    if (isStandaloneMode() || safeGet(KEY_REPORTED) === "1") return;
+    if (isDismissSuppressed()) return;
+    const canInstall = Boolean(deferredPrompt) || isIOSSafari();
+    if (!canInstall) return;
+
+    if (bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      bannerTimer = null;
+      if (bannerEl || isStandaloneMode() || isDismissSuppressed() || !document.body) return;
+      ensurePwaStyles();
+      const el = document.createElement("div");
+      el.className = "auro-pwa-banner";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-label", "Install AuroConnect");
+      el.innerHTML = `
+        <img src="/logo-maskable-512.png" alt="AuroConnect" />
+        <div class="auro-pwa-banner-text">
+          <div class="auro-pwa-banner-title">Install AuroConnect</div>
+          <div class="auro-pwa-banner-sub">Quick access from your home screen</div>
+        </div>
+        <div class="auro-pwa-banner-actions">
+          <button type="button" class="auro-pwa-btn-dismiss" id="auro-pwa-dismiss-btn">Not now</button>
+          <button type="button" class="auro-pwa-btn-install" id="auro-pwa-install-btn">Install</button>
+        </div>
+      `;
+      document.body.appendChild(el);
+      bannerEl = el;
+      const installBtn = el.querySelector("#auro-pwa-install-btn");
+      const dismissBtn = el.querySelector("#auro-pwa-dismiss-btn");
+      if (installBtn) installBtn.addEventListener("click", triggerInstall);
+      if (dismissBtn) dismissBtn.addEventListener("click", recordDismiss);
+    }, 3000);
+  }
+
+  // If already running as installed standalone app, report once and never show prompts
+  if (isStandaloneMode()) {
+    reportInstallOnce("standalone");
+    return;
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    syncMenuButton();
+    maybeShowBanner();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    hideBanner();
+    syncMenuButton();
+    reportInstallOnce("appinstalled");
+  });
+
+  // Re-sync menu button whenever common header re-renders on auth change
+  const observer = new MutationObserver(() => {
+    syncMenuButton();
+  });
+  function initObserver() {
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+    syncMenuButton();
+    maybeShowBanner();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initObserver);
+  } else {
+    initObserver();
+  }
+})();
+
+

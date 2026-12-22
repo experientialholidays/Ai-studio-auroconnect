@@ -32,16 +32,16 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Panel | AuroConnect</title>
+    <title>Admin Panel – AuroConnect | Auroville</title>
     <meta name="description" content="AuroConnect administration console for moderating events, knowledge documents, contact messages, preset prompts, blocked users, chat logs, and database utilities.">
     <meta name="robots" content="noindex, nofollow">
     <link rel="canonical" href="https://auroconnect.info/admin">
 
-    <link rel="shortcut icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="48x48" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="96x96" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="icon" type="image/png" sizes="192x192" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3" />
-    <link rel="apple-touch-icon" href="https://firebasestorage.googleapis.com/v0/b/auro-connect.firebasestorage.app/o/512%20logo.png?alt=media&token=2a2a34af-1c2f-4f49-87b5-79ec3919bfb3">
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
       :root {
@@ -411,6 +411,30 @@
       .admin-tool-card h3 { margin: 0; font-size: 1.15rem; color: var(--text); display: flex; align-items: center; gap: 0.5rem; }
       .admin-tool-card p { font-size: 0.85rem; color: var(--text-secondary); margin: 0; line-height: 1.4; flex: 1; }
 
+      .img-opt-card { grid-column: 1 / -1; }
+      .img-opt-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; }
+      .img-opt-kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.15rem; }
+      .img-opt-kpi-label { font-size: 0.74rem; color: var(--text-secondary); }
+      .img-opt-kpi-val { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+      .img-opt-list { max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+      .img-opt-event { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.55rem; }
+      .img-opt-event:last-child { border-bottom: none; }
+      .img-opt-event-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+      .img-opt-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.74rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+      .img-opt-badge-ready { background: rgba(21, 128, 61, 0.12); color: #15803d; }
+      .img-opt-badge-pending { background: rgba(180, 83, 9, 0.12); color: #b45309; }
+      .img-opt-badge-working { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+      .img-opt-badge-skipped { background: rgba(100, 116, 139, 0.14); color: #475569; }
+      .img-opt-badge-error { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+      .img-opt-variants { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.55rem 0.65rem; font-size: 0.78rem; }
+      .img-opt-variant-box { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+      .img-opt-variant-title { font-weight: 700; color: var(--text); font-size: 0.75rem; }
+      .img-opt-variant-link { color: var(--accent); text-decoration: underline; word-break: break-all; font-size: 0.73rem; }
+      .img-opt-variant-meta { color: var(--text-secondary); font-size: 0.72rem; }
+      @media (max-width: 768px) {
+        .img-opt-variants { grid-template-columns: 1fr; }
+      }
+
       @media (max-width: 768px) {
         html, body { width: 100% !important; max-width: 100vw !important; overflow-x: hidden !important; }
         .header { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; padding: 0.75rem 1rem !important; }
@@ -541,6 +565,15 @@
           <a href="/dashboard" class="btn btn-secondary" style="width: auto; max-width: none; padding: 0.45rem 0.9rem; font-size: 0.85rem;">← User Dashboard</a>
           <span id="dashboard-role-badge" class="badge badge-admin">Admin Mode</span>
         </div>
+      </div>
+
+      <div id="admin-pwa-stats-bar" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1rem; margin: 0 0 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);">
+        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: 0.88rem;">
+          <span style="font-weight: 700; color: var(--text);">📲 App Installs: <span id="pwa-stat-total" style="color: var(--accent);">—</span></span>
+          <span style="color: var(--text-secondary);">Android / Desktop: <strong id="pwa-stat-android" style="color: var(--text);">—</strong></span>
+          <span style="color: var(--text-secondary);">iPhone / iPad: <strong id="pwa-stat-ios" style="color: var(--text);">—</strong></span>
+        </div>
+        <button type="button" id="btn-refresh-pwa-stats" class="btn btn-secondary" style="width: auto; max-width: none; padding: 0.3rem 0.75rem; font-size: 0.78rem;">Refresh</button>
       </div>
 
       <div class="dashboard-tabs" id="dashboard-tabs-row">
@@ -1031,6 +1064,71 @@
               </div>
             </div>
           </div>
+
+          <div class="admin-tool-card img-opt-card" id="admin-image-optimizer-card">
+            <h3>🖼️ Event Image Optimizer (3-Version Converter)</h3>
+            <p style="flex: none;">
+              Scans events for images, creates optimized <strong>Full (1600 px WebP)</strong> and <strong>Feed (720 px WebP)</strong> versions, and keeps every <strong>Original</strong> file untouched. PDFs, animated GIFs, and external links are listed and safely skipped.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center;">
+              <select id="img-opt-scope" style="padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.85rem;">
+                <option value="all">All events (current &amp; past)</option>
+                <option value="current">Current &amp; upcoming events</option>
+                <option value="past">Past events only</option>
+                <option value="notice45">Notice Board only (last 45 days)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="btn-img-opt-scan" style="width: auto; padding: 0.5rem 1rem; font-size: 0.86rem; cursor: pointer;">🔍 Check &amp; List Events</button>
+              <button type="button" class="btn" id="btn-img-opt-convert" disabled style="width: auto; padding: 0.5rem 1rem; font-size: 0.86rem; cursor: pointer; background: #15803d; color: #fff; border: none; border-radius: 6px; opacity: 0.55;">⚡ Convert Selected (0)</button>
+              <button type="button" class="btn" id="btn-img-opt-stop" style="display: none; width: auto; padding: 0.5rem 0.9rem; font-size: 0.85rem; cursor: pointer; background: #dc2626; color: #fff; border: none; border-radius: 6px;">⏹ Stop</button>
+              <button type="button" class="btn" id="btn-img-opt-export" disabled style="width: auto; padding: 0.5rem 0.9rem; font-size: 0.85rem; cursor: pointer; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; opacity: 0.55;">⬇️ Export CSV Report</button>
+            </div>
+            <div id="img-opt-status" style="font-size: 0.84rem; color: var(--text-secondary);">Click <strong>Check &amp; List Events</strong> to inspect all event images and their 3 versions.</div>
+            <div id="img-opt-progress-wrap" style="display: none; flex-direction: column; gap: 0.3rem;">
+              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
+                <span id="img-opt-progress-label">Preparing...</span>
+                <span id="img-opt-progress-pct" style="font-weight: 700;">0%</span>
+              </div>
+              <div style="width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden;">
+                <div id="img-opt-progress-bar" style="width: 0%; height: 100%; background: var(--accent); transition: width 0.2s ease;"></div>
+              </div>
+            </div>
+            <div class="img-opt-kpis" id="img-opt-kpis" style="display: none;">
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Events Scanned</span><span class="img-opt-kpi-val" id="img-opt-kpi-scanned">0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Events With Images</span><span class="img-opt-kpi-val" id="img-opt-kpi-events">0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Total Images</span><span class="img-opt-kpi-val" id="img-opt-kpi-images">0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">3-Version Ready</span><span class="img-opt-kpi-val" id="img-opt-kpi-ready" style="color: #15803d;">0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Pending</span><span class="img-opt-kpi-val" id="img-opt-kpi-pending" style="color: #b45309;">0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Skipped / Failed</span><span class="img-opt-kpi-val" id="img-opt-kpi-other">0 / 0</span></div>
+              <div class="img-opt-kpi"><span class="img-opt-kpi-label">Feed Size vs Original</span><span class="img-opt-kpi-val" id="img-opt-kpi-saved" style="color: var(--accent); font-size: 0.95rem;">—</span></div>
+            </div>
+            <div id="img-opt-filter-bar" style="display: none; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+              <input type="search" id="img-opt-search" placeholder="Filter events by title..." style="flex: 1; min-width: 180px; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.84rem;" />
+              <select id="img-opt-filter-period" style="padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.84rem;">
+                <option value="all">Events: Current &amp; Past</option>
+                <option value="current">Events: Current &amp; Upcoming</option>
+                <option value="past">Events: Past Only</option>
+              </select>
+              <select id="img-opt-filter-status" style="padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.84rem;">
+                <option value="all">Status: All</option>
+                <option value="pending">Status: Pending</option>
+                <option value="ready">Status: Ready / Converted</option>
+                <option value="skipped">Status: Skipped</option>
+                <option value="error">Status: Failed</option>
+              </select>
+            </div>
+            <div id="img-opt-select-bar" style="display: none; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 0.83rem;">
+              <label style="display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; font-weight: 600; color: var(--text);">
+                <input type="checkbox" id="img-opt-select-all" style="width: 16px; height: 16px; cursor: pointer;" />
+                <span id="img-opt-select-all-label">Select all visible images</span>
+              </label>
+              <div style="display: inline-flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                <span id="img-opt-selected-count" style="color: var(--text-secondary); font-weight: 600; margin-right: 0.25rem;">0 selected</span>
+                <button type="button" id="btn-img-opt-select-pending" style="padding: 0.28rem 0.6rem; font-size: 0.78rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 5px; cursor: pointer;">Select Pending</button>
+                <button type="button" id="btn-img-opt-clear-selection" style="padding: 0.28rem 0.6rem; font-size: 0.78rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 5px; cursor: pointer;">Clear</button>
+              </div>
+            </div>
+            <div class="img-opt-list" id="img-opt-list" style="display: none;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -1127,6 +1225,7 @@ Thank you for being here and being part of the journey. 💛
         collection,
         doc,
         setDoc,
+        updateDoc,
         increment,
         serverTimestamp,
         getDocs,
@@ -2158,7 +2257,13 @@ Thank you for being here and being part of the journey. 💛
                 if (window.isCurrentUserBlocked) { alert("⛔ Account Blocked"); return; }
                 if (confirm("Are you sure you want to delete this event from the master database? This action cannot be undone.")) {
                   try {
+                    const mediaToClean = (typeof window.collectEventMediaUrls === "function")
+                      ? window.collectEventMediaUrls(ev)
+                      : [];
                     await deleteDoc(doc(db, "events", ev.id));
+                    if (mediaToClean.length > 0 && typeof window.deleteAuroStorageUrls === "function") {
+                      window.deleteAuroStorageUrls(mediaToClean).catch(() => {});
+                    }
                     await invalidateServerEventsCache();
                     alert("Event deleted from master DB successfully!");
                     loadAllDatabaseEvents(true);
@@ -2647,6 +2752,35 @@ Thank you for being here and being part of the journey. 💛
           } catch (err) { alert("Error adding preset: " + err.message); }
           finally { btn.innerText = "Create Preset"; btn.disabled = false; }
         };
+      }
+
+      // PWA Install Stats
+      async function loadPwaInstallStats() {
+        const currentUser = getCurrentUser();
+        if (!currentUser || !dashboardIsAdmin) return;
+        const totalEl = document.getElementById("pwa-stat-total");
+        const androidEl = document.getElementById("pwa-stat-android");
+        const iosEl = document.getElementById("pwa-stat-ios");
+        const refreshBtn = document.getElementById("btn-refresh-pwa-stats");
+        if (refreshBtn && !refreshBtn.dataset.bound) {
+          refreshBtn.dataset.bound = "1";
+          refreshBtn.onclick = () => loadPwaInstallStats();
+        }
+        try {
+          const token = await currentUser.getIdToken();
+          const res = await fetch("/api/admin/pwa-stats", {
+            headers: { "Authorization": "Bearer " + token }
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.success && data.stats) {
+            if (totalEl) totalEl.textContent = String(data.stats.total ?? 0);
+            if (androidEl) androidEl.textContent = String(data.stats.androidDesktop ?? 0);
+            if (iosEl) iosEl.textContent = String(data.stats.iosStandalone ?? 0);
+          }
+        } catch (err) {
+          console.warn("Failed to load PWA install stats:", err);
+        }
       }
 
       // Blocked Users
@@ -3200,7 +3334,10 @@ Thank you for being here and being part of the journey. 💛
           return false;
         }
         const cleanEmail = currentUser.email.trim().toLowerCase();
-        const apiPromise = fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`)
+        const idToken = typeof currentUser.getIdToken === "function" ? await currentUser.getIdToken().catch(() => "") : "";
+        const apiPromise = fetch(`/api/check_blocked?email=${encodeURIComponent(cleanEmail)}`, {
+          headers: idToken ? { Authorization: "Bearer " + idToken } : {}
+        })
           .then((r) => (r.ok ? r.json() : null))
           .catch(() => null);
         const docPromise = getDoc(doc(db, "blocked_users", cleanEmail)).catch(() => null);
@@ -3277,6 +3414,7 @@ Thank you for being here and being part of the journey. 💛
         if (dashboardTabsRow) dashboardTabsRow.style.display = "flex";
         dashboardSection.style.display = "flex";
         switchTab("all-events");
+        loadPwaInstallStats();
       }
 
       onAuthStateChanged(auth, () => updateAuthStateUI());
@@ -3389,9 +3527,21 @@ Thank you for being here and being part of the journey. 💛
                         for (let j = 0; j < byteChars.length; j++) byteNums[j] = byteChars.charCodeAt(j);
                         const blob = new Blob([new Uint8Array(byteNums)], { type: ev.base64Poster.contentType || "image/jpeg" });
                         const cleanTitle = (ev.title || "poster").toLowerCase().replace(/[^a-z0-9]/g, "_").substring(0, 30);
-                        const fileRef = storageRef(storage, `event-media/${Date.now()}_${cleanTitle}_${Math.random().toString(36).substring(2, 10)}.jpg`);
-                        const uploadRes = await uploadBytes(fileRef, blob, { customMetadata: { uploadedBy: auth.currentUser ? auth.currentUser.email : "admin" } });
-                        ev.posterUrl = await getDownloadURL(uploadRes.ref);
+                        const uploaderEmail = auth.currentUser ? auth.currentUser.email : "admin";
+                        if (window.AuroImageOptimizer && typeof window.AuroImageOptimizer.uploadThreeVersions === "function") {
+                          const upRes = await window.AuroImageOptimizer.uploadThreeVersions(blob, { storage, storageRef, uploadBytes, getDownloadURL }, { baseName: cleanTitle, uploadedBy: uploaderEmail });
+                          ev.posterUrl = upRes.originalUrl;
+                          ev.mediaOriginalUrls = [upRes.originalUrl];
+                          ev.mediaFullUrls = [upRes.fullUrl || ""];
+                          ev.mediaFeedUrls = [upRes.feedUrl || ""];
+                          ev.mediaDimensions = [upRes.dimensions];
+                          ev.mediaVersionsOptimized = Boolean(upRes.feedUrl && upRes.fullUrl);
+                          ev.mediaOptimizedAt = new Date().toISOString();
+                        } else {
+                          const fileRef = storageRef(storage, `event-media/${Date.now()}_${cleanTitle}_${Math.random().toString(36).substring(2, 10)}.jpg`);
+                          const uploadRes = await uploadBytes(fileRef, blob, { cacheControl: "public, max-age=3888000, immutable", customMetadata: { uploadedBy: uploaderEmail } });
+                          ev.posterUrl = await getDownloadURL(uploadRes.ref);
+                        }
                       } catch (err) {
                         if (progressLog) progressLog.textContent += `[WARNING] Poster upload failed for "${ev.title}": ${err.message}\n`;
                       } finally { delete ev.base64Poster; }
@@ -3580,10 +3730,26 @@ Thank you for being here and being part of the journey. 💛
                 for (let j = 0; j < byteChars.length; j++) byteNums[j] = byteChars.charCodeAt(j);
                 const blob = new Blob([new Uint8Array(byteNums)], { type: base64Data.contentType || "image/jpeg" });
                 const cleanTitle = (ev.title || "poster").toLowerCase().replace(/[^a-z0-9]/g, "_").substring(0, 30);
-                const fileRef = storageRef(storage, `event-media/${Date.now()}_migration_${cleanTitle}_${Math.random().toString(36).substring(2, 10)}.jpg`);
-                const uploadRes = await uploadBytes(fileRef, blob, { customMetadata: { uploadedBy: (currentUser && currentUser.email) || "admin" } });
-                const downloadUrl = await getDownloadURL(uploadRes.ref);
-                await setDoc(doc(db, "events", ev.id), { posterUrl: downloadUrl }, { merge: true });
+                const uploaderEmail = (currentUser && currentUser.email) || "admin";
+                let downloadUrl = "";
+                let extraMediaFields = {};
+                if (window.AuroImageOptimizer && typeof window.AuroImageOptimizer.uploadThreeVersions === "function") {
+                  const upRes = await window.AuroImageOptimizer.uploadThreeVersions(blob, { storage, storageRef, uploadBytes, getDownloadURL }, { baseName: `migration_${cleanTitle}`, uploadedBy: uploaderEmail, eventId: ev.id });
+                  downloadUrl = upRes.originalUrl;
+                  extraMediaFields = {
+                    mediaOriginalUrls: [upRes.originalUrl],
+                    mediaFullUrls: [upRes.fullUrl || ""],
+                    mediaFeedUrls: [upRes.feedUrl || ""],
+                    mediaDimensions: [upRes.dimensions],
+                    mediaVersionsOptimized: Boolean(upRes.feedUrl && upRes.fullUrl),
+                    mediaOptimizedAt: new Date().toISOString()
+                  };
+                } else {
+                  const fileRef = storageRef(storage, `event-media/${Date.now()}_migration_${cleanTitle}_${Math.random().toString(36).substring(2, 10)}.jpg`);
+                  const uploadRes = await uploadBytes(fileRef, blob, { cacheControl: "public, max-age=3888000, immutable", customMetadata: { uploadedBy: uploaderEmail } });
+                  downloadUrl = await getDownloadURL(uploadRes.ref);
+                }
+                await setDoc(doc(db, "events", ev.id), { posterUrl: downloadUrl, ...extraMediaFields }, { merge: true });
                 countSuccess++;
                 appendMigLog(`[SUCCESS] Migrated "${ev.title || ev.id}" -> ${downloadUrl}`);
               } catch (err) {
@@ -3919,6 +4085,829 @@ Thank you for being here and being part of the journey. 💛
           } finally { btnAdminSaveProfile.disabled = false; }
         });
       }
+
+      // ============================================================
+      // Event Image Optimizer (3-Version Converter: Original / Full / Feed)
+      // ============================================================
+      (function initImageOptimizer() {
+        const btnScan = document.getElementById("btn-img-opt-scan");
+        const btnConvert = document.getElementById("btn-img-opt-convert");
+        const btnStop = document.getElementById("btn-img-opt-stop");
+        const btnExport = document.getElementById("btn-img-opt-export");
+        const scopeSel = document.getElementById("img-opt-scope");
+        const statusEl = document.getElementById("img-opt-status");
+        const progressWrap = document.getElementById("img-opt-progress-wrap");
+        const progressLabel = document.getElementById("img-opt-progress-label");
+        const progressPct = document.getElementById("img-opt-progress-pct");
+        const progressBar = document.getElementById("img-opt-progress-bar");
+        const kpisEl = document.getElementById("img-opt-kpis");
+        const filterBar = document.getElementById("img-opt-filter-bar");
+        const selectBar = document.getElementById("img-opt-select-bar");
+        const selectAllCheckbox = document.getElementById("img-opt-select-all");
+        const selectedCountEl = document.getElementById("img-opt-selected-count");
+        const btnSelectPending = document.getElementById("btn-img-opt-select-pending");
+        const btnClearSelection = document.getElementById("btn-img-opt-clear-selection");
+        const searchInput = document.getElementById("img-opt-search");
+        const filterPeriod = document.getElementById("img-opt-filter-period");
+        const filterStatus = document.getElementById("img-opt-filter-status");
+        const listEl = document.getElementById("img-opt-list");
+
+        if (!btnScan || !listEl) return;
+
+        let scannedRows = [];
+        let totalScannedEvents = 0;
+        let stopRequested = false;
+        let isRunning = false;
+
+        const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const fmtBytes = (b) => (window.AuroImageOptimizer ? window.AuroImageOptimizer.formatBytes(b) : `${b || 0} B`);
+
+        function extractEventMediaList(ev) {
+          const seen = new Set();
+          const out = [];
+          const pushUrl = (u) => {
+            if (!u || typeof u !== "string") return;
+            const clean = u.trim();
+            if (!clean || seen.has(clean)) return;
+            seen.add(clean);
+            out.push(clean);
+          };
+          if (Array.isArray(ev.mediaOriginalUrls) && ev.mediaOriginalUrls.length > 0) {
+            ev.mediaOriginalUrls.forEach(pushUrl);
+          }
+          if (Array.isArray(ev.mediaUrls)) {
+            ev.mediaUrls.forEach(pushUrl);
+          } else if (typeof ev.mediaUrls === "string" && ev.mediaUrls.trim()) {
+            ev.mediaUrls.split(",").forEach(pushUrl);
+          }
+          if (Array.isArray(ev.posterUrl)) {
+            ev.posterUrl.forEach(pushUrl);
+          } else if (typeof ev.posterUrl === "string" && ev.posterUrl.trim()) {
+            ev.posterUrl.split(",").forEach(pushUrl);
+          }
+          return out;
+        }
+
+        function getEventTimestampMs(ev) {
+          const raw = ev.submittedAt || ev.updatedAt || ev.createdAt || "";
+          if (!raw) return 0;
+          if (typeof raw === "number") return raw;
+          if (typeof raw === "object" && typeof raw.seconds === "number") return raw.seconds * 1000;
+          const t = new Date(raw).getTime();
+          return isNaN(t) ? 0 : t;
+        }
+
+        function getEventDateLabel(ev) {
+          const raw = ev.dates || ev.startDate || ev.submittedAt || "";
+          if (!raw) return "—";
+          if (typeof raw === "string") {
+            const trimmed = raw.trim();
+            if (trimmed.length <= 24) return trimmed;
+            const d = new Date(trimmed);
+            return isNaN(d.getTime()) ? trimmed.slice(0, 20) : d.toLocaleDateString();
+          }
+          return "—";
+        }
+
+        function buildRowFromEvent(ev) {
+          const opt = window.AuroImageOptimizer;
+          const origList = extractEventMediaList(ev);
+          if (origList.length === 0) return null;
+
+          const savedOrig = Array.isArray(ev.mediaOriginalUrls) ? ev.mediaOriginalUrls : [];
+          const savedFull = Array.isArray(ev.mediaFullUrls) ? ev.mediaFullUrls : [];
+          const savedFeed = Array.isArray(ev.mediaFeedUrls) ? ev.mediaFeedUrls : [];
+          const savedDims = Array.isArray(ev.mediaDimensions) ? ev.mediaDimensions : [];
+
+          const items = origList.map((url, idx) => {
+            const origUrl = savedOrig[idx] || url;
+            const fullUrl = savedFull[idx] || "";
+            const feedUrl = savedFeed[idx] || "";
+            const dims = savedDims[idx] || {};
+
+            let status = "pending";
+            let reason = "";
+            const isFirebase = opt ? opt.isFirebaseStorageUrl(origUrl) : false;
+            const isPdf = opt ? opt.isPdfUrl(origUrl) : /\.pdf(\?|#|$)/i.test(origUrl);
+            const isGif = opt ? opt.isGifUrl(origUrl) : /\.gif(\?|#|$)/i.test(origUrl);
+            const convertible = opt ? opt.isConvertibleImageUrl(origUrl) : true;
+
+            if (isPdf) {
+              status = "skipped";
+              reason = "PDF document";
+            } else if (isGif) {
+              status = "skipped";
+              reason = "Animated GIF";
+            } else if (!convertible) {
+              status = "skipped";
+              reason = "Non-image file";
+            } else if (!isFirebase) {
+              status = "skipped";
+              reason = "External link (not in Firebase Storage)";
+            } else if (origUrl && fullUrl && feedUrl) {
+              status = "ready";
+              reason = "All 3 versions saved";
+            }
+
+            return {
+              index: idx,
+              originalUrl: origUrl,
+              fullUrl,
+              feedUrl,
+              originalSize: dims.originalSize || 0,
+              fullSize: dims.fullSize || 0,
+              feedSize: dims.feedSize || 0,
+              origWidth: dims.originalWidth || dims.width || 0,
+              origHeight: dims.originalHeight || dims.height || 0,
+              fullWidth: dims.fullWidth || 0,
+              fullHeight: dims.fullHeight || 0,
+              feedWidth: dims.feedWidth || 0,
+              feedHeight: dims.feedHeight || 0,
+              status,
+              reason,
+              via: dims.via || "",
+              convertedNow: false,
+              selectable: status !== "skipped",
+              selected: status === "pending" || status === "error"
+            };
+          });
+
+          const isPast = typeof isEventPastJS === "function" ? isEventPastJS(ev) : false;
+
+          return {
+            id: ev.id,
+            title: ev.title || "(Untitled Event)",
+            slug: ev.slug || "",
+            dateLabel: getEventDateLabel(ev),
+            isPast,
+            items,
+            rawEvent: ev
+          };
+        }
+
+        function getRowOverallStatus(row) {
+          if (row.items.some((i) => i.status === "working")) return "working";
+          if (row.items.some((i) => i.status === "error")) return "error";
+          if (row.items.some((i) => i.status === "pending")) return "pending";
+          if (row.items.some((i) => i.status === "ready")) return "ready";
+          return "skipped";
+        }
+
+        function badgeHtml(status, customLabel) {
+          const map = {
+            ready: ["img-opt-badge-ready", customLabel || "✅ Ready (3 versions)"],
+            pending: ["img-opt-badge-pending", customLabel || "⏳ Pending"],
+            working: ["img-opt-badge-working", customLabel || "🔄 Converting..."],
+            skipped: ["img-opt-badge-skipped", customLabel || "⏭ Skipped"],
+            error: ["img-opt-badge-error", customLabel || "❌ Failed"]
+          };
+          const [cls, txt] = map[status] || map.skipped;
+          return `<span class="img-opt-badge ${cls}">${esc(txt)}</span>`;
+        }
+
+        function getFilteredRows() {
+          const term = (searchInput?.value || "").trim().toLowerCase();
+          const stFilter = filterStatus?.value || "all";
+          const periodFilter = filterPeriod?.value || "all";
+
+          return scannedRows.filter((row) => {
+            if (term && !row.title.toLowerCase().includes(term) && !row.id.toLowerCase().includes(term)) return false;
+            if (periodFilter === "current" && row.isPast) return false;
+            if (periodFilter === "past" && !row.isPast) return false;
+            if (stFilter !== "all") {
+              const st = getRowOverallStatus(row);
+              if (st !== stFilter) return false;
+            }
+            return true;
+          });
+        }
+
+        function updateSelectionUi() {
+          const filtered = getFilteredRows();
+          let visibleSelectable = 0;
+          let visibleSelected = 0;
+          for (const row of filtered) {
+            for (const item of row.items) {
+              if (!item.selectable) continue;
+              visibleSelectable++;
+              if (item.selected) visibleSelected++;
+            }
+          }
+
+          let totalSelected = 0;
+          for (const row of scannedRows) {
+            for (const item of row.items) {
+              if (item.selectable && item.selected) totalSelected++;
+            }
+          }
+
+          if (selectAllCheckbox) {
+            selectAllCheckbox.disabled = isRunning || visibleSelectable === 0;
+            selectAllCheckbox.checked = visibleSelectable > 0 && visibleSelected === visibleSelectable;
+            selectAllCheckbox.indeterminate = visibleSelected > 0 && visibleSelected < visibleSelectable;
+          }
+          if (selectedCountEl) {
+            selectedCountEl.textContent = `${totalSelected} selected`;
+          }
+          btnConvert.disabled = isRunning || totalSelected === 0;
+          btnConvert.style.opacity = btnConvert.disabled ? "0.55" : "1";
+          btnConvert.textContent = totalSelected > 0 ? `⚡ Convert Selected (${totalSelected})` : "⚡ Convert Selected (0)";
+        }
+
+        function updateKpisAndButtons() {
+          let totalImages = 0, ready = 0, pending = 0, skipped = 0, failed = 0;
+          let sumOrig = 0, sumFeed = 0;
+          for (const row of scannedRows) {
+            for (const item of row.items) {
+              totalImages++;
+              if (item.status === "ready") {
+                ready++;
+                if (item.originalSize > 0 && item.feedSize > 0) {
+                  sumOrig += item.originalSize;
+                  sumFeed += item.feedSize;
+                }
+              } else if (item.status === "pending" || item.status === "working") {
+                pending++;
+              } else if (item.status === "error") {
+                failed++;
+              } else {
+                skipped++;
+              }
+            }
+          }
+
+          document.getElementById("img-opt-kpi-scanned").textContent = String(totalScannedEvents);
+          document.getElementById("img-opt-kpi-events").textContent = String(scannedRows.length);
+          document.getElementById("img-opt-kpi-images").textContent = String(totalImages);
+          document.getElementById("img-opt-kpi-ready").textContent = String(ready);
+          document.getElementById("img-opt-kpi-pending").textContent = String(pending);
+          document.getElementById("img-opt-kpi-other").textContent = `${skipped} / ${failed}`;
+          const savedEl = document.getElementById("img-opt-kpi-saved");
+          if (sumOrig > 0 && sumFeed > 0) {
+            const pct = Math.max(0, Math.round((1 - sumFeed / sumOrig) * 100));
+            savedEl.textContent = `${fmtBytes(sumFeed)} vs ${fmtBytes(sumOrig)} (${pct}% smaller)`;
+          } else {
+            savedEl.textContent = "—";
+          }
+
+          btnExport.disabled = scannedRows.length === 0;
+          btnExport.style.opacity = btnExport.disabled ? "0.55" : "1";
+          updateSelectionUi();
+        }
+
+        function renderList() {
+          const filtered = getFilteredRows();
+
+          if (filtered.length === 0) {
+            listEl.innerHTML = `<div style="padding: 1rem; color: var(--text-secondary); font-size: 0.86rem; text-align: center;">No matching events found.</div>`;
+            updateSelectionUi();
+            return;
+          }
+
+          listEl.innerHTML = filtered.map((row) => {
+            const overall = getRowOverallStatus(row);
+            const eventHref = `/event/${encodeURIComponent(row.slug || row.id)}`;
+            const hasPending = row.items.some((i) => i.status === "pending" || i.status === "error");
+            const hasReady = row.items.some((i) => i.status === "ready");
+            const actionLabel = overall === "working" ? "Working..." : hasPending ? "Convert" : (hasReady ? "Re-convert" : "");
+
+            const itemsHtml = row.items.map((item) => {
+              const origMeta = [
+                item.origWidth && item.origHeight ? `${item.origWidth}×${item.origHeight}` : "",
+                item.originalSize ? fmtBytes(item.originalSize) : "",
+                "Kept untouched"
+              ].filter(Boolean).join(" • ");
+
+              const fullMeta = item.fullUrl
+                ? [
+                    item.fullWidth && item.fullHeight ? `${item.fullWidth}×${item.fullHeight}` : "",
+                    item.fullSize ? fmtBytes(item.fullSize) : "",
+                    "✅ Saved"
+                  ].filter(Boolean).join(" • ")
+                : (item.status === "skipped" ? item.reason : (item.status === "error" ? `❌ ${item.reason}` : "Not created yet"));
+
+              const feedMeta = item.feedUrl
+                ? [
+                    item.feedWidth && item.feedHeight ? `${item.feedWidth}×${item.feedHeight}` : "",
+                    item.feedSize ? fmtBytes(item.feedSize) : "",
+                    "✅ Saved"
+                  ].filter(Boolean).join(" • ")
+                : (item.status === "skipped" ? item.reason : (item.status === "error" ? `❌ ${item.reason}` : "Not created yet"));
+
+              const linkShort = (u) => u.length > 52 ? `${u.slice(0, 32)}…${u.slice(-16)}` : u;
+
+              return `
+                <div style="display: flex; flex-direction: column; gap: 0.3rem;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+                    <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); cursor: ${item.selectable ? "pointer" : "not-allowed"};">
+                      <input type="checkbox" class="img-opt-item-cb" data-event-id="${esc(row.id)}" data-item-idx="${item.index}" ${item.selected ? "checked" : ""} ${(!item.selectable || isRunning) ? "disabled" : ""} style="width: 15px; height: 15px; cursor: ${item.selectable ? "pointer" : "not-allowed"};" />
+                      <span>Image #${item.index + 1}${item.convertedNow ? " • Just converted" : ""}${item.via === "proxy" ? " • via proxy" : ""}</span>
+                    </label>
+                    ${badgeHtml(item.status, item.status === "ready" ? (item.convertedNow ? "✅ Converted" : "✅ Ready") : (item.status === "skipped" ? `⏭ ${item.reason || "Skipped"}` : ""))}
+                  </div>
+                  <div class="img-opt-variants">
+                    <div class="img-opt-variant-box">
+                      <span class="img-opt-variant-title">1. Original</span>
+                      <a class="img-opt-variant-link" href="${esc(item.originalUrl)}" target="_blank" rel="noopener">${esc(linkShort(item.originalUrl))}</a>
+                      <span class="img-opt-variant-meta">${esc(origMeta)}</span>
+                    </div>
+                    <div class="img-opt-variant-box">
+                      <span class="img-opt-variant-title">2. Full (1600 px)</span>
+                      ${item.fullUrl
+                        ? `<a class="img-opt-variant-link" href="${esc(item.fullUrl)}" target="_blank" rel="noopener">${esc(linkShort(item.fullUrl))}</a>`
+                        : `<span class="img-opt-variant-meta">—</span>`}
+                      <span class="img-opt-variant-meta">${esc(fullMeta)}</span>
+                    </div>
+                    <div class="img-opt-variant-box">
+                      <span class="img-opt-variant-title">3. Feed (720 px)</span>
+                      ${item.feedUrl
+                        ? `<a class="img-opt-variant-link" href="${esc(item.feedUrl)}" target="_blank" rel="noopener">${esc(linkShort(item.feedUrl))}</a>`
+                        : `<span class="img-opt-variant-meta">—</span>`}
+                      <span class="img-opt-variant-meta">${esc(feedMeta)}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+            const selectableItems = row.items.filter((i) => i.selectable);
+            const selectedItemsCount = selectableItems.filter((i) => i.selected).length;
+            const rowChecked = selectableItems.length > 0 && selectedItemsCount === selectableItems.length;
+            const rowIndeterminate = selectedItemsCount > 0 && selectedItemsCount < selectableItems.length;
+            const periodBadge = row.isPast
+              ? `<span class="img-opt-badge img-opt-badge-skipped">Past</span>`
+              : `<span class="img-opt-badge img-opt-badge-working">Current</span>`;
+
+            return `
+              <div class="img-opt-event" id="img-opt-row-${esc(row.id)}">
+                <div class="img-opt-event-head">
+                  <div style="display: flex; align-items: flex-start; gap: 0.55rem; min-width: 0; flex: 1;">
+                    <input type="checkbox" class="img-opt-event-cb" data-event-id="${esc(row.id)}" data-indeterminate="${rowIndeterminate ? "1" : "0"}" ${rowChecked ? "checked" : ""} ${(selectableItems.length === 0 || isRunning) ? "disabled" : ""} style="width: 16px; height: 16px; margin-top: 0.2rem; cursor: ${selectableItems.length > 0 ? "pointer" : "not-allowed"};" />
+                    <div style="min-width: 0; flex: 1;">
+                      <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                        <a href="${esc(eventHref)}" target="_blank" rel="noopener" style="font-weight: 700; color: var(--text); text-decoration: none; font-size: 0.92rem;">${esc(row.title)}</a>
+                        ${periodBadge}
+                        ${badgeHtml(overall)}
+                      </div>
+                      <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                        ID: ${esc(row.id)} • Date: ${esc(row.dateLabel)} • ${row.items.length} file${row.items.length === 1 ? "" : "s"}
+                      </div>
+                    </div>
+                  </div>
+                  ${actionLabel ? `<button type="button" class="btn btn-img-opt-single" data-event-id="${esc(row.id)}" ${isRunning ? "disabled" : ""} style="width: auto; padding: 0.35rem 0.7rem; font-size: 0.78rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 6px; cursor: pointer;">${esc(actionLabel)}</button>` : ""}
+                </div>
+                ${itemsHtml}
+              </div>
+            `;
+          }).join("");
+
+          listEl.querySelectorAll(".img-opt-event-cb").forEach((cb) => {
+            cb.indeterminate = cb.getAttribute("data-indeterminate") === "1";
+            cb.addEventListener("change", () => {
+              const evId = cb.getAttribute("data-event-id");
+              const row = scannedRows.find((r) => r.id === evId);
+              if (!row) return;
+              const checked = cb.checked;
+              row.items.forEach((it) => { if (it.selectable) it.selected = checked; });
+              renderList();
+            });
+          });
+
+          listEl.querySelectorAll(".img-opt-item-cb").forEach((cb) => {
+            cb.addEventListener("change", () => {
+              const evId = cb.getAttribute("data-event-id");
+              const idx = Number(cb.getAttribute("data-item-idx"));
+              const row = scannedRows.find((r) => r.id === evId);
+              if (!row) return;
+              const item = row.items.find((it) => it.index === idx);
+              if (!item || !item.selectable) return;
+              item.selected = cb.checked;
+              const evCb = listEl.querySelector(`.img-opt-event-cb[data-event-id="${CSS.escape(evId)}"]`);
+              if (evCb) {
+                const selectable = row.items.filter((i) => i.selectable);
+                const selCount = selectable.filter((i) => i.selected).length;
+                evCb.checked = selectable.length > 0 && selCount === selectable.length;
+                evCb.indeterminate = selCount > 0 && selCount < selectable.length;
+              }
+              updateSelectionUi();
+            });
+          });
+
+          listEl.querySelectorAll(".btn-img-opt-single").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const evId = btn.getAttribute("data-event-id");
+              const row = scannedRows.find((r) => r.id === evId);
+              if (!row || isRunning) return;
+              await convertSingleRow(row, true);
+            });
+          });
+
+          updateSelectionUi();
+        }
+
+        async function uploadVariantBlob(blob, meta, eventId, variant, userEmail) {
+          const safeId = String(eventId || "ev").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24);
+          const rand = Math.random().toString(36).slice(2, 8);
+          const fileName = `event-media/${Date.now()}_${safeId}_${variant}_${rand}.${meta.ext || "webp"}`;
+          const fileRef = storageRef(storage, fileName);
+          const uploadRes = await uploadBytes(fileRef, blob, {
+            contentType: meta.type || "image/webp",
+            cacheControl: window.AuroImageOptimizer.CACHE_CONTROL,
+            customMetadata: {
+              uploadedBy: userEmail.toLowerCase(),
+              variant,
+              eventId: String(eventId || "")
+            }
+          });
+          return await getDownloadURL(uploadRes.ref);
+        }
+
+        async function convertSingleRow(row, forceReconvert = false) {
+          const currentUser = getCurrentUser();
+          const opt = window.AuroImageOptimizer;
+          if (!currentUser || !dashboardIsAdmin || !opt) return { converted: 0, failed: 0 };
+
+          isRunning = true;
+          stopRequested = false;
+          btnScan.disabled = true;
+          btnConvert.disabled = true;
+          btnStop.disabled = false;
+          btnStop.style.display = "inline-flex";
+          updateKpisAndButtons();
+
+          let converted = 0;
+          let failed = 0;
+          try {
+            const token = await currentUser.getIdToken();
+            const userEmail = String(currentUser.email || "").trim().toLowerCase();
+            let touched = false;
+
+            for (const item of row.items) {
+              if (stopRequested) break;
+              if (item.status === "skipped") continue;
+              if (!forceReconvert && item.status === "ready") continue;
+
+              item.status = "working";
+              item.reason = "Downloading & resizing...";
+              renderList();
+              try {
+                const { blob, via } = await opt.fetchImageBlob(item.originalUrl, token);
+                const result = await opt.generateVariants(blob);
+                if (result.skipped) {
+                  item.status = "skipped";
+                  item.reason = result.reason || "Skipped";
+                  item.selectable = false;
+                  item.selected = false;
+                  renderList();
+                  continue;
+                }
+
+                const [fullUrl, feedUrl] = await Promise.all([
+                  uploadVariantBlob(result.fullBlob, result.fullMeta, row.id, "full", userEmail),
+                  uploadVariantBlob(result.feedBlob, result.feedMeta, row.id, "feed", userEmail)
+                ]);
+
+                item.fullUrl = fullUrl;
+                item.feedUrl = feedUrl;
+                item.originalSize = result.originalMeta.size;
+                item.origWidth = result.originalMeta.width;
+                item.origHeight = result.originalMeta.height;
+                item.fullSize = result.fullMeta.size;
+                item.fullWidth = result.fullMeta.width;
+                item.fullHeight = result.fullMeta.height;
+                item.feedSize = result.feedMeta.size;
+                item.feedWidth = result.feedMeta.width;
+                item.feedHeight = result.feedMeta.height;
+                item.status = "ready";
+                item.reason = "All 3 versions saved";
+                item.via = via;
+                item.convertedNow = true;
+                item.selected = false;
+                touched = true;
+                converted++;
+              } catch (err) {
+                item.status = "error";
+                item.reason = err && err.message ? err.message : "Conversion failed";
+                failed++;
+              }
+              renderList();
+            }
+
+            if (touched) {
+              const allConvertibleReady = row.items
+                .filter((i) => i.status !== "skipped")
+                .every((i) => i.status === "ready" && i.feedUrl && i.fullUrl && i.originalUrl);
+
+              await updateDoc(doc(db, "events", row.id), {
+                mediaOriginalUrls: row.items.map((i) => i.originalUrl),
+                mediaFullUrls: row.items.map((i) => i.fullUrl || ""),
+                mediaFeedUrls: row.items.map((i) => i.feedUrl || ""),
+                mediaDimensions: row.items.map((i) => ({
+                  width: i.origWidth || 0,
+                  height: i.origHeight || 0,
+                  originalWidth: i.origWidth || 0,
+                  originalHeight: i.origHeight || 0,
+                  originalSize: i.originalSize || 0,
+                  fullWidth: i.fullWidth || 0,
+                  fullHeight: i.fullHeight || 0,
+                  fullSize: i.fullSize || 0,
+                  feedWidth: i.feedWidth || 0,
+                  feedHeight: i.feedHeight || 0,
+                  feedSize: i.feedSize || 0,
+                  via: i.via || ""
+                })),
+                mediaVersionsOptimized: allConvertibleReady,
+                mediaOptimizedAt: new Date().toISOString()
+              });
+            }
+          } finally {
+            isRunning = false;
+            btnScan.disabled = false;
+            btnStop.style.display = "none";
+            updateKpisAndButtons();
+            renderList();
+          }
+
+          if (statusEl) {
+            statusEl.innerHTML = `<span style="color: ${failed > 0 ? "#b45309" : "#15803d"}; font-weight: 600;">Event "${esc(row.title)}": ${converted} image(s) converted${failed > 0 ? `, ${failed} failed` : ""}.</span>`;
+          }
+          return { converted, failed };
+        }
+
+        async function scanEvents() {
+          const currentUser = getCurrentUser();
+          if (!currentUser || !dashboardIsAdmin) {
+            if (statusEl) statusEl.textContent = "Please sign in as an administrator first.";
+            return;
+          }
+          btnScan.disabled = true;
+          btnConvert.disabled = true;
+          if (statusEl) statusEl.innerHTML = "Scanning database events for images...";
+
+          try {
+            const token = await currentUser.getIdToken();
+            const res = await fetch("/api/admin/events?fresh=1", {
+              headers: { Authorization: "Bearer " + token }
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || "Failed to load events");
+
+            const allEvents = Array.isArray(data.events) ? data.events : [];
+            const scope = scopeSel ? scopeSel.value : "all";
+            const cutoff = Date.now() - 45 * 24 * 60 * 60 * 1000;
+
+            const scopedEvents = scope === "notice45"
+              ? allEvents.filter((ev) => getEventTimestampMs(ev) >= cutoff)
+              : scope === "current"
+                ? allEvents.filter((ev) => !(typeof isEventPastJS === "function" && isEventPastJS(ev)))
+                : scope === "past"
+                  ? allEvents.filter((ev) => typeof isEventPastJS === "function" && isEventPastJS(ev))
+                  : allEvents;
+
+            totalScannedEvents = scopedEvents.length;
+            scannedRows = scopedEvents.map(buildRowFromEvent).filter(Boolean);
+
+            if (filterPeriod) {
+              filterPeriod.value = (scope === "current" || scope === "past") ? scope : "all";
+            }
+
+            kpisEl.style.display = "grid";
+            filterBar.style.display = "flex";
+            if (selectBar) selectBar.style.display = "flex";
+            listEl.style.display = "block";
+            updateKpisAndButtons();
+            renderList();
+
+            const pendingCount = scannedRows.reduce((acc, r) => acc + r.items.filter((i) => i.status === "pending").length, 0);
+            const currentCount = scannedRows.filter((r) => !r.isPast).length;
+            const pastCount = scannedRows.filter((r) => r.isPast).length;
+            if (statusEl) {
+              statusEl.innerHTML = `Scan complete: found <strong>${scannedRows.length}</strong> event(s) with images (<strong>${currentCount}</strong> current, <strong>${pastCount}</strong> past) out of <strong>${totalScannedEvents}</strong> checked. <strong>${pendingCount}</strong> pending image(s) auto-selected.`;
+            }
+          } catch (err) {
+            if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626;">Error scanning events: ${esc(err.message || err)}</span>`;
+          } finally {
+            btnScan.disabled = false;
+          }
+        }
+
+        async function convertSelected() {
+          const currentUser = getCurrentUser();
+          const opt = window.AuroImageOptimizer;
+          if (!currentUser || !dashboardIsAdmin || !opt || isRunning) return;
+
+          const targets = scannedRows.filter((row) => row.items.some((i) => i.selectable && i.selected));
+          if (targets.length === 0) return;
+
+          const totalSelectedImages = targets.reduce((acc, r) => acc + r.items.filter((i) => i.selectable && i.selected).length, 0);
+          isRunning = true;
+          stopRequested = false;
+          btnScan.disabled = true;
+          btnConvert.disabled = true;
+          btnStop.disabled = false;
+          btnStop.style.display = "inline-flex";
+          progressWrap.style.display = "flex";
+
+          let processed = 0;
+          let totalConverted = 0;
+          let totalFailed = 0;
+
+          try {
+            const token = await currentUser.getIdToken();
+            const userEmail = String(currentUser.email || "").trim().toLowerCase();
+
+            for (const row of targets) {
+              if (stopRequested) break;
+              let touched = false;
+
+              for (const item of row.items) {
+                if (stopRequested) break;
+                if (!item.selectable || !item.selected) continue;
+
+                item.status = "working";
+                item.reason = "Downloading & resizing...";
+                const pct = totalSelectedImages > 0 ? Math.round((processed / totalSelectedImages) * 100) : 0;
+                progressBar.style.width = `${pct}%`;
+                progressPct.textContent = `${pct}%`;
+                progressLabel.textContent = `(${processed + 1}/${totalSelectedImages}) ${row.title}`;
+                renderList();
+
+                try {
+                  const { blob, via } = await opt.fetchImageBlob(item.originalUrl, token);
+                  const result = await opt.generateVariants(blob);
+                  if (result.skipped) {
+                    item.status = "skipped";
+                    item.reason = result.reason || "Skipped";
+                    item.selectable = false;
+                    item.selected = false;
+                  } else {
+                    const [fullUrl, feedUrl] = await Promise.all([
+                      uploadVariantBlob(result.fullBlob, result.fullMeta, row.id, "full", userEmail),
+                      uploadVariantBlob(result.feedBlob, result.feedMeta, row.id, "feed", userEmail)
+                    ]);
+                    item.fullUrl = fullUrl;
+                    item.feedUrl = feedUrl;
+                    item.originalSize = result.originalMeta.size;
+                    item.origWidth = result.originalMeta.width;
+                    item.origHeight = result.originalMeta.height;
+                    item.fullSize = result.fullMeta.size;
+                    item.fullWidth = result.fullMeta.width;
+                    item.fullHeight = result.fullMeta.height;
+                    item.feedSize = result.feedMeta.size;
+                    item.feedWidth = result.feedMeta.width;
+                    item.feedHeight = result.feedMeta.height;
+                    item.status = "ready";
+                    item.reason = "All 3 versions saved";
+                    item.via = via;
+                    item.convertedNow = true;
+                    item.selected = false;
+                    touched = true;
+                    totalConverted++;
+                  }
+                } catch (err) {
+                  item.status = "error";
+                  item.reason = err && err.message ? err.message : "Conversion failed";
+                  totalFailed++;
+                }
+
+                processed++;
+                const donePct = totalSelectedImages > 0 ? Math.round((processed / totalSelectedImages) * 100) : 100;
+                progressBar.style.width = `${donePct}%`;
+                progressPct.textContent = `${donePct}%`;
+                updateKpisAndButtons();
+                renderList();
+              }
+
+              if (touched) {
+                try {
+                  const allConvertibleReady = row.items
+                    .filter((i) => i.status !== "skipped")
+                    .every((i) => i.status === "ready" && i.feedUrl && i.fullUrl && i.originalUrl);
+
+                  await updateDoc(doc(db, "events", row.id), {
+                    mediaOriginalUrls: row.items.map((i) => i.originalUrl),
+                    mediaFullUrls: row.items.map((i) => i.fullUrl || ""),
+                    mediaFeedUrls: row.items.map((i) => i.feedUrl || ""),
+                    mediaDimensions: row.items.map((i) => ({
+                      width: i.origWidth || 0,
+                      height: i.origHeight || 0,
+                      originalWidth: i.origWidth || 0,
+                      originalHeight: i.origHeight || 0,
+                      originalSize: i.originalSize || 0,
+                      fullWidth: i.fullWidth || 0,
+                      fullHeight: i.fullHeight || 0,
+                      fullSize: i.fullSize || 0,
+                      feedWidth: i.feedWidth || 0,
+                      feedHeight: i.feedHeight || 0,
+                      feedSize: i.feedSize || 0,
+                      via: i.via || ""
+                    })),
+                    mediaVersionsOptimized: allConvertibleReady,
+                    mediaOptimizedAt: new Date().toISOString()
+                  });
+                } catch (dbErr) {
+                  row.items.forEach((it) => {
+                    if (it.convertedNow) {
+                      it.status = "error";
+                      it.reason = `DB save failed: ${dbErr.message || dbErr}`;
+                    }
+                  });
+                  totalFailed++;
+                  renderList();
+                }
+              }
+            }
+          } finally {
+            isRunning = false;
+            btnScan.disabled = false;
+            btnStop.style.display = "none";
+            progressLabel.textContent = stopRequested ? "Stopped" : "Done";
+            updateKpisAndButtons();
+            renderList();
+          }
+
+          if (statusEl) {
+            statusEl.innerHTML = `<span style="color: ${totalFailed > 0 ? "#b45309" : "#15803d"}; font-weight: 600;">${stopRequested ? "Stopped: " : "Completed: "}${totalConverted} image(s) converted (originals kept untouched)${totalFailed > 0 ? `, ${totalFailed} failed` : ""}.</span>`;
+          }
+        }
+
+        function exportCsv() {
+          const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+          const header = [
+            "Event ID", "Title", "Period", "Date", "Image #", "Status", "Note",
+            "Original URL", "Original Size (bytes)", "Original Dimensions",
+            "Full URL (1600px)", "Full Size (bytes)", "Full Dimensions",
+            "Feed URL (720px)", "Feed Size (bytes)", "Feed Dimensions"
+          ];
+          const lines = [header.map(csvCell).join(",")];
+          for (const row of scannedRows) {
+            for (const item of row.items) {
+              lines.push([
+                row.id,
+                row.title,
+                row.isPast ? "Past" : "Current",
+                row.dateLabel,
+                item.index + 1,
+                item.status,
+                item.reason,
+                item.originalUrl,
+                item.originalSize || "",
+                item.origWidth && item.origHeight ? `${item.origWidth}x${item.origHeight}` : "",
+                item.fullUrl,
+                item.fullSize || "",
+                item.fullWidth && item.fullHeight ? `${item.fullWidth}x${item.fullHeight}` : "",
+                item.feedUrl,
+                item.feedSize || "",
+                item.feedWidth && item.feedHeight ? `${item.feedWidth}x${item.feedHeight}` : ""
+              ].map(csvCell).join(","));
+            }
+          }
+          const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `auroconnect-image-report-${new Date().toISOString().slice(0, 10)}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        btnScan.addEventListener("click", scanEvents);
+        btnConvert.addEventListener("click", convertSelected);
+        btnStop.addEventListener("click", () => { stopRequested = true; btnStop.disabled = true; });
+        btnExport.addEventListener("click", exportCsv);
+        if (searchInput) searchInput.addEventListener("input", renderList);
+        if (filterPeriod) filterPeriod.addEventListener("change", renderList);
+        if (filterStatus) filterStatus.addEventListener("change", renderList);
+        if (selectAllCheckbox) {
+          selectAllCheckbox.addEventListener("change", () => {
+            const checked = selectAllCheckbox.checked;
+            getFilteredRows().forEach((row) => {
+              row.items.forEach((it) => { if (it.selectable) it.selected = checked; });
+            });
+            renderList();
+          });
+        }
+        if (btnSelectPending) {
+          btnSelectPending.addEventListener("click", () => {
+            scannedRows.forEach((row) => {
+              row.items.forEach((it) => {
+                it.selected = it.selectable && (it.status === "pending" || it.status === "error");
+              });
+            });
+            renderList();
+          });
+        }
+        if (btnClearSelection) {
+          btnClearSelection.addEventListener("click", () => {
+            scannedRows.forEach((row) => {
+              row.items.forEach((it) => { it.selected = false; });
+            });
+            renderList();
+          });
+        }
+      })();
     </script>
     <script src="/common.js" type="module"></script>
   </body>

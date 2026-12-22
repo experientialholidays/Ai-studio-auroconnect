@@ -112,6 +112,59 @@
         "lineIndex": { "type": "integer" }
       },
       "required": ["text", "book", "canto", "lineIndex"]
+    },
+    "Preset": {
+      "title": "Preset",
+      "description": "Quick-prompt preset button shown in the chat interface.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "maxLength": 200 },
+        "query": { "type": "string", "maxLength": 1000 },
+        "order": { "type": "integer" }
+      },
+      "required": ["text", "query"]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "Server-managed chat session history (auto-expired after 45 days).",
+      "type": "object",
+      "properties": {
+        "messages": { "type": "array" },
+        "userId": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "expireAt": { "type": "string" }
+      },
+      "required": ["messages", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile for Notice Board attribution and avatar.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "defaultAccountName": { "type": "string", "maxLength": 100 },
+        "avatarUrl": { "type": "string" },
+        "nameHistory": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["email", "displayName"]
+    },
+    "AppStat": {
+      "title": "AppStat",
+      "description": "Anonymous aggregate application counters such as PWA install counts.",
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string" },
+        "total": { "type": "integer" },
+        "androidDesktop": { "type": "integer" },
+        "iosStandalone": { "type": "integer" },
+        "appInstalledEvents": { "type": "integer" },
+        "other": { "type": "integer" },
+        "updatedAt": { "type": "string" }
+      }
     }
   },
   "firestore": {
@@ -142,6 +195,22 @@
     "/savitri_lines/{docId}": {
       "schema": "SavitriLine",
       "description": "Collection of all Savitri lines."
+    },
+    "/presets/{docId}": {
+      "schema": "Preset",
+      "description": "Public read-only chat preset buttons; server writes via Admin SDK."
+    },
+    "/chat_sessions/{sessionId}": {
+      "schema": "ChatSession",
+      "description": "Private chat session history; server-only via Admin SDK."
+    },
+    "/user_profiles/{userEmail}": {
+      "schema": "UserProfile",
+      "description": "Per-user profile documents keyed by lowercase email."
+    },
+    "/app_stats/{statId}": {
+      "schema": "AppStat",
+      "description": "Aggregate app metrics including pwa_install_stats."
     }
   }
 }

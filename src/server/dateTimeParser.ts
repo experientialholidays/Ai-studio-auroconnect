@@ -17,6 +17,15 @@ const MONTH_MAP: Record<string, number> = {
   dec: 11, december: 11
 };
 
+function getDefaultYearForMonthDay(monthIndex0: number, day: number): number {
+  const istNowStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const [curYear, curMonth, curDay] = istNowStr.split("-").map(Number);
+  const nowUtc = Date.UTC(curYear, curMonth - 1, curDay);
+  const candidateUtc = Date.UTC(curYear, monthIndex0, day);
+  const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+  return nowUtc - candidateUtc > THIRTY_DAYS_MS ? curYear + 1 : curYear;
+}
+
 /**
  * Helper to convert Excel numeric date serials or strings to ISO YYYY-MM-DD
  */
@@ -75,16 +84,17 @@ export function parseSingleDate(val: any): string | null {
     }
   }
 
-  // Pattern: Day Month (without year) e.g. "20 August" -> default to 2026
+  // Pattern: Day Month (without year) e.g. "20 August" -> dynamic IST year with rollover
   const dmNoYearMatch = cleanStr.match(/^(\d{1,2})\s+([a-zA-Z]+)$/i);
   if (dmNoYearMatch) {
     const day = parseInt(dmNoYearMatch[1], 10);
     const monthStr = dmNoYearMatch[2].toLowerCase();
     if (MONTH_MAP[monthStr] !== undefined) {
       const mIdx = MONTH_MAP[monthStr];
+      const year = getDefaultYearForMonthDay(mIdx, day);
       const mm = String(mIdx + 1).padStart(2, '0');
       const dd = String(day).padStart(2, '0');
-      return `2026-${mm}-${dd}`;
+      return `${year}-${mm}-${dd}`;
     }
   }
 
@@ -93,9 +103,9 @@ export function parseSingleDate(val: any): string | null {
   if (mdyMatch) {
     const monthStr = mdyMatch[1].toLowerCase();
     const day = parseInt(mdyMatch[2], 10);
-    const year = mdyMatch[3] ? parseInt(mdyMatch[3], 10) : 2026;
     if (MONTH_MAP[monthStr] !== undefined) {
       const mIdx = MONTH_MAP[monthStr];
+      const year = mdyMatch[3] ? parseInt(mdyMatch[3], 10) : getDefaultYearForMonthDay(mIdx, day);
       const mm = String(mIdx + 1).padStart(2, '0');
       const dd = String(day).padStart(2, '0');
       return `${year}-${mm}-${dd}`;
@@ -167,9 +177,11 @@ export function parseEventDates(rawDates: any, rawStartDate: any, rawEndDate: an
     const day1 = parseInt(multiDayListMatch[1], 10);
     const day2 = parseInt(multiDayListMatch[2], 10);
     const monthStr = multiDayListMatch[3].toLowerCase();
-    const year = multiDayListMatch[4] ? parseInt(multiDayListMatch[4], 10) : 2026;
     if (MONTH_MAP[monthStr] !== undefined) {
       const mIdx = MONTH_MAP[monthStr];
+      const year = multiDayListMatch[4]
+        ? parseInt(multiDayListMatch[4], 10)
+        : getDefaultYearForMonthDay(mIdx, Math.min(day1, day2));
       const mm = String(mIdx + 1).padStart(2, '0');
       const startIso = `${year}-${mm}-${String(Math.min(day1, day2)).padStart(2, '0')}`;
       const endIso = `${year}-${mm}-${String(Math.max(day1, day2)).padStart(2, '0')}`;
