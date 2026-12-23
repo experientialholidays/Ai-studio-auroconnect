@@ -30,6 +30,25 @@ service cloud.firestore {
       return isAuthenticated() && exists(/databases/$(database)/documents/blocked_users/$(request.auth.token.email.lower()));
     }
 
+    // Allow public counter updates ONLY when a field increases by exactly +1 (int)
+    function isValidCounterIncrement(affected, field) {
+      return !affected.hasAny([field]) || (
+        request.resource.data[field] is int && (
+          ((!(field in resource.data) || resource.data[field] == null) && request.resource.data[field] == 1) ||
+          (field in resource.data && resource.data[field] is int && request.resource.data[field] == resource.data[field] + 1)
+        )
+      );
+    }
+
+    function isValidPublicCounterUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      return affected.size() > 0
+        && affected.hasOnly(['views', 'whatsappClicks', 'externalLinkClicks'])
+        && isValidCounterIncrement(affected, 'views')
+        && isValidCounterIncrement(affected, 'whatsappClicks')
+        && isValidCounterIncrement(affected, 'externalLinkClicks');
+    }
+
     // 2. COLLECTION RULES
 
     // Admins Collection
@@ -68,9 +87,7 @@ service cloud.firestore {
           )
         )
         ||
-        (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views', 'whatsappClicks', 'externalLinkClicks'])
-        );
+        isValidPublicCounterUpdate();
     }
 
     // Knowledge Base Collection

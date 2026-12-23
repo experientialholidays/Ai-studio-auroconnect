@@ -1,10 +1,12 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Helper function to check if the user is a logged-in authenticated user
+
+    // Helper function to check if the user is logged in with a verified email
     function isAuthenticated() {
-      return request.auth != null && request.auth.token.email != null;
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
     }
 
     // Helper function to check if the authenticated user is an admin
@@ -16,19 +18,33 @@ service firebase.storage {
       );
     }
 
+    // Helper function to check if the user is blocked in Firestore (default DB)
+    function isBlocked() {
+      return isAuthenticated() &&
+        firestore.exists(/databases/(default)/documents/blocked_users/$(request.auth.token.email.lower()));
+    }
+
     // Rule for event-media uploads (e.g. event images, posters, and PDFs)
     match /event-media/{fileName} {
       // Anyone can view/read event images and PDFs
       allow read: if true;
 
-      // Authenticated users can submit (upload) files up to 25MB (Images or PDFs)
+      // Verified, non-blocked authenticated users can upload files up to 25MB (Images or PDFs)
       allow create: if isAuthenticated()
+                    && !isBlocked()
                     && request.resource.size < 25 * 1024 * 1024
                     && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf')
+                    && request.resource.metadata != null
                     && request.resource.metadata.uploadedBy.lower() == request.auth.token.email.lower();
 
-      // Only the user who submitted the file (or an Admin) can update or delete it
-      allow update, delete: if isAuthenticated() && (
+      // Only the user who submitted the file (if not blocked) or an Admin can update it
+      allow update: if isAuthenticated() && (
+        isAdmin() ||
+        (!isBlocked() && resource != null && resource.metadata != null && resource.metadata.uploadedBy.lower() == request.auth.token.email.lower())
+      );
+
+      // Only the user who submitted the file or an Admin can delete it
+      allow delete: if isAuthenticated() && (
         isAdmin() ||
         (resource != null && resource.metadata != null && resource.metadata.uploadedBy.lower() == request.auth.token.email.lower())
       );

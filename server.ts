@@ -2478,10 +2478,7 @@ async function createServer() {
     cachedNoticeProfilesInFlight = (async () => {
       try {
         const profileByEmail = new Map<string, { displayName: string; avatarUrl: string }>();
-        const [profilesSnap, legacyPresetsSnap] = await Promise.all([
-          adminDb.collection("user_profiles").get(),
-          adminDb.collection("presets").get()
-        ]);
+        const profilesSnap = await adminDb.collection("user_profiles").get();
         profilesSnap.forEach((docSnap) => {
           const d = docSnap.data() as any;
           if (d && d.email) {
@@ -2491,21 +2488,12 @@ async function createServer() {
             });
           }
         });
-        legacyPresetsSnap.forEach((docSnap) => {
-          const d = docSnap.data() as any;
-          if (d && d.kind === "user_profile" && d.email) {
-            const key = String(d.email).trim().toLowerCase();
-            if (!profileByEmail.has(key)) {
-              profileByEmail.set(key, {
-                displayName: String(d.displayName || "").trim(),
-                avatarUrl: String(d.avatarUrl || "").trim()
-              });
-            }
-          }
-        });
         cachedNoticeProfiles = profileByEmail;
         cachedNoticeProfilesTime = Date.now();
         return profileByEmail;
+      } catch (err: any) {
+        console.error("Failed to load user_profiles for Notice Board (falling back to event names):", err?.message || err);
+        return cachedNoticeProfiles || new Map();
       } finally {
         cachedNoticeProfilesInFlight = null;
       }

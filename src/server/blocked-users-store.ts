@@ -54,9 +54,9 @@ export async function isEmailBlocked(email: string): Promise<boolean> {
       const docSnapAdmin = await adminDb.collection("blocked_users").doc(clean).get();
       if (docSnapAdmin.exists) return true;
       const docSnapEnc = await adminDb.collection("blocked_users").doc(encodeURIComponent(clean)).get();
-      if (docSnapEnc.exists) return true;
-    } catch (_adminErr) {
-      // Admin SDK lacks service account credentials; fallback silently to Client SDK below
+      return docSnapEnc.exists;
+    } catch (adminErr: any) {
+      console.error("Admin SDK blocked_users check failed, falling back:", adminErr?.message || adminErr);
     }
   }
 

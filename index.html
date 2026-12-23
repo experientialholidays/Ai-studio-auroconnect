@@ -3376,7 +3376,7 @@
             const freshParam = opts && opts.fresh ? "&fresh=1" : "";
             const res = await fetch("/api/notice-board?t=" + Date.now() + freshParam, { headers });
             const data = await res.json();
-            if (data && data.success && Array.isArray(data.events)) {
+            if (res.ok && data && data.success && Array.isArray(data.events)) {
                 const noticeCutoffMs = Date.now() - 45 * 24 * 60 * 60 * 1000;
                 noticeBoardEvents = data.events
                     .filter((ev) => Number(ev.sortTimeMs || 0) >= noticeCutoffMs)
@@ -3385,6 +3385,8 @@
                 noticeBoardLoaded = true;
                 updateNoticeUnseenBadge();
                 renderNoticeBoardList();
+            } else {
+                throw new Error((data && data.error) || `HTTP ${res.status}`);
             }
         } catch (err) {
             console.error("Failed to load Notice Board:", err);
