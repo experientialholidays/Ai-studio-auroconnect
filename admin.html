@@ -578,12 +578,17 @@
         <button type="button" id="btn-refresh-pwa-stats" class="btn btn-secondary" style="width: auto; max-width: none; padding: 0.3rem 0.75rem; font-size: 0.78rem;">Refresh</button>
       </div>
 
+      <div id="admin-unread-alert-bar" style="display: none; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; padding: 0.55rem 0.9rem; margin: 0 0 0.65rem; border: 1px solid rgba(220, 38, 38, 0.3); border-radius: 8px; background: rgba(220, 38, 38, 0.08); color: #b91c1c; font-size: 0.86rem; font-weight: 600;">
+        <span id="admin-unread-alert-text">You have unread contact messages.</span>
+        <button type="button" id="btn-admin-open-unread-contacts" class="btn" style="width: auto; max-width: none; padding: 0.28rem 0.75rem; font-size: 0.78rem; font-weight: 600; background: #dc2626; color: #ffffff; border: none; border-radius: 6px; cursor: pointer;">Open Contact Messages →</button>
+      </div>
+
       <div class="dashboard-tabs" id="dashboard-tabs-row">
         <button class="tab-btn active" id="btn-tab-all-events">All DB Events</button>
         <button class="tab-btn" id="btn-tab-all-knowledge">All Knowledge PDFs</button>
-        <button class="tab-btn" id="btn-tab-contact-messages">
-          Contact Messages
-          <span id="contact-unread-badge" style="display: none; position: absolute; top: -6px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 1px 4px rgba(220, 38, 38, 0.35);">0</span>
+        <button class="tab-btn" id="btn-tab-contact-messages" style="display: inline-flex; align-items: center; gap: 0.38rem;">
+          <span>Contact Messages</span>
+          <span id="contact-unread-badge" style="display: none; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 0.72rem; font-weight: 700; line-height: 1;">0</span>
         </button>
         <button class="tab-btn" id="btn-tab-preset-prompts">Preset Prompts</button>
         <button class="tab-btn" id="btn-tab-blocked-users">Blocked Users</button>
@@ -2645,15 +2650,25 @@ Thank you for being here and being part of the journey. 💛
         const list = Array.isArray(messages) ? messages : cachedContactMessages;
         const unreadCount = list.filter((m) => m && m.read !== true).length;
         const badgeEl = document.getElementById("contact-unread-badge");
+        const alertBarEl = document.getElementById("admin-unread-alert-bar");
+        const alertTextEl = document.getElementById("admin-unread-alert-text");
         const bannerEl = document.getElementById("contact-unread-banner");
         const markAllBtn = document.getElementById("btn-mark-all-contacts-read");
 
         if (badgeEl) {
           if (unreadCount > 0) {
             badgeEl.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
-            badgeEl.style.display = "inline-block";
+            badgeEl.style.display = "inline-flex";
           } else {
             badgeEl.style.display = "none";
+          }
+        }
+        if (alertBarEl && alertTextEl) {
+          if (unreadCount > 0) {
+            alertTextEl.textContent = `${unreadCount} unread contact / feedback message${unreadCount === 1 ? "" : "s"}`;
+            alertBarEl.style.display = "flex";
+          } else {
+            alertBarEl.style.display = "none";
           }
         }
         if (bannerEl) {
@@ -2668,6 +2683,17 @@ Thank you for being here and being part of the journey. 💛
           markAllBtn.style.display = unreadCount > 0 ? "inline-flex" : "none";
         }
       }
+
+      const btnAdminOpenUnreadContacts = document.getElementById("btn-admin-open-unread-contacts");
+      if (btnAdminOpenUnreadContacts) {
+        btnAdminOpenUnreadContacts.onclick = () => switchTab("contact-messages");
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && getCurrentUser() && dashboardIsAdmin) {
+          refreshUnreadContactBadge();
+        }
+      });
 
       async function fetchAllContactAndFeedbackDocs() {
         const merged = [];
@@ -3597,7 +3623,9 @@ Thank you for being here and being part of the journey. 💛
         if (dashboardTabsRow) dashboardTabsRow.style.display = "flex";
         dashboardSection.style.display = "flex";
         const requestedTab = new URLSearchParams(window.location.search).get("tab");
-        switchTab(requestedTab === "user-profiles" ? "user-profiles" : "all-events");
+        if (requestedTab === "user-profiles") switchTab("user-profiles");
+        else if (requestedTab === "contact-messages") switchTab("contact-messages");
+        else switchTab("all-events");
         loadPwaInstallStats();
         refreshUnreadContactBadge();
       }

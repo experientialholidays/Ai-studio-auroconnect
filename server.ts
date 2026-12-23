@@ -2078,11 +2078,14 @@ async function createServer() {
       const notifyTo = String(process.env.CONTACT_NOTIFY_TO || smtpUser || "info.auroconnect@gmail.com").trim();
 
       if (!smtpUser || !smtpPass) {
+        console.warn("[contact] Skipped email: SMTP_USER or SMTP_PASS is not set in this environment.");
         return res.json({ success: true, emailed: false, reason: "SMTP not configured" });
       }
 
       const transporter = nodemailer.createTransport({
-        service: "gmail",
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
         auth: {
           user: smtpUser,
           pass: smtpPass
@@ -2143,9 +2146,10 @@ async function createServer() {
         html: htmlBody
       });
 
+      console.log(`[contact] Email sent to ${notifyTo} for subject="${subject}"`);
       return res.json({ success: true, emailed: true });
     } catch (err: any) {
-      console.error("Error sending contact notification email:", err?.message || err);
+      console.error("[contact] Error sending contact notification email:", err?.code || "", err?.message || err);
       return res.status(502).json({ success: false, error: "Could not send notification email." });
     }
   });

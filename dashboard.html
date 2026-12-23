@@ -4813,7 +4813,34 @@
             dashboardRoleBadge.innerHTML = "Admin Mode";
             dashboardRoleBadge.className = "badge badge-admin";
             dashboardRoleBadge.style.display = "inline-flex";
-            if (btnOpenAdminPanel) btnOpenAdminPanel.style.display = "inline-flex";
+            if (btnOpenAdminPanel) {
+              btnOpenAdminPanel.style.display = "inline-flex";
+              (async () => {
+                try {
+                  let unread = 0;
+                  const cSnap = await getDocs(collection(db, "contact_messages"));
+                  cSnap.forEach((ds) => { if ((ds.data() || {}).read !== true) unread++; });
+                  try {
+                    const fSnap = await getDocs(collection(db, "feedback"));
+                    fSnap.forEach((ds) => { if ((ds.data() || {}).read !== true) unread++; });
+                  } catch (_e) {}
+                  let pill = btnOpenAdminPanel.querySelector(".admin-unread-pill");
+                  if (unread > 0) {
+                    if (!pill) {
+                      pill = document.createElement("span");
+                      pill.className = "admin-unread-pill";
+                      pill.style.cssText = "margin-left: 0.4rem; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 0.7rem; font-weight: 700; line-height: 1;";
+                      btnOpenAdminPanel.appendChild(pill);
+                    }
+                    pill.textContent = unread > 99 ? "99+" : String(unread);
+                    btnOpenAdminPanel.href = "/admin?tab=contact-messages";
+                  } else if (pill) {
+                    pill.remove();
+                    btnOpenAdminPanel.href = "/admin";
+                  }
+                } catch (_e) {}
+              })();
+            }
             if (myEventsFilters) myEventsFilters.style.setProperty("display", "flex", "important");
           } else {
             if (adminOnlySection) adminOnlySection.style.display = "none";

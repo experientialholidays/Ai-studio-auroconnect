@@ -215,11 +215,13 @@
         gap: 0.3rem;
     }
     .disclaimer-note {
-        font-size: clamp(0.52rem, 2.35vw, 0.7rem);
+        font-size: clamp(0.46rem, 2.32vw, 0.85rem);
         white-space: nowrap;
         overflow: hidden;
-        text-overflow: ellipsis;
+        width: 100%;
         max-width: 100%;
+        box-sizing: border-box;
+        padding: 0 0.25rem;
         text-align: center;
         line-height: 1.25;
         letter-spacing: -0.015em;
@@ -252,11 +254,13 @@
             gap: 0.25rem;
         }
         .disclaimer-note {
-            font-size: clamp(0.5rem, 2.3vw, 0.65rem);
+            font-size: clamp(0.46rem, 2.32vw, 0.72rem);
+            width: 100%;
+            padding: 0 0.1rem;
         }
         .disclaimer-links {
-            gap: 0.25rem 0.4rem;
-            font-size: 0.62rem;
+            gap: 0.25rem 0.45rem;
+            font-size: 0.64rem;
         }
         .disclaimer-links a {
             font-size: 0.62rem;
@@ -829,15 +833,13 @@
     disclaimerEl.innerHTML = `
       <div class="disclaimer-note">“AuroConnect is not affiliated with the Auroville Foundation or any Auroville unit.”</div>
       <div class="disclaimer-links">
-        <a href="/about" style="${isAbout ? "font-weight: bold;" : ""}">About</a>
-        <span>•</span>
-        <a href="/submit" style="${isSubmit ? "font-weight: bold;" : ""}">Submit</a>
-        <span>•</span>
         <a href="/privacy" style="${isPrivacy ? "font-weight: bold;" : ""}">Privacy Policy</a>
         <span>•</span>
         <a href="/terms" style="${isTerms ? "font-weight: bold;" : ""}">Terms & Conditions</a>
         <span>•</span>
         <a href="/contact" style="${isContact ? "font-weight: bold;" : ""}">Contact Us</a>
+        <span>•</span>
+        <a href="https://rzp.io/rzp/AuroConnect" target="_blank" rel="noopener noreferrer">Contribute</a>
       </div>
     `;
     
