@@ -1439,6 +1439,110 @@
           feedSize: variants.feedMeta.size
         }
       };
+    },
+
+    AVATAR_MAX_SIZE: 400,
+    AVATAR_QUALITY: 0.82,
+
+    async generateAvatarVariant(fileOrBlob, maxSize, quality) {
+      const targetMax = Math.max(64, Number(maxSize) || this.AVATAR_MAX_SIZE);
+      const q = Number.isFinite(quality) ? quality : this.AVATAR_QUALITY;
+      const mime = (fileOrBlob && fileOrBlob.type ? fileOrBlob.type : "").toLowerCase();
+      if (mime === "application/pdf") {
+        throw new Error("Please select an image file (JPG, PNG, or WebP), not a PDF.");
+      }
+      if (mime && !mime.startsWith("image/") && mime !== "application/octet-stream") {
+        throw new Error(`Unsupported file type (${mime}). Please select an image.`);
+      }
+
+      const decoded = await this._decodeImage(fileOrBlob);
+      try {
+        const srcW = decoded.width;
+        const srcH = decoded.height;
+        if (!srcW || !srcH) {
+          throw new Error("Could not read image dimensions.");
+        }
+        // Center-crop to a square and cap at targetMax (similar to compact feed poster sizing)
+        const cropSide = Math.min(srcW, srcH);
+        const sx = Math.floor((srcW - cropSide) / 2);
+        const sy = Math.floor((srcH - cropSide) / 2);
+        const outSize = Math.max(1, Math.min(cropSide, targetMax));
+
+        const canvas = document.createElement("canvas");
+        canvas.width = outSize;
+        canvas.height = outSize;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas context unavailable");
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(decoded.source, sx, sy, cropSide, cropSide, 0, 0, outSize, outSize);
+
+        let blob = await this._canvasToBlob(canvas, "image/webp", q);
+        let ext = "webp";
+        let type = "image/webp";
+
+        if (!blob || blob.type !== "image/webp") {
+          const jpegCanvas = document.createElement("canvas");
+          jpegCanvas.width = outSize;
+          jpegCanvas.height = outSize;
+          const jctx = jpegCanvas.getContext("2d");
+          jctx.fillStyle = "#ffffff";
+          jctx.fillRect(0, 0, outSize, outSize);
+          jctx.imageSmoothingEnabled = true;
+          jctx.imageSmoothingQuality = "high";
+          jctx.drawImage(decoded.source, sx, sy, cropSide, cropSide, 0, 0, outSize, outSize);
+          blob = await this._canvasToBlob(jpegCanvas, "image/jpeg", q);
+          ext = "jpg";
+          type = "image/jpeg";
+        }
+
+        if (!blob) throw new Error("Profile image encoding failed.");
+        return {
+          blob,
+          meta: {
+            originalWidth: srcW,
+            originalHeight: srcH,
+            originalSize: fileOrBlob.size || 0,
+            width: outSize,
+            height: outSize,
+            size: blob.size,
+            type,
+            ext
+          }
+        };
+      } finally {
+        decoded.cleanup();
+      }
+    },
+
+    async uploadProfileAvatar(fileOrBlob, storageApi, opts = {}) {
+      const { storage, storageRef, uploadBytes, getDownloadURL } = storageApi;
+      const uploadedBy = String(opts.uploadedBy || "").trim().toLowerCase();
+      if (!uploadedBy) {
+        throw new Error("Please sign in before uploading a profile photo.");
+      }
+      const rawName = String(opts.baseName || (fileOrBlob && fileOrBlob.name) || "avatar");
+      const lastDot = rawName.lastIndexOf(".");
+      const safeStem = (lastDot > 0 ? rawName.slice(0, lastDot) : rawName)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, "_")
+        .slice(0, 28) || "photo";
+      const ts = Date.now();
+      const rand = Math.random().toString(36).slice(2, 8);
+
+      const resized = await this.generateAvatarVariant(fileOrBlob, opts.maxSize, opts.quality);
+      // Single path segment under event-media/ to satisfy storage.rules match /event-media/{fileName}
+      const fileRef = storageRef(storage, `event-media/avatar_${ts}_${safeStem}_${rand}.${resized.meta.ext}`);
+      const snap = await uploadBytes(fileRef, resized.blob, {
+        contentType: resized.meta.type,
+        cacheControl: this.CACHE_CONTROL,
+        customMetadata: {
+          uploadedBy,
+          variant: "avatar"
+        }
+      });
+      const url = await getDownloadURL(snap.ref);
+      return { url, meta: resized.meta };
     }
   };
 })();
@@ -1549,7 +1653,7 @@
       .auro-pwa-banner {
         position: fixed;
         left: 50%;
-        bottom: 14px;
+        top: max(14px, env(safe-area-inset-top, 14px));
         transform: translateX(-50%);
         z-index: 9990;
         width: calc(100% - 24px);

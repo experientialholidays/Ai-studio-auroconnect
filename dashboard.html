@@ -2009,8 +2009,12 @@
             <input type="text" id="profile-display-name-input" maxlength="100" placeholder="Your display name" style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
           </div>
           <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-            <label for="profile-avatar-url-input" style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Profile Image Link (with your email)</label>
-            <input type="url" id="profile-avatar-url-input" placeholder="https://example.com/your-photo.jpg" style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
+            <label for="profile-avatar-url-input" style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Profile Image (upload or paste link)</label>
+            <div style="display: flex; gap: 0.45rem; align-items: center;">
+              <input type="url" id="profile-avatar-url-input" placeholder="https://example.com/your-photo.jpg" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
+              <input type="file" id="profile-avatar-file-input" accept="image/*" style="display: none;" />
+              <button type="button" class="btn btn-secondary" id="btn-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.8rem; font-size: 0.84rem; white-space: nowrap; cursor: pointer;">Upload Photo</button>
+            </div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
             <button type="button" class="btn btn-primary" id="btn-save-profile" style="padding: 0.55rem 1.15rem; font-size: 0.9rem; cursor: pointer;">Save Profile</button>
@@ -6179,6 +6183,76 @@
         profileAvatarInputEl.addEventListener("input", () => {
           const nameInput = document.getElementById("profile-display-name-input");
           renderProfileAvatarPreview(nameInput ? nameInput.value : "", profileAvatarInputEl.value);
+        });
+      }
+
+      const btnUploadProfileAvatar = document.getElementById("btn-upload-profile-avatar");
+      const profileAvatarFileInput = document.getElementById("profile-avatar-file-input");
+      if (btnUploadProfileAvatar && profileAvatarFileInput) {
+        btnUploadProfileAvatar.addEventListener("click", () => {
+          const currentUser = getCurrentUser();
+          const statusEl = document.getElementById("profile-save-status");
+          if (!currentUser) {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = "Please sign in first.";
+            }
+            return;
+          }
+          profileAvatarFileInput.value = "";
+          profileAvatarFileInput.click();
+        });
+        profileAvatarFileInput.addEventListener("change", async () => {
+          const file = profileAvatarFileInput.files && profileAvatarFileInput.files[0];
+          if (!file) return;
+          const currentUser = getCurrentUser();
+          const statusEl = document.getElementById("profile-save-status");
+          const avatarInput = document.getElementById("profile-avatar-url-input");
+          const nameInput = document.getElementById("profile-display-name-input");
+          if (!currentUser || !currentUser.email) {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = "Please sign in before uploading.";
+            }
+            return;
+          }
+          if (!window.AuroImageOptimizer || typeof window.AuroImageOptimizer.uploadProfileAvatar !== "function") {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = "Image optimizer unavailable. Please refresh and try again.";
+            }
+            return;
+          }
+          btnUploadProfileAvatar.disabled = true;
+          const prevLabel = btnUploadProfileAvatar.textContent;
+          btnUploadProfileAvatar.textContent = "Uploading...";
+          if (statusEl) {
+            statusEl.style.color = "var(--text-secondary)";
+            statusEl.textContent = "Resizing and uploading photo...";
+          }
+          try {
+            const { url, meta } = await window.AuroImageOptimizer.uploadProfileAvatar(
+              file,
+              { storage, storageRef, uploadBytes, getDownloadURL },
+              { uploadedBy: currentUser.email.toLowerCase() }
+            );
+            if (avatarInput) avatarInput.value = url;
+            renderProfileAvatarPreview(nameInput ? nameInput.value : "", url);
+            if (statusEl) {
+              const sizeStr = window.AuroImageOptimizer.formatBytes(meta.size);
+              statusEl.style.color = "#15803d";
+              statusEl.textContent = `Photo resized (${meta.width}×${meta.height}, ${sizeStr}). Click Save Profile to apply.`;
+            }
+          } catch (err) {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = err && err.message ? err.message : "Photo upload failed.";
+            }
+          } finally {
+            btnUploadProfileAvatar.disabled = false;
+            btnUploadProfileAvatar.textContent = prevLabel;
+            profileAvatarFileInput.value = "";
+          }
         });
       }
 

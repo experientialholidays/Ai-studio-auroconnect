@@ -2898,8 +2898,6 @@ async function createServer() {
     return "Community Member";
   };
 
-  const getUserProfileDocId = (emailLower: string) => `user_profile_${encodeURIComponent(emailLower)}`;
-
   app.get("/api/user-profile", async (req, res) => {
     try {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
@@ -2916,15 +2914,7 @@ async function createServer() {
       const defaultAccountName = deriveNoticeAccountName(realAccountName, emailLower);
 
       const profileRef = adminDb.collection("user_profiles").doc(emailLower);
-      let snap = await profileRef.get();
-      if (!snap.exists) {
-        const legacySnap = await adminDb.collection("presets").doc(getUserProfileDocId(emailLower)).get();
-        if (legacySnap.exists) {
-          const legacyData = legacySnap.data() as any;
-          await profileRef.set(legacyData);
-          snap = await profileRef.get();
-        }
-      }
+      const snap = await profileRef.get();
       const nowIso = new Date().toISOString();
 
       if (!snap.exists) {
@@ -3031,13 +3021,7 @@ async function createServer() {
       }
 
       const profileRef = adminDb.collection("user_profiles").doc(effectiveEmail);
-      let snap = await profileRef.get();
-      if (!snap.exists) {
-        const legacySnap = await adminDb.collection("presets").doc(getUserProfileDocId(effectiveEmail)).get();
-        if (legacySnap.exists) {
-          snap = legacySnap;
-        }
-      }
+      const snap = await profileRef.get();
       const existing = snap.exists ? (snap.data() as any) : null;
       const nowIso = new Date().toISOString();
 
@@ -3112,28 +3096,14 @@ async function createServer() {
         return res.status(403).json({ success: false, error: "Unauthorized: Admins only" });
       }
 
-      const [profilesSnap, legacyPresetsSnap] = await Promise.all([
-        adminDb.collection("user_profiles").get(),
-        adminDb.collection("presets").get()
-      ]);
-      const byEmail = new Map<string, any>();
+      const profilesSnap = await adminDb.collection("user_profiles").get();
+      const profiles: any[] = [];
       profilesSnap.forEach((docSnap) => {
         const data = docSnap.data() as any;
         if (data && data.email) {
-          const key = String(data.email).trim().toLowerCase();
-          byEmail.set(key, { id: docSnap.id, ...data });
+          profiles.push({ id: docSnap.id, ...data });
         }
       });
-      legacyPresetsSnap.forEach((docSnap) => {
-        const data = docSnap.data() as any;
-        if (data && data.kind === "user_profile" && data.email) {
-          const key = String(data.email).trim().toLowerCase();
-          if (!byEmail.has(key)) {
-            byEmail.set(key, { id: docSnap.id, ...data });
-          }
-        }
-      });
-      const profiles = Array.from(byEmail.values());
       profiles.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
       res.json({ success: true, profiles });
     } catch (err: any) {

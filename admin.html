@@ -583,6 +583,7 @@
         <button class="tab-btn" id="btn-tab-preset-prompts">Preset Prompts</button>
         <button class="tab-btn" id="btn-tab-blocked-users">Blocked Users</button>
         <button class="tab-btn" id="btn-tab-chat-logs">Chat Logs</button>
+        <button class="tab-btn" id="btn-tab-user-profiles">User Profiles</button>
         <button class="tab-btn" id="btn-tab-admin-utilities">⚙️ Admin Utilities &amp; Migration</button>
       </div>
 
@@ -896,6 +897,46 @@
         </div>
       </div>
 
+      <!-- Tab: User Profiles -->
+      <div class="tab-content" id="tab-user-profiles">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+          <div>
+            <h3 style="margin: 0 0 0.25rem 0;">User Profiles</h3>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin: 0;">
+              All created profiles with their photo and creation date. Select any profile to expand all events they posted.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span id="user-profiles-count-summary" style="font-size: 0.84rem; color: var(--text-secondary);"></span>
+            <button type="button" id="btn-refresh-user-profiles" class="btn btn-secondary" style="width: auto; max-width: none; padding: 0.42rem 0.85rem; font-size: 0.84rem; cursor: pointer;">Refresh</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.85rem;">
+          <input type="search" id="user-profiles-search" placeholder="Search by name or email..." style="flex: 1; min-width: 220px; max-width: 420px; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 0.9rem;" />
+        </div>
+
+        <div id="user-profiles-tab-status" style="font-size: 0.84rem; min-height: 1.15rem; margin-bottom: 0.5rem;"></div>
+
+        <div id="user-profiles-loading" style="padding: 1.5rem; text-align: center; color: var(--text-secondary); font-style: italic; display: none;">
+          Loading user profiles and posted events...
+        </div>
+
+        <div class="table-wrapper" id="user-profiles-table-wrapper" style="display: none;">
+          <table>
+            <thead>
+              <tr>
+                <th>Profile</th>
+                <th style="width: 190px;">Created Date</th>
+                <th style="width: 90px; text-align: center;">Names</th>
+                <th style="width: 135px; text-align: center;">Events Posted</th>
+              </tr>
+            </thead>
+            <tbody id="user-profiles-tab-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Tab 7: Admin Utilities & Migration -->
       <div class="tab-content" id="tab-admin-utilities">
         <h3>⚙️ Admin Utilities &amp; Poster Migration</h3>
@@ -1051,9 +1092,11 @@
             <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: auto;">
               <input type="email" id="admin-profile-email-input" placeholder="user@example.com" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
               <input type="text" id="admin-profile-name-input" placeholder="Optional display name (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-              <div style="display: flex; gap: 0.5rem; width: 100%;">
-                <input type="url" id="admin-profile-avatar-input" placeholder="https://example.com/user-image.jpg" style="flex: 1; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-                <button type="button" class="btn btn-primary" id="btn-admin-save-profile" style="padding: 0.5rem 0.95rem; font-size: 0.88rem; cursor: pointer;">Save</button>
+              <div style="display: flex; gap: 0.45rem; width: 100%; flex-wrap: wrap;">
+                <input type="url" id="admin-profile-avatar-input" placeholder="https://example.com/user-image.jpg" style="flex: 1; min-width: 160px; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+                <input type="file" id="admin-profile-avatar-file-input" accept="image/*" style="display: none;" />
+                <button type="button" class="btn btn-secondary" id="btn-admin-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.8rem; font-size: 0.84rem; cursor: pointer;">Upload Photo</button>
+                <button type="button" class="btn btn-primary" id="btn-admin-save-profile" style="width: auto; max-width: none; padding: 0.5rem 0.95rem; font-size: 0.88rem; cursor: pointer;">Save</button>
               </div>
               <div id="admin-profile-save-status" style="font-size: 0.83rem; min-height: 1.1rem;"></div>
               <div style="border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; background: rgba(0,0,0,0.01); max-height: 220px; overflow-y: auto;">
@@ -1269,6 +1312,7 @@ Thank you for being here and being part of the journey. 💛
       const btnTabPresetPrompts = document.getElementById("btn-tab-preset-prompts");
       const btnTabBlockedUsers = document.getElementById("btn-tab-blocked-users");
       const btnTabChatLogs = document.getElementById("btn-tab-chat-logs");
+      const btnTabUserProfiles = document.getElementById("btn-tab-user-profiles");
       const btnTabAdminUtilities = document.getElementById("btn-tab-admin-utilities");
 
       const tabAllEvents = document.getElementById("tab-all-events");
@@ -1277,6 +1321,7 @@ Thank you for being here and being part of the journey. 💛
       const tabPresetPrompts = document.getElementById("tab-preset-prompts");
       const tabBlockedUsers = document.getElementById("tab-blocked-users");
       const tabChatLogs = document.getElementById("tab-chat-logs");
+      const tabUserProfiles = document.getElementById("tab-user-profiles");
       const tabAdminUtilities = document.getElementById("tab-admin-utilities");
 
       const blockedUsersLoading = document.getElementById("blocked-users-loading");
@@ -1659,6 +1704,7 @@ Thank you for being here and being part of the journey. 💛
         btnTabPresetPrompts.classList.toggle("active", activeTabId === "preset-prompts");
         btnTabBlockedUsers.classList.toggle("active", activeTabId === "blocked-users");
         btnTabChatLogs.classList.toggle("active", activeTabId === "chat-logs");
+        if (btnTabUserProfiles) btnTabUserProfiles.classList.toggle("active", activeTabId === "user-profiles");
         btnTabAdminUtilities.classList.toggle("active", activeTabId === "admin-utilities");
 
         tabAllEvents.classList.toggle("active", activeTabId === "all-events");
@@ -1667,6 +1713,7 @@ Thank you for being here and being part of the journey. 💛
         tabPresetPrompts.classList.toggle("active", activeTabId === "preset-prompts");
         tabBlockedUsers.classList.toggle("active", activeTabId === "blocked-users");
         tabChatLogs.classList.toggle("active", activeTabId === "chat-logs");
+        if (tabUserProfiles) tabUserProfiles.classList.toggle("active", activeTabId === "user-profiles");
         tabAdminUtilities.classList.toggle("active", activeTabId === "admin-utilities");
 
         if (activeTabId === "all-events") loadAllDatabaseEvents();
@@ -1675,6 +1722,7 @@ Thank you for being here and being part of the journey. 💛
         else if (activeTabId === "preset-prompts") loadPresetPrompts();
         else if (activeTabId === "blocked-users") loadBlockedUsers();
         else if (activeTabId === "chat-logs") loadChatLogs();
+        else if (activeTabId === "user-profiles") loadUserProfilesTab(false);
         else if (activeTabId === "admin-utilities") {
           loadAdministrators();
           loadAdminUserProfiles();
@@ -1706,6 +1754,7 @@ Thank you for being here and being part of the journey. 💛
       btnTabPresetPrompts.onclick = () => switchTab("preset-prompts");
       btnTabBlockedUsers.onclick = () => switchTab("blocked-users");
       btnTabChatLogs.onclick = () => switchTab("chat-logs");
+      if (btnTabUserProfiles) btnTabUserProfiles.onclick = () => switchTab("user-profiles");
       btnTabAdminUtilities.onclick = () => switchTab("admin-utilities");
 
       const ALL_EVENTS_PAGE_SIZE = 50;
@@ -4056,6 +4105,57 @@ Thank you for being here and being part of the journey. 💛
         } catch (err) { listEl.innerHTML = `<div style="font-size: 0.84rem; color: #dc2626;">${escapeProfileHtml(err.message || "Error loading profiles")}</div>`; }
       }
 
+      const btnAdminUploadProfileAvatar = document.getElementById("btn-admin-upload-profile-avatar");
+      const adminProfileAvatarFileInput = document.getElementById("admin-profile-avatar-file-input");
+      if (btnAdminUploadProfileAvatar && adminProfileAvatarFileInput) {
+        btnAdminUploadProfileAvatar.addEventListener("click", () => {
+          const currentUser = getCurrentUser();
+          const statusEl = document.getElementById("admin-profile-save-status");
+          if (!currentUser || !dashboardIsAdmin) {
+            if (statusEl) { statusEl.style.color = "#dc2626"; statusEl.textContent = "Please sign in as an admin first."; }
+            return;
+          }
+          adminProfileAvatarFileInput.value = "";
+          adminProfileAvatarFileInput.click();
+        });
+        adminProfileAvatarFileInput.addEventListener("change", async () => {
+          const file = adminProfileAvatarFileInput.files && adminProfileAvatarFileInput.files[0];
+          if (!file) return;
+          const currentUser = getCurrentUser();
+          const statusEl = document.getElementById("admin-profile-save-status");
+          const avatarInput = document.getElementById("admin-profile-avatar-input");
+          if (!currentUser || !currentUser.email || !dashboardIsAdmin) return;
+          if (!window.AuroImageOptimizer || typeof window.AuroImageOptimizer.uploadProfileAvatar !== "function") {
+            if (statusEl) { statusEl.style.color = "#dc2626"; statusEl.textContent = "Image optimizer unavailable."; }
+            return;
+          }
+          btnAdminUploadProfileAvatar.disabled = true;
+          const prevText = btnAdminUploadProfileAvatar.textContent;
+          btnAdminUploadProfileAvatar.textContent = "Uploading...";
+          if (statusEl) { statusEl.style.color = "var(--text-secondary)"; statusEl.textContent = "Resizing and uploading photo..."; }
+          try {
+            // uploadedBy must be the signed-in admin email so storage.rules allows the upload
+            const { url, meta } = await window.AuroImageOptimizer.uploadProfileAvatar(
+              file,
+              { storage, storageRef, uploadBytes, getDownloadURL },
+              { uploadedBy: currentUser.email.toLowerCase() }
+            );
+            if (avatarInput) avatarInput.value = url;
+            if (statusEl) {
+              const sizeStr = window.AuroImageOptimizer.formatBytes(meta.size);
+              statusEl.style.color = "#15803d";
+              statusEl.textContent = `Resized (${meta.width}×${meta.height}, ${sizeStr}). Click Save to apply.`;
+            }
+          } catch (err) {
+            if (statusEl) { statusEl.style.color = "#dc2626"; statusEl.textContent = err.message || "Photo upload failed."; }
+          } finally {
+            btnAdminUploadProfileAvatar.disabled = false;
+            btnAdminUploadProfileAvatar.textContent = prevText;
+            adminProfileAvatarFileInput.value = "";
+          }
+        });
+      }
+
       const btnAdminSaveProfile = document.getElementById("btn-admin-save-profile");
       if (btnAdminSaveProfile) {
         btnAdminSaveProfile.addEventListener("click", async () => {
@@ -4080,9 +4180,393 @@ Thank you for being here and being part of the journey. 💛
             if (!res.ok || !data.success) throw new Error(data.error || "Could not save profile.");
             if (statusEl) { statusEl.style.color = "#15803d"; statusEl.textContent = `Saved profile for ${targetEmail}.`; }
             loadAdminUserProfiles();
+            userProfilesTabLoaded = false;
           } catch (err) {
             if (statusEl) { statusEl.style.color = "#dc2626"; statusEl.textContent = err.message || "Failed to save."; }
           } finally { btnAdminSaveProfile.disabled = false; }
+        });
+      }
+
+      // ============================================================
+      // User Profiles Tab (Profiles list + expandable posted events)
+      // ============================================================
+      let userProfilesTabLoaded = false;
+      let userProfilesTabProfiles = [];
+      let userProfilesTabEventsByEmail = new Map();
+      const userProfilesTabExpanded = new Set();
+
+      function getProfileInitialsAdmin(name, email) {
+        const clean = String(name || email || "").trim();
+        if (!clean) return "AC";
+        const parts = clean.split(/[\s/@._-]+/).filter(Boolean);
+        return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : clean.slice(0, 2).toUpperCase();
+      }
+
+      function getProfileCreatedTimestampMs(p) {
+        const raw = (p && (p.createdAt || p.updatedAt)) || "";
+        if (!raw) return 0;
+        const t = new Date(raw).getTime();
+        return isNaN(t) ? 0 : t;
+      }
+
+      function getProfileEventTimestampMs(ev) {
+        const raw = (ev && (ev.updatedAt || ev.submittedAt || ev.createdAt)) || "";
+        if (!raw) return 0;
+        if (typeof raw === "number") return raw;
+        if (typeof raw === "object" && typeof raw.seconds === "number") return raw.seconds * 1000;
+        const t = new Date(raw).getTime();
+        return isNaN(t) ? 0 : t;
+      }
+
+      function setUserProfilesTabStatus(msg, isError = false) {
+        const el = document.getElementById("user-profiles-tab-status");
+        if (!el) return;
+        el.style.color = isError ? "#dc2626" : "#15803d";
+        el.textContent = msg || "";
+      }
+
+      function buildSafeEventHref(ev) {
+        if (!ev) return "#";
+        if (ev.slug && /^[a-z0-9-]+$/i.test(String(ev.slug))) {
+          return `/event/${encodeURIComponent(String(ev.slug))}`;
+        }
+        return `/event_details.html?id=${encodeURIComponent(String(ev.id || ""))}`;
+      }
+
+      function renderProfileEventsPanel(emailKey, events) {
+        const container = document.createElement("div");
+        container.style.cssText = "padding: 0.85rem 1rem; background: var(--bg); border-top: 1px solid var(--border);";
+
+        if (!events || events.length === 0) {
+          const empty = document.createElement("div");
+          empty.style.cssText = "font-size: 0.86rem; color: var(--text-secondary); font-style: italic; padding: 0.35rem 0;";
+          empty.textContent = "No events posted by this profile yet.";
+          container.appendChild(empty);
+          return container;
+        }
+
+        const header = document.createElement("div");
+        header.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap;";
+        header.innerHTML = `<strong style="font-size: 0.86rem; color: var(--text);">Posted Events (${events.length})</strong><span style="font-size: 0.78rem; color: var(--text-secondary);">${escapeProfileHtml(emailKey)}</span>`;
+        container.appendChild(header);
+
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface);";
+
+        const table = document.createElement("table");
+        table.style.cssText = "width: 100%; border-collapse: collapse; min-width: 760px;";
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem;">Title</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 115px;">Category</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 130px;">Date</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 110px;">Time</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 135px;">Venue</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 155px;">Last Post</th>
+              <th style="text-align: left; padding: 0.5rem 0.65rem; font-size: 0.78rem; width: 225px;">Actions</th>
+            </tr>
+          </thead>
+        `;
+        const tbody = document.createElement("tbody");
+
+        events.forEach((ev) => {
+          const tr = document.createElement("tr");
+          const isHidden = ev.hidden === true || ev.hidden === "true";
+          const isPast = typeof isEventPastJS === "function" && isEventPastJS(ev);
+          const dateStr = typeof formatEventDateDisplay === "function" ? (formatEventDateDisplay(ev) || "N/A") : (ev.dates || "N/A");
+          const timeStr = typeof formatEventTimeDisplay === "function" ? (formatEventTimeDisplay(ev) || "N/A") : (ev.times || "N/A");
+          const lastPostInfo = typeof formatLastPostAdmin === "function"
+            ? formatLastPostAdmin(ev)
+            : { text: "N/A", isRepost: false };
+          const repostCount = Number(ev.noticeBoardRepostCount || 0);
+          const repostSuffix = lastPostInfo.isRepost ? ` (${repostCount > 0 ? `${repostCount}×` : "Reposted"})` : "";
+          const href = buildSafeEventHref(ev);
+          const isBlk = !!window.isCurrentUserBlocked;
+          const badges = [
+            isHidden ? `<span class="badge" style="background: #e2e8f0; color: #334155; font-size: 0.7rem; margin-left: 0.35rem;">Hidden</span>` : "",
+            isPast ? `<span class="badge" style="background: rgba(148,163,184,0.18); color: var(--text-secondary); font-size: 0.7rem; margin-left: 0.35rem;">Past</span>` : ""
+          ].join("");
+
+          tr.innerHTML = `
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.84rem; font-weight: 500;">
+              <a href="${escapeProfileHtml(href)}" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: none;">${escapeProfileHtml(ev.title || "Untitled")}</a>${badges}
+            </td>
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.8rem;"><span class="badge badge-info">${escapeProfileHtml(ev.category || "General")}</span></td>
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.8rem;">${escapeProfileHtml(dateStr)}</td>
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.8rem;">${escapeProfileHtml(timeStr)}</td>
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.8rem;">${escapeProfileHtml(ev.venue || "N/A")}</td>
+            <td style="padding: 0.5rem 0.65rem; font-size: 0.78rem; color: ${lastPostInfo.isRepost ? "var(--accent)" : "var(--text-secondary)"};">${escapeProfileHtml(lastPostInfo.text + repostSuffix)}</td>
+            <td style="padding: 0.5rem 0.65rem; white-space: nowrap;">
+              <div style="display: flex; gap: 0.3rem; flex-wrap: nowrap;">
+                <button type="button" class="btn btn-primary btn-up-repost" ${isBlk || isHidden ? "disabled" : ""} style="width: auto; max-width: none; padding: 0.25rem 0.5rem; font-size: 0.74rem; ${isBlk || isHidden ? "opacity: 0.5; cursor: not-allowed;" : ""}" title="${isHidden ? "Unhide before reposting" : "Repost to Notice Board"}">Repost</button>
+                <button type="button" class="btn btn-secondary btn-up-edit" ${isBlk ? "disabled" : ""} style="width: auto; max-width: none; padding: 0.25rem 0.5rem; font-size: 0.74rem;">Edit</button>
+                <button type="button" class="btn btn-secondary btn-up-hide" ${isBlk ? "disabled" : ""} style="width: auto; max-width: none; padding: 0.25rem 0.5rem; font-size: 0.74rem;">${isHidden ? "Show" : "Hide"}</button>
+                <button type="button" class="btn btn-danger btn-up-delete" ${isBlk ? "disabled" : ""} style="width: auto; max-width: none; padding: 0.25rem 0.5rem; font-size: 0.74rem;">Delete</button>
+              </div>
+            </td>
+          `;
+
+          const btnRepost = tr.querySelector(".btn-up-repost");
+          if (btnRepost) {
+            btnRepost.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              await repostAdminEventToNoticeBoard(ev, btnRepost);
+              setUserProfilesTabStatus(`Reposted "${ev.title || "Untitled"}" to the Notice Board.`);
+            });
+          }
+
+          const btnEdit = tr.querySelector(".btn-up-edit");
+          if (btnEdit) {
+            btnEdit.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (window.isCurrentUserBlocked) return;
+              openAdminEventEditor(ev);
+            });
+          }
+
+          const btnHide = tr.querySelector(".btn-up-hide");
+          if (btnHide) {
+            btnHide.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              if (window.isCurrentUserBlocked) return;
+              const newHiddenState = !isHidden;
+              btnHide.disabled = true;
+              try {
+                await setDoc(doc(db, "events", ev.id), { hidden: newHiddenState }, { merge: true });
+                ev.hidden = newHiddenState;
+                await invalidateServerEventsCache();
+                setUserProfilesTabStatus(newHiddenState ? `Hidden "${ev.title || "Untitled"}".` : `Unhidden "${ev.title || "Untitled"}".`);
+                renderUserProfilesTab();
+              } catch (err) {
+                btnHide.disabled = false;
+                setUserProfilesTabStatus(`Failed to update visibility: ${err.message || err}`, true);
+              }
+            });
+          }
+
+          const btnDelete = tr.querySelector(".btn-up-delete");
+          if (btnDelete) {
+            let confirmTimer = null;
+            btnDelete.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              if (window.isCurrentUserBlocked) return;
+              if (btnDelete.dataset.armed !== "1") {
+                btnDelete.dataset.armed = "1";
+                btnDelete.textContent = "Confirm?";
+                confirmTimer = setTimeout(() => {
+                  btnDelete.dataset.armed = "";
+                  btnDelete.textContent = "Delete";
+                }, 4000);
+                return;
+              }
+              if (confirmTimer) clearTimeout(confirmTimer);
+              btnDelete.disabled = true;
+              btnDelete.textContent = "...";
+              try {
+                const mediaToClean = typeof window.collectEventMediaUrls === "function"
+                  ? window.collectEventMediaUrls(ev)
+                  : [];
+                await deleteDoc(doc(db, "events", ev.id));
+                if (mediaToClean.length > 0 && typeof window.deleteAuroStorageUrls === "function") {
+                  window.deleteAuroStorageUrls(mediaToClean).catch(() => {});
+                }
+                const list = userProfilesTabEventsByEmail.get(emailKey) || [];
+                userProfilesTabEventsByEmail.set(emailKey, list.filter((item) => item.id !== ev.id));
+                await invalidateServerEventsCache();
+                setUserProfilesTabStatus(`Deleted "${ev.title || "Untitled"}".`);
+                renderUserProfilesTab();
+              } catch (err) {
+                btnDelete.disabled = false;
+                btnDelete.dataset.armed = "";
+                btnDelete.textContent = "Delete";
+                setUserProfilesTabStatus(`Failed to delete event: ${err.message || err}`, true);
+              }
+            });
+          }
+
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+        return container;
+      }
+
+      function renderUserProfilesTab() {
+        const tbody = document.getElementById("user-profiles-tab-tbody");
+        const wrapper = document.getElementById("user-profiles-table-wrapper");
+        const summaryEl = document.getElementById("user-profiles-count-summary");
+        const searchVal = (document.getElementById("user-profiles-search")?.value || "").trim().toLowerCase();
+        if (!tbody || !wrapper) return;
+
+        const filtered = userProfilesTabProfiles.filter((p) => {
+          if (!searchVal) return true;
+          const name = String(p.displayName || "").toLowerCase();
+          const email = String(p.email || "").toLowerCase();
+          return name.includes(searchVal) || email.includes(searchVal);
+        });
+
+        if (summaryEl) {
+          summaryEl.textContent = searchVal
+            ? `${filtered.length} of ${userProfilesTabProfiles.length} profiles`
+            : `${userProfilesTabProfiles.length} profile${userProfilesTabProfiles.length === 1 ? "" : "s"}`;
+        }
+
+        tbody.innerHTML = "";
+        wrapper.style.display = "block";
+
+        if (filtered.length === 0) {
+          const emptyTr = document.createElement("tr");
+          emptyTr.innerHTML = `<td colspan="4" style="text-align: center; padding: 1.5rem; color: var(--text-secondary); font-style: italic;">${searchVal ? "No profiles match your search." : "No user profiles created yet."}</td>`;
+          tbody.appendChild(emptyTr);
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        filtered.forEach((p) => {
+          const emailKey = String(p.email || "").trim().toLowerCase();
+          const displayName = String(p.displayName || p.defaultAccountName || emailKey || "Community Member").trim();
+          const events = userProfilesTabEventsByEmail.get(emailKey) || [];
+          const histCount = Array.isArray(p.nameHistory) ? p.nameHistory.length : 0;
+          const createdRaw = p.createdAt || p.updatedAt || "";
+          const createdLabel = createdRaw ? formatProfileTimestamp(createdRaw) : "N/A";
+          const initials = getProfileInitialsAdmin(displayName, emailKey);
+          const cleanAvatar = String(p.avatarUrl || "").trim();
+          const hasValidAvatar = /^https?:\/\//i.test(cleanAvatar);
+          const isExpanded = userProfilesTabExpanded.has(emailKey);
+
+          const tr = document.createElement("tr");
+          tr.style.cursor = "pointer";
+          tr.innerHTML = `
+            <td>
+              <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                <span class="up-chevron" style="color: var(--text-secondary); font-size: 0.72rem; width: 12px; flex-shrink: 0; user-select: none;">${isExpanded ? "▼" : "▶"}</span>
+                <div class="up-avatar-box" style="width: 42px; height: 42px; border-radius: 50%; background: var(--accent); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; overflow: hidden; flex-shrink: 0; border: 1px solid var(--border);">${escapeProfileHtml(initials)}</div>
+                <div style="min-width: 0;">
+                  <div style="font-weight: 600; color: var(--text); word-break: break-word;">${escapeProfileHtml(displayName)}</div>
+                  <div style="font-size: 0.8rem; color: var(--text-secondary); word-break: break-all;">${escapeProfileHtml(emailKey)}</div>
+                </div>
+              </div>
+            </td>
+            <td style="font-size: 0.84rem; color: var(--text-secondary);">${escapeProfileHtml(createdLabel)}</td>
+            <td style="text-align: center; font-size: 0.84rem;">${histCount}</td>
+            <td style="text-align: center;">
+              <span class="badge ${events.length > 0 ? "badge-info" : ""}" style="${events.length === 0 ? "background: rgba(148,163,184,0.16); color: var(--text-secondary);" : ""}">${events.length} event${events.length === 1 ? "" : "s"}</span>
+            </td>
+          `;
+
+          if (hasValidAvatar) {
+            const avatarBox = tr.querySelector(".up-avatar-box");
+            if (avatarBox) {
+              const img = document.createElement("img");
+              img.src = cleanAvatar;
+              img.alt = displayName;
+              img.loading = "lazy";
+              img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+              img.addEventListener("error", () => {
+                avatarBox.textContent = initials;
+              });
+              avatarBox.textContent = "";
+              avatarBox.appendChild(img);
+            }
+          }
+
+          const detailsTr = document.createElement("tr");
+          detailsTr.style.display = isExpanded ? "table-row" : "none";
+          const detailsTd = document.createElement("td");
+          detailsTd.colSpan = 4;
+          detailsTd.style.padding = "0";
+          detailsTr.appendChild(detailsTd);
+
+          if (isExpanded) {
+            detailsTd.appendChild(renderProfileEventsPanel(emailKey, events));
+            detailsTr.dataset.rendered = "1";
+          }
+
+          tr.addEventListener("click", () => {
+            const nowOpen = detailsTr.style.display === "none";
+            if (nowOpen) {
+              userProfilesTabExpanded.add(emailKey);
+              if (detailsTr.dataset.rendered !== "1") {
+                detailsTd.innerHTML = "";
+                detailsTd.appendChild(renderProfileEventsPanel(emailKey, events));
+                detailsTr.dataset.rendered = "1";
+              }
+              detailsTr.style.display = "table-row";
+            } else {
+              userProfilesTabExpanded.delete(emailKey);
+              detailsTr.style.display = "none";
+            }
+            const chev = tr.querySelector(".up-chevron");
+            if (chev) chev.textContent = nowOpen ? "▼" : "▶";
+          });
+
+          frag.appendChild(tr);
+          frag.appendChild(detailsTr);
+        });
+        tbody.appendChild(frag);
+      }
+
+      async function loadUserProfilesTab(forceRefresh = false) {
+        const currentUser = getCurrentUser();
+        const loadingEl = document.getElementById("user-profiles-loading");
+        const wrapperEl = document.getElementById("user-profiles-table-wrapper");
+        if (!currentUser || !dashboardIsAdmin) return;
+        if (userProfilesTabLoaded && !forceRefresh) {
+          renderUserProfilesTab();
+          return;
+        }
+        setUserProfilesTabStatus("");
+        if (loadingEl) loadingEl.style.display = "block";
+        if (wrapperEl) wrapperEl.style.display = "none";
+        try {
+          const token = await currentUser.getIdToken();
+          const [profRes, evRes] = await Promise.all([
+            fetch("/api/admin/user-profiles", { headers: { Authorization: "Bearer " + token } }),
+            fetch("/api/admin/events?fresh=1", { headers: { Authorization: "Bearer " + token } })
+          ]);
+          const profData = await profRes.json();
+          const evData = await evRes.json();
+          if (!profRes.ok || !profData.success) throw new Error(profData.error || "Failed to load user profiles");
+          if (!evRes.ok || !evData.success) throw new Error(evData.error || "Failed to load events");
+
+          const profiles = Array.isArray(profData.profiles) ? profData.profiles.slice() : [];
+          profiles.sort((a, b) => getProfileCreatedTimestampMs(b) - getProfileCreatedTimestampMs(a));
+
+          const events = Array.isArray(evData.events) ? evData.events : [];
+          const grouped = new Map();
+          events.forEach((ev) => {
+            const key = String(ev && ev.submittedBy || "").trim().toLowerCase();
+            if (!key) return;
+            if (!grouped.has(key)) grouped.set(key, []);
+            grouped.get(key).push(ev);
+          });
+          grouped.forEach((list) => {
+            list.sort((a, b) => getProfileEventTimestampMs(b) - getProfileEventTimestampMs(a));
+          });
+
+          userProfilesTabProfiles = profiles;
+          userProfilesTabEventsByEmail = grouped;
+          userProfilesTabLoaded = true;
+          renderUserProfilesTab();
+        } catch (err) {
+          setUserProfilesTabStatus(err && err.message ? err.message : "Failed to load user profiles.", true);
+          if (wrapperEl) wrapperEl.style.display = "none";
+        } finally {
+          if (loadingEl) loadingEl.style.display = "none";
+        }
+      }
+
+      const btnRefreshUserProfiles = document.getElementById("btn-refresh-user-profiles");
+      if (btnRefreshUserProfiles) {
+        btnRefreshUserProfiles.addEventListener("click", () => loadUserProfilesTab(true));
+      }
+      const userProfilesSearchInput = document.getElementById("user-profiles-search");
+      if (userProfilesSearchInput) {
+        userProfilesSearchInput.addEventListener("input", () => {
+          if (userProfilesTabLoaded) renderUserProfilesTab();
         });
       }
 

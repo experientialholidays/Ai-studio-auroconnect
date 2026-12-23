@@ -31,6 +31,7 @@ RUN npm ci --omit=dev
 # Copy built artifacts from the builder stage
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/index.html ./index.html
+COPY --from=builder /app/admin.html ./admin.html
 COPY --from=builder /app/about.html ./about.html
 COPY --from=builder /app/privacy.html ./privacy.html
 COPY --from=builder /app/terms.html ./terms.html
