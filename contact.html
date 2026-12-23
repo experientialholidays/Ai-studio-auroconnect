@@ -306,6 +306,8 @@
           <textarea id="contact-message" rows="5" placeholder="Write your message here..." required></textarea>
         </div>
 
+        <input type="text" id="contact-website" name="website" autocomplete="off" tabindex="-1" aria-hidden="true" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0;" />
+
         <div id="status-message" style="margin-top: 1rem;"></div>
 
         <button type="submit" id="submit-btn" class="btn" style="margin-top: 1.5rem;">
@@ -349,6 +351,7 @@
         const phone = document.getElementById("contact-country-code").value + " " + document.getElementById("contact-phone").value.trim();
         const subject = document.getElementById("contact-subject").value.trim();
         const message = document.getElementById("contact-message").value.trim();
+        const website = (document.getElementById("contact-website")?.value || "").trim();
 
         try {
           await addDoc(collection(db, "contact_messages"), {
@@ -357,12 +360,24 @@
             phone,
             subject,
             message,
+            read: false,
             timestamp: serverTimestamp()
           });
 
+          // Trigger server email notification (non-blocking for user confirmation so messages are never lost)
+          try {
+            await fetch("/api/contact", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name, email, phone, subject, message, website })
+            });
+          } catch (mailErr) {
+            console.warn("Contact email notification failed:", mailErr);
+          }
+
           statusMsg.innerText = "Thank you! Your message has been sent successfully. We'll get back to you soon.";
           statusMsg.className = "success";
-          statusMsg.style.display = "block"; // <--- ADDED HERE: Makes error message visible
+          statusMsg.style.display = "block";
           contactForm.reset();
         } catch (err) {
           console.error("Firestore submission error:", err);

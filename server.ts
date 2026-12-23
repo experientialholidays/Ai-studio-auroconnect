@@ -13,6 +13,7 @@ import { collection, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, updateDoc,
 import { GoogleGenAI } from "@google/genai";
 import mammoth from "mammoth";
 import * as cheerio from "cheerio";
+import nodemailer from "nodemailer";
 
 import knowledgeRouter from "./src/server/knowledge.js";
 import scraperRouter from "./src/server/scraper.js";
@@ -2014,6 +2015,140 @@ async function createServer() {
 
   // Track active WebSocket connections by sessionId
   const activeWsClients = new Map<string, Set<WebSocket>>();
+
+  // Contact form email notification (Gmail SMTP App Password via env vars)
+  const contactRateBuckets = new Map<string, number[]>();
+  const CONTACT_RATE_WINDOW_MS = 10 * 60 * 1000;
+  const CONTACT_RATE_MAX = 5;
+
+  function escapeEmailHtml(raw: string): string {
+    return String(raw || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function sanitizeEmailHeader(raw: string, maxLen = 180): string {
+    return String(raw || "").replace(/[\r\n]+/g, " ").trim().slice(0, maxLen);
+  }
+
+  app.post("/api/contact", async (req, res) => {
+    try {
+      const body = req.body || {};
+      // Honeypot check (bots fill hidden fields)
+      if (String(body.website || "").trim()) {
+        return res.json({ success: true, emailed: false });
+      }
+
+      const name = sanitizeEmailHeader(body.name, 120);
+      const email = sanitizeEmailHeader(body.email, 160);
+      const phone = sanitizeEmailHeader(body.phone, 40);
+      const subject = sanitizeEmailHeader(body.subject, 160);
+      const message = String(body.message || "").trim().slice(0, 5000);
+
+      if (!name || !email || !subject || !message) {
+        return res.status(400).json({ success: false, error: "Please fill in all required fields." });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ success: false, error: "Please provide a valid email address." });
+      }
+
+      // Simple per-IP rate limiting
+      const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+      const clientIp = forwarded || req.socket.remoteAddress || "unknown";
+      const now = Date.now();
+      const recent = (contactRateBuckets.get(clientIp) || []).filter((ts) => now - ts < CONTACT_RATE_WINDOW_MS);
+      if (recent.length >= CONTACT_RATE_MAX) {
+        return res.status(429).json({ success: false, error: "Too many messages sent recently. Please try again later." });
+      }
+      recent.push(now);
+      contactRateBuckets.set(clientIp, recent);
+      if (contactRateBuckets.size > 500) {
+        for (const [k, list] of contactRateBuckets.entries()) {
+          const valid = list.filter((ts) => now - ts < CONTACT_RATE_WINDOW_MS);
+          if (valid.length === 0) contactRateBuckets.delete(k);
+          else contactRateBuckets.set(k, valid);
+        }
+      }
+
+      const smtpUser = String(process.env.SMTP_USER || "").trim();
+      const smtpPass = String(process.env.SMTP_PASS || "").replace(/\s+/g, "").trim();
+      const notifyTo = String(process.env.CONTACT_NOTIFY_TO || smtpUser || "info.auroconnect@gmail.com").trim();
+
+      if (!smtpUser || !smtpPass) {
+        return res.json({ success: true, emailed: false, reason: "SMTP not configured" });
+      }
+
+      const transporter = nodemailer.createTransport({
+        service: "gmail",
+        auth: {
+          user: smtpUser,
+          pass: smtpPass
+        }
+      });
+
+      const submittedAt = new Date().toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      });
+
+      const htmlBody = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+          <div style="background: #0b57d0; color: #ffffff; padding: 16px 20px;">
+            <h2 style="margin: 0; font-size: 18px;">New AuroConnect Contact Message</h2>
+          </div>
+          <div style="padding: 20px; background: #ffffff; color: #1e293b; font-size: 14px; line-height: 1.5;">
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+              <tr><td style="padding: 6px 0; color: #64748b; width: 110px;"><strong>Name</strong></td><td style="padding: 6px 0;">${escapeEmailHtml(name)}</td></tr>
+              <tr><td style="padding: 6px 0; color: #64748b;"><strong>Email</strong></td><td style="padding: 6px 0;"><a href="mailto:${escapeEmailHtml(email)}" style="color: #0b57d0;">${escapeEmailHtml(email)}</a></td></tr>
+              <tr><td style="padding: 6px 0; color: #64748b;"><strong>Phone</strong></td><td style="padding: 6px 0;">${escapeEmailHtml(phone || "N/A")}</td></tr>
+              <tr><td style="padding: 6px 0; color: #64748b;"><strong>Subject</strong></td><td style="padding: 6px 0;">${escapeEmailHtml(subject)}</td></tr>
+              <tr><td style="padding: 6px 0; color: #64748b;"><strong>Received</strong></td><td style="padding: 6px 0;">${escapeEmailHtml(submittedAt)} IST</td></tr>
+            </table>
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; white-space: pre-wrap;">${escapeEmailHtml(message)}</div>
+            <p style="margin: 16px 0 0; font-size: 13px; color: #64748b;">
+              Reply directly to this email to respond to ${escapeEmailHtml(name)}, or view it in the
+              <a href="${CANONICAL_ORIGIN}/admin" style="color: #0b57d0;">Admin Dashboard</a>.
+            </p>
+          </div>
+        </div>
+      `;
+
+      const textBody = [
+        "New AuroConnect Contact Message",
+        `Name: ${name}`,
+        `Email: ${email}`,
+        `Phone: ${phone || "N/A"}`,
+        `Subject: ${subject}`,
+        `Received: ${submittedAt} IST`,
+        "",
+        message,
+        "",
+        `Admin Dashboard: ${CANONICAL_ORIGIN}/admin`
+      ].join("\n");
+
+      await transporter.sendMail({
+        from: `"AuroConnect Contact Form" <${smtpUser}>`,
+        to: notifyTo,
+        replyTo: email,
+        subject: `[AuroConnect Contact] ${subject}`,
+        text: textBody,
+        html: htmlBody
+      });
+
+      return res.json({ success: true, emailed: true });
+    } catch (err: any) {
+      console.error("Error sending contact notification email:", err?.message || err);
+      return res.status(502).json({ success: false, error: "Could not send notification email." });
+    }
+  });
 
   // Check if a user is blocked (self or admin only)
   app.get("/api/check_blocked", async (req, res) => {

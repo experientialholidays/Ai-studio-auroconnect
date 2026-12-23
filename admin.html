@@ -210,6 +210,7 @@
         gap: 0.5rem;
         margin-bottom: 1rem;
         border-bottom: 1px solid var(--border);
+        padding-top: 0.55rem;
         padding-bottom: 0.5rem;
         overflow-x: auto;
         white-space: nowrap;
@@ -225,6 +226,7 @@
       .dashboard-tabs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 
       .tab-btn {
+        position: relative;
         background: none;
         border: none;
         padding: 0.5rem 1rem;
@@ -579,7 +581,10 @@
       <div class="dashboard-tabs" id="dashboard-tabs-row">
         <button class="tab-btn active" id="btn-tab-all-events">All DB Events</button>
         <button class="tab-btn" id="btn-tab-all-knowledge">All Knowledge PDFs</button>
-        <button class="tab-btn" id="btn-tab-contact-messages">Contact Messages</button>
+        <button class="tab-btn" id="btn-tab-contact-messages">
+          Contact Messages
+          <span id="contact-unread-badge" style="display: none; position: absolute; top: -6px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 1px 4px rgba(220, 38, 38, 0.35);">0</span>
+        </button>
         <button class="tab-btn" id="btn-tab-preset-prompts">Preset Prompts</button>
         <button class="tab-btn" id="btn-tab-blocked-users">Blocked Users</button>
         <button class="tab-btn" id="btn-tab-chat-logs">Chat Logs</button>
@@ -730,6 +735,10 @@
             </div>
             <button class="btn-clear-filters" id="btn-clear-contact-filters" style="background: none; border: none; color: var(--accent); font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-top: 1.25rem;">Clear Search</button>
           </div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+          <span id="contact-unread-banner" style="display: none; font-size: 0.85rem; font-weight: 600; color: #b91c1c; background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.25); padding: 0.35rem 0.75rem; border-radius: 6px;"></span>
+          <button type="button" id="btn-mark-all-contacts-read" class="btn btn-secondary" style="display: none; width: auto; max-width: none; padding: 0.38rem 0.85rem; font-size: 0.82rem; cursor: pointer;">Mark All Read</button>
         </div>
         <div id="contact-messages-loading" style="color: var(--text-secondary); font-size: 0.9rem; font-style: italic;">Loading...</div>
         <div class="table-wrapper" id="contact-messages-table-wrapper" style="display: none; width: 100%; overflow-x: auto;">
@@ -2629,27 +2638,117 @@ Thank you for being here and being part of the journey. 💛
         return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
       }
 
-      // Contact Messages
+      // Contact Messages & Feedback (with unread badge counter)
       let cachedContactMessages = [];
+
+      function updateContactUnreadUI(messages) {
+        const list = Array.isArray(messages) ? messages : cachedContactMessages;
+        const unreadCount = list.filter((m) => m && m.read !== true).length;
+        const badgeEl = document.getElementById("contact-unread-badge");
+        const bannerEl = document.getElementById("contact-unread-banner");
+        const markAllBtn = document.getElementById("btn-mark-all-contacts-read");
+
+        if (badgeEl) {
+          if (unreadCount > 0) {
+            badgeEl.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+            badgeEl.style.display = "inline-block";
+          } else {
+            badgeEl.style.display = "none";
+          }
+        }
+        if (bannerEl) {
+          if (unreadCount > 0) {
+            bannerEl.textContent = `${unreadCount} unread message${unreadCount === 1 ? "" : "s"} / feedback`;
+            bannerEl.style.display = "inline-block";
+          } else {
+            bannerEl.style.display = "none";
+          }
+        }
+        if (markAllBtn) {
+          markAllBtn.style.display = unreadCount > 0 ? "inline-flex" : "none";
+        }
+      }
+
+      async function fetchAllContactAndFeedbackDocs() {
+        const merged = [];
+        const contactSnap = await getDocs(collection(db, "contact_messages"));
+        contactSnap.forEach((docSnap) => {
+          merged.push({ id: docSnap.id, _collection: "contact_messages", ...docSnap.data() });
+        });
+        try {
+          const feedbackSnap = await getDocs(collection(db, "feedback"));
+          feedbackSnap.forEach((docSnap) => {
+            merged.push({ id: docSnap.id, _collection: "feedback", ...docSnap.data() });
+          });
+        } catch (_e) {
+          // Ignore if feedback collection is absent or inaccessible
+        }
+        merged.sort((a, b) => {
+          const dA = a.timestamp ? (a.timestamp.toDate ? a.timestamp.toDate().getTime() : new Date(a.timestamp).getTime()) : 0;
+          const dB = b.timestamp ? (b.timestamp.toDate ? b.timestamp.toDate().getTime() : new Date(b.timestamp).getTime()) : 0;
+          return dB - dA;
+        });
+        return merged;
+      }
+
+      async function refreshUnreadContactBadge() {
+        if (!getCurrentUser() || !dashboardIsAdmin) return;
+        try {
+          const list = await fetchAllContactAndFeedbackDocs();
+          cachedContactMessages = list;
+          updateContactUnreadUI(list);
+        } catch (err) {
+          console.warn("Could not refresh unread contact count:", err);
+        }
+      }
+
       async function loadContactMessages() {
         if (!getCurrentUser() || !dashboardIsAdmin) return;
         contactMessagesLoading.style.display = "block";
         contactMessagesTableWrapper.style.display = "none";
         contactMessagesTbody.innerHTML = "";
         try {
-          const snapshot = await getDocs(collection(db, "contact_messages"));
-          cachedContactMessages = [];
-          snapshot.forEach((docSnap) => cachedContactMessages.push({ id: docSnap.id, ...docSnap.data() }));
-          cachedContactMessages.sort((a, b) => {
-            const dA = a.timestamp ? (a.timestamp.toDate ? a.timestamp.toDate().getTime() : new Date(a.timestamp).getTime()) : 0;
-            const dB = b.timestamp ? (b.timestamp.toDate ? b.timestamp.toDate().getTime() : new Date(b.timestamp).getTime()) : 0;
-            return dB - dA;
-          });
-          renderContactMessages(cachedContactMessages);
+          cachedContactMessages = await fetchAllContactAndFeedbackDocs();
+          updateContactUnreadUI(cachedContactMessages);
+          const q = (contactMessagesSearch && contactMessagesSearch.value ? contactMessagesSearch.value : "").toLowerCase().trim();
+          const listToRender = q
+            ? cachedContactMessages.filter((m) =>
+                (m.name && m.name.toLowerCase().includes(q)) ||
+                (m.email && m.email.toLowerCase().includes(q)) ||
+                (m.phone && m.phone.toLowerCase().includes(q)) ||
+                (m.subject && m.subject.toLowerCase().includes(q)) ||
+                (m.message && m.message.toLowerCase().includes(q))
+              )
+            : cachedContactMessages;
+          renderContactMessages(listToRender);
           contactMessagesLoading.style.display = "none";
         } catch (error) {
-          contactMessagesLoading.innerHTML = `<span style="color: red;">Error loading contact messages: ${error.message}</span>`;
+          contactMessagesLoading.innerHTML = `<span style="color: red;">Error loading contact messages: ${escapeHTML(error.message)}</span>`;
         }
+      }
+
+      const btnMarkAllContactsRead = document.getElementById("btn-mark-all-contacts-read");
+      if (btnMarkAllContactsRead) {
+        btnMarkAllContactsRead.onclick = async () => {
+          const unread = cachedContactMessages.filter((m) => m && m.read !== true);
+          if (unread.length === 0) return;
+          btnMarkAllContactsRead.disabled = true;
+          btnMarkAllContactsRead.textContent = "Updating...";
+          try {
+            await Promise.all(
+              unread.map((m) => setDoc(doc(db, m._collection || "contact_messages", m.id), { read: true }, { merge: true }))
+            );
+            cachedContactMessages.forEach((m) => { m.read = true; });
+            updateContactUnreadUI(cachedContactMessages);
+            renderContactMessages(cachedContactMessages);
+            showToast("All messages marked as read.", "success");
+          } catch (err) {
+            showToast("Failed: " + err.message, "error");
+          } finally {
+            btnMarkAllContactsRead.disabled = false;
+            btnMarkAllContactsRead.textContent = "Mark All Read";
+          }
+        };
       }
 
       function renderContactMessages(messages) {
@@ -2661,24 +2760,59 @@ Thank you for being here and being part of the journey. 💛
         }
         messages.forEach((msg) => {
           const tr = document.createElement("tr");
+          const isUnread = msg.read !== true;
+          const isFeedback = msg._collection === "feedback";
+          if (isUnread) {
+            tr.style.background = "rgba(11, 87, 208, 0.045)";
+            tr.style.boxShadow = "inset 3px 0 0 #dc2626";
+          }
           let dateStr = "N/A";
           if (msg.timestamp) {
             const d = msg.timestamp.toDate ? msg.timestamp.toDate() : new Date(msg.timestamp);
             dateStr = d.toLocaleString();
           }
+          const tags = [
+            isUnread ? `<span class="badge" style="background: #dc2626; color: #fff; font-size: 0.68rem; margin-right: 0.3rem;">Unread</span>` : "",
+            isFeedback ? `<span class="badge badge-info" style="font-size: 0.68rem; margin-right: 0.3rem;">Feedback</span>` : ""
+          ].join("");
+          const safeEmail = escapeHTML(msg.email || "");
           tr.innerHTML = `
-            <td style="font-weight: 600;">${escapeHTML(msg.name || "")}</td>
-            <td><a href="mailto:${msg.email || ""}" style="color: var(--accent); text-decoration: underline;">${escapeHTML(msg.email || "")}</a></td>
+            <td style="font-weight: ${isUnread ? "700" : "500"};">${tags}${escapeHTML(msg.name || "Anonymous")}</td>
+            <td>${safeEmail ? `<a href="mailto:${safeEmail}" style="color: var(--accent); text-decoration: underline;">${safeEmail}</a>` : "N/A"}</td>
             <td>${escapeHTML(msg.phone || "N/A")}</td>
-            <td style="font-weight: 500;">${escapeHTML(msg.subject || "")}</td>
-            <td style="white-space: pre-wrap; max-width: 300px; font-size: 0.9rem;">${escapeHTML(msg.message || "")}</td>
-            <td style="font-size: 0.8rem; color: var(--text-secondary);">${dateStr}</td>
-            <td style="white-space: nowrap;"><button class="btn-danger btn-delete-message">Delete</button></td>
+            <td style="font-weight: ${isUnread ? "600" : "400"};">${escapeHTML(msg.subject || (isFeedback ? "Feedback" : ""))}</td>
+            <td style="white-space: pre-wrap; max-width: 300px; font-size: 0.9rem;">${escapeHTML(msg.message || msg.feedback || "")}</td>
+            <td style="font-size: 0.8rem; color: var(--text-secondary);">${escapeHTML(dateStr)}</td>
+            <td style="white-space: nowrap;">
+              <div style="display: flex; gap: 0.35rem; align-items: center;">
+                <button type="button" class="btn btn-secondary btn-toggle-read-message" style="width: auto; max-width: none; padding: 0.3rem 0.6rem; font-size: 0.78rem; cursor: pointer;">${isUnread ? "Mark Read" : "Mark Unread"}</button>
+                <button type="button" class="btn-danger btn-delete-message">Delete</button>
+              </div>
+            </td>
           `;
+          tr.querySelector(".btn-toggle-read-message").onclick = async () => {
+            const nextRead = isUnread;
+            try {
+              await setDoc(doc(db, msg._collection || "contact_messages", msg.id), { read: nextRead }, { merge: true });
+              msg.read = nextRead;
+              updateContactUnreadUI(cachedContactMessages);
+              const q = (contactMessagesSearch && contactMessagesSearch.value ? contactMessagesSearch.value : "").toLowerCase().trim();
+              renderContactMessages(
+                q ? cachedContactMessages.filter((m) =>
+                  (m.name && m.name.toLowerCase().includes(q)) || (m.email && m.email.toLowerCase().includes(q)) ||
+                  (m.phone && m.phone.toLowerCase().includes(q)) || (m.subject && m.subject.toLowerCase().includes(q)) ||
+                  (m.message && m.message.toLowerCase().includes(q))
+                ) : cachedContactMessages
+              );
+            } catch (err) { showToast("Failed: " + err.message, "error"); }
+          };
           tr.querySelector(".btn-delete-message").onclick = () => {
             showConfirmModal("Delete Contact Message", `Delete message from "${msg.name || "Anonymous"}"?`, "Delete Message", async () => {
-              try { await deleteDoc(doc(db, "contact_messages", msg.id)); showToast("Message deleted!", "success"); loadContactMessages(); }
-              catch (err) { showToast("Failed: " + err.message, "error"); }
+              try {
+                await deleteDoc(doc(db, msg._collection || "contact_messages", msg.id));
+                showToast("Message deleted!", "success");
+                loadContactMessages();
+              } catch (err) { showToast("Failed: " + err.message, "error"); }
             });
           };
           contactMessagesTbody.appendChild(tr);
@@ -3464,6 +3598,7 @@ Thank you for being here and being part of the journey. 💛
         dashboardSection.style.display = "flex";
         switchTab("all-events");
         loadPwaInstallStats();
+        refreshUnreadContactBadge();
       }
 
       onAuthStateChanged(auth, () => updateAuthStateUI());
