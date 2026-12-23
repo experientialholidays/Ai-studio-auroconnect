@@ -1387,9 +1387,9 @@ Thank you for being here and being part of the journey. 💛
         };
       }
 
-      function openAdminEventEditor(ev) {
+      function openAdminEventEditor(ev, fromSource = "admin") {
         if (!ev || !ev.id) return;
-        window.location.href = `/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=admin`;
+        window.location.href = `/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=${encodeURIComponent(fromSource)}`;
       }
 
       function isEventMatchQuery(e, qStr) {
@@ -3596,7 +3596,8 @@ Thank you for being here and being part of the journey. 💛
         if (adminDeniedSection) adminDeniedSection.style.display = "none";
         if (dashboardTabsRow) dashboardTabsRow.style.display = "flex";
         dashboardSection.style.display = "flex";
-        switchTab("all-events");
+        const requestedTab = new URLSearchParams(window.location.search).get("tab");
+        switchTab(requestedTab === "user-profiles" ? "user-profiles" : "all-events");
         loadPwaInstallStats();
         refreshUnreadContactBadge();
       }
@@ -4456,7 +4457,7 @@ Thank you for being here and being part of the journey. 💛
             btnEdit.addEventListener("click", (e) => {
               e.stopPropagation();
               if (window.isCurrentUserBlocked) return;
-              openAdminEventEditor(ev);
+              openAdminEventEditor(ev, "admin-profiles");
             });
           }
 

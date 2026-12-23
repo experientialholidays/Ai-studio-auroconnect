@@ -940,7 +940,29 @@
         font-size: 1rem !important;
         cursor: pointer;
       }
+
+      /* Dedicated Edit-Only Mode: show only navbar, edit form, and footer */
+      html.edit-only-mode #dashboard-section {
+        display: none !important;
+      }
+      html.edit-only-mode #user-status {
+        display: none !important;
+      }
+      html.edit-only-mode #clear-form-btn {
+        display: none !important;
+      }
+      html.edit-only-mode #upload-section {
+        margin-top: 1.5rem;
+        margin-bottom: 2.5rem;
+      }
     </style>
+    <script>
+      try {
+        if (new URLSearchParams(window.location.search).has("editEvent")) {
+          document.documentElement.classList.add("edit-only-mode");
+        }
+      } catch (_e) {}
+    </script>
   </head>
   <body>
     <!-- Diagnostic Console -->
@@ -1851,7 +1873,7 @@
           <button type="button" class="btn" id="cancel-edit-btn" style="display: none; flex: 1; min-width: 120px; max-width: none; background: var(--bg); border: 1px solid var(--border); color: var(--text);">
             Cancel Edit
           </button>
-          <button type="button" onclick="confirmAndClearAllFormData()" class="btn" style="flex: 1; min-width: 130px; max-width: none; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);" title="Clear all fields and reset form draft">
+          <button type="button" id="clear-form-btn" onclick="confirmAndClearAllFormData()" class="btn" style="flex: 1; min-width: 130px; max-width: none; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);" title="Clear all fields and reset form draft">
             🗑️ Clear Form Data
           </button>
         </div>
@@ -2464,6 +2486,23 @@
       let existingMediaDimensions = [];
       let removedMediaUrlsToDelete = [];
       let editingFromAdmin = false;
+      let editingReturnSource = "dashboard";
+      let editingShouldRepost = false;
+
+      function getEditReturnTarget(source) {
+        switch (String(source || "").toLowerCase()) {
+          case "admin":
+            return { href: "/admin", label: "← Back to Admin Panel", name: "Admin Panel" };
+          case "admin-profiles":
+            return { href: "/admin?tab=user-profiles", label: "← Back to User Profiles", name: "User Profiles" };
+          case "notice-board":
+            return { href: "/?tab=notice-board", label: "← Back to Notice Board", name: "Notice Board" };
+          case "submit":
+            return { href: "/submit", label: "← Back to Submit Page", name: "Submit Page" };
+          default:
+            return { href: "/dashboard", label: "← Back to Dashboard", name: "Dashboard" };
+        }
+      }
       let editingOriginalSubmittedBy = "";
       let editingOriginalSubmitterName = "";
 
@@ -2988,15 +3027,36 @@
         const singleStatusEl = document.getElementById("single-event-status");
         if (singleStatusEl) singleStatusEl.innerHTML = "";
         
-        // Show the upload form section so the user can see they are editing
+        // Enter dedicated edit-only mode (hide dashboard & other events, keep navbar/footer)
+        document.documentElement.classList.add("edit-only-mode");
+        const dashboardEl = document.getElementById("dashboard-section");
+        if (dashboardEl) dashboardEl.style.display = "none";
+
         const uploadSection = document.getElementById("upload-section");
         if (uploadSection) {
           uploadSection.style.display = "flex";
         }
+
+        const headingEl = document.getElementById("submit-heading");
+        if (headingEl) {
+          headingEl.textContent = editingShouldRepost ? "Edit & Repost Event" : "Edit Event";
+        }
+
+        const retTarget = getEditReturnTarget(editingReturnSource);
+        if (backToAdminLink) {
+          backToAdminLink.href = retTarget.href;
+          backToAdminLink.textContent = retTarget.label;
+          backToAdminLink.style.display = "inline-flex";
+        }
         
         // Change button text and show cancel button
-        document.getElementById("submit-event-btn").textContent = "Update Event";
-        document.getElementById("cancel-edit-btn").style.display = "block";
+        document.getElementById("submit-event-btn").textContent = editingShouldRepost ? "Update & Repost Event" : "Update Event";
+        const cancelBtnEl = document.getElementById("cancel-edit-btn");
+        if (cancelBtnEl) {
+          cancelBtnEl.textContent = "Cancel";
+          cancelBtnEl.style.display = "block";
+        }
+        try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_e) {}
         
         // Fill simple inputs
         document.getElementById("ev-title").value = ev.title || "";
@@ -3307,8 +3367,11 @@
         existingMediaDimensions = [];
         removedMediaUrlsToDelete = [];
         editingFromAdmin = false;
+        editingReturnSource = "dashboard";
+        editingShouldRepost = false;
         editingOriginalSubmittedBy = "";
         editingOriginalSubmitterName = "";
+        document.documentElement.classList.remove("edit-only-mode");
         
         categoryManuallySet = false;
         if (typeof updateAutoCategory === "function") {
@@ -3320,13 +3383,22 @@
         if (uploadSection) {
           uploadSection.style.display = "none";
         }
+
+        const headingEl = document.getElementById("submit-heading");
+        if (headingEl) {
+          headingEl.textContent = "Submit an Entry";
+        }
         
         // Reset form
         const singleEventForm = document.getElementById("single-event-form");
         if (singleEventForm) singleEventForm.reset();
         
         document.getElementById("submit-event-btn").textContent = "Submit Event";
-        document.getElementById("cancel-edit-btn").style.display = "none";
+        const cancelBtnEl = document.getElementById("cancel-edit-btn");
+        if (cancelBtnEl) {
+          cancelBtnEl.textContent = "Cancel Edit";
+          cancelBtnEl.style.display = "none";
+        }
         
         document.getElementById("editing-existing-media").style.display = "none";
         document.getElementById("existing-media-list").innerHTML = "";
@@ -3377,11 +3449,9 @@
       const cancelEditBtn = document.getElementById("cancel-edit-btn");
       if (cancelEditBtn) {
         cancelEditBtn.onclick = () => {
-          const returnToAdmin = editingFromAdmin;
+          const returnTarget = getEditReturnTarget(editingReturnSource);
           exitEditMode();
-          if (returnToAdmin) {
-            window.location.href = "/admin";
-          }
+          window.location.href = returnTarget.href;
         };
       }
 
@@ -4085,7 +4155,7 @@
                   alert("⛔ Account Blocked: Your account has been restricted by an administrator from editing events.");
                   return;
                 }
-                startEditEvent(ev);
+                window.location.href = `/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=dashboard`;
               };
             }
 
@@ -4345,7 +4415,7 @@
             const selectedId = Array.from(selectedMyEvents)[0];
             const ev = loadedMyEventsMap.get(selectedId);
             if (ev) {
-              startEditEvent(ev);
+              window.location.href = `/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=dashboard`;
             } else {
               alert("Could not find event details for editing.");
             }
@@ -4680,18 +4750,25 @@
             userEmailLower === "info.experientialholidays@gmail.com" ||
             userEmailLower === "info.auroconnect@gmail.com";
 
-          // Start all checks & data fetches in parallel so the dashboard opens rapidly
+          const initialUrlParams = new URLSearchParams(window.location.search);
+          const initialEditEventId = initialUrlParams.get("editEvent");
+
+          // Start checks & data fetches in parallel; skip loading other events in edit-only mode
           const blockedPromise = checkCurrentUserBlockedStatus(currentUser);
           const profilePromise = typeof loadDashboardUserProfile === "function"
             ? loadDashboardUserProfile(currentUser)
             : Promise.resolve();
-          const initialParamsObj = getMyEventsQueryParamsObj();
-          myEventsPrefetchKey = buildMyEventsCacheKey(initialParamsObj, 0);
-          myEventsPrefetchPromise = fetchMyEventsPage(currentUser, {
-            offset: 0,
-            forceFresh: false,
-            queryParamsObj: initialParamsObj
-          }).catch(() => null);
+          if (!initialEditEventId) {
+            const initialParamsObj = getMyEventsQueryParamsObj();
+            myEventsPrefetchKey = buildMyEventsCacheKey(initialParamsObj, 0);
+            myEventsPrefetchPromise = fetchMyEventsPage(currentUser, {
+              offset: 0,
+              forceFresh: false,
+              queryParamsObj: initialParamsObj
+            }).catch(() => null);
+          } else {
+            myEventsPrefetchPromise = Promise.resolve(null);
+          }
 
           let hasAdminAccess = isStaticSuperAdmin;
           const adminPromise = (async () => {
@@ -4754,19 +4831,14 @@
             categorySelect.disabled = !dashboardIsAdmin;
           }
 
-          // Display dashboard immediately while events finish loading
-          dashboardSection.style.display = "flex";
-
           const urlParams = new URLSearchParams(window.location.search);
           const editEventId = urlParams.get("editEvent");
           const editFrom = urlParams.get("from");
+          const editRepost = urlParams.get("repost") === "1";
 
           if (editEventId) {
-            selectedMyEvents.clear();
-            if (chkMyEventsAll) chkMyEventsAll.checked = false;
-            if (myEventsBulkBar) myEventsBulkBar.style.display = "none";
-            if (tabMyEvents) tabMyEvents.classList.add("active");
-            loadMyEvents(false);
+            document.documentElement.classList.add("edit-only-mode");
+            dashboardSection.style.display = "none";
 
             try {
               const evSnap = await getDoc(doc(db, "events", editEventId));
@@ -4774,25 +4846,35 @@
                 const evData = { id: evSnap.id, ...evSnap.data() };
                 const isOwner = (evData.submittedBy || "").toLowerCase() === userEmailLower;
                 if (isOwner || hasAdminAccess) {
-                  editingFromAdmin = (editFrom === "admin" && hasAdminAccess);
+                  const normalizedFrom = (editFrom === "admin" || editFrom === "admin-profiles") && !hasAdminAccess
+                    ? "dashboard"
+                    : (editFrom || "dashboard");
+                  editingFromAdmin = (normalizedFrom === "admin" || normalizedFrom === "admin-profiles") && hasAdminAccess;
+                  editingReturnSource = normalizedFrom;
+                  editingShouldRepost = editRepost;
                   startEditEvent(evData);
-                  if (editingFromAdmin && backToAdminLink) {
-                    backToAdminLink.style.display = "inline-flex";
-                  }
                 } else {
                   exitEditMode();
+                  dashboardSection.style.display = "flex";
+                  loadMyEvents(false);
                   showToast("You do not have permission to edit that event.", "error");
                 }
               } else {
                 exitEditMode();
+                dashboardSection.style.display = "flex";
+                loadMyEvents(false);
                 showToast("Event not found for editing.", "error");
               }
             } catch (editLoadErr) {
               console.error("Failed to load editEvent:", editLoadErr);
               exitEditMode();
+              dashboardSection.style.display = "flex";
+              loadMyEvents(false);
               showToast("Failed to load event for editing.", "error");
             }
           } else {
+            document.documentElement.classList.remove("edit-only-mode");
+            dashboardSection.style.display = "flex";
             selectedMyEvents.clear();
             if (chkMyEventsAll) chkMyEventsAll.checked = false;
             if (myEventsBulkBar) myEventsBulkBar.style.display = "none";
@@ -5898,8 +5980,13 @@
             const savedEventTitle = String(eventData.title || "").trim();
 
             if (editingEventId) {
-              const shouldReturnToAdmin = editingFromAdmin;
+              const returnTarget = getEditReturnTarget(editingReturnSource);
+              const wasRepost = editingShouldRepost;
               eventData.updatedAt = nowIso;
+              if (wasRepost) {
+                eventData.lastRepostedAt = nowIso;
+                eventData.noticeBoardRepostCount = increment(1);
+              }
               await setDoc(doc(db, "events", editingEventId), eventData, { merge: true });
               if (removedMediaUrlsToDelete.length > 0 && typeof window.deleteAuroStorageUrls === "function") {
                 const cleanupBatch = removedMediaUrlsToDelete.slice();
@@ -5908,25 +5995,24 @@
               }
               
               const updateMsg = savedEventTitle
-                ? `"${savedEventTitle}" has been updated and pinned on the Notice Board.`
+                ? (wasRepost
+                    ? `"${savedEventTitle}" has been updated and reposted to the Notice Board.`
+                    : `"${savedEventTitle}" has been updated and pinned on the Notice Board.`)
                 : "Your event has been updated and pinned on the Notice Board.";
               if (typeof window.showNoticePinnedNotification === "function") {
                 window.showNoticePinnedNotification({
                   inlineEl: singleEventStatus,
-                  title: shouldReturnToAdmin ? "Event Updated & Pinned" : "Event Updated & Pinned",
-                  message: shouldReturnToAdmin ? `${updateMsg} Returning to Admin Panel...` : updateMsg,
+                  title: wasRepost ? "Event Updated & Reposted" : "Event Updated & Pinned",
+                  message: `${updateMsg} Returning to ${returnTarget.name}...`,
                   pinnerName: displayedPinnerName,
-                  actionHref: shouldReturnToAdmin ? "" : "/?tab=notice-board",
-                  actionText: shouldReturnToAdmin ? "" : "View on Notice Board →"
+                  actionHref: "",
+                  actionText: ""
                 });
               } else {
-                singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully updated &amp; pinned event.</span>`;
+                singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully updated &amp; pinned event. Returning to ${returnTarget.name}...</span>`;
                 showToast(`${updateMsg} Pinned by ${displayedPinnerName}.`, "success");
               }
-              exitEditMode();
-              if (shouldReturnToAdmin) {
-                setTimeout(() => { window.location.href = "/admin"; }, 1400);
-              }
+              setTimeout(() => { window.location.href = returnTarget.href; }, 1200);
             } else {
               eventData.submittedBy = currentUser ? currentUser.email : "";
               eventData.submittedAt = nowIso;

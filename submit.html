@@ -4051,7 +4051,7 @@
               const docId = btn.getAttribute("data-id");
               const targetEv = events.find((item) => item.id === docId);
               if (targetEv) {
-                startEditEvent(targetEv);
+                window.location.href = `/dashboard?editEvent=${encodeURIComponent(targetEv.id)}&from=submit`;
               }
             };
           });
@@ -4482,7 +4482,7 @@
               const docId = btn.getAttribute("data-id");
               const targetEv = events.find((item) => item.id === docId);
               if (targetEv) {
-                startEditEvent(targetEv);
+                window.location.href = `/dashboard?editEvent=${encodeURIComponent(targetEv.id)}&from=admin`;
               }
             };
           });
@@ -5289,10 +5289,7 @@
         editBtn.className = "btn-edit-repost";
         editBtn.textContent = "✏️ Edit & Repost";
         editBtn.onclick = () => {
-          startEditEvent(ev);
-          editingFromRepost = true;
-          const heading = document.getElementById("submit-heading");
-          if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+          window.location.href = `/dashboard?editEvent=${encodeURIComponent(ev.id)}&from=submit&repost=1`;
         };
         actionsDiv.appendChild(editBtn);
 
