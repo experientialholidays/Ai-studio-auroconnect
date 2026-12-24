@@ -95,10 +95,10 @@
 
     .header h1, .header .header-brand-title { 
         margin: 0 !important; 
-        font-size: 1.375rem !important; 
+        font-size: clamp(1.16rem, 3.6vw, 1.35rem) !important; 
         font-weight: 700 !important;
         color: var(--text) !important; 
-        line-height: 1 !important; 
+        line-height: 1.08 !important; 
         font-family: inherit !important;
     }
 

@@ -671,7 +671,7 @@ function formatEventHTML(data) {
   if (data.audience) row1Parts.push(`\u{1F4A1} ${data.audience}`);
   if (data.cost) row1Parts.push(`\u{1F4B0} ${data.cost}`);
   const row1 = row1Parts.join(" | ");
-  return `<a href="/event/${slug}" target="_blank" style="text-decoration: none; color: inherit; display: block; margin-bottom: 16px; border-radius: 16px;"><div style="border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); font-family: inherit; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: all 0.2s ease;"><div style="padding: 20px; display: flex; flex-direction: column; flex-grow: 1;"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; width: 100%;"><div style="display: flex; gap: 6px;"><span style="background: ${badgeBg}; color: ${badgeColor}; font-size: 0.725rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 99px;">${badgeLabel}</span></div><div style="color: #10b981; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(16, 185, 129, 0.08);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg></div></div><h4 style="margin: 0 0 4px 0; font-size: 1.15rem; font-weight: 800; color: var(--text); line-height: 1.35; letter-spacing: -0.025em; padding: 0;">${eventTitle}</h4><div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px;"><div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;">${row1}</div></div></div></div></a>`;
+  return `<a href="/event/${slug}" target="_blank" style="text-decoration: none; color: inherit; display: block; margin-bottom: 16px; border-radius: 16px;"><div style="border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); font-family: inherit; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: all 0.2s ease;"><div style="padding: 16px; display: flex; flex-direction: column; flex-grow: 1;"><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; width: 100%;"><div style="display: flex; gap: 6px;"><span style="background: ${badgeBg}; color: ${badgeColor}; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 99px;">${badgeLabel}</span></div><div style="color: #10b981; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(16, 185, 129, 0.08);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg></div></div><h4 style="margin: 0 0 4px 0; font-size: 0.98rem; font-weight: 800; color: var(--text); line-height: 1.3; letter-spacing: -0.02em; padding: 0;">${eventTitle}</h4><div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 2px;"><div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); font-weight: 500;">${row1}</div></div></div></div></a>`;
 }
 function escapeAttr(str) {
   if (!str) return "";
@@ -894,8 +894,8 @@ function formatCategorizedEvents(rawEvents, introText, showDailyPrompt = true, s
       resultChunks.push("\u{1F4A1} **There are Daily Events Happening, would you like to see?**");
       resultChunks.push(`
 <div style="margin-top: 12px; display: flex; gap: 8px;">
-  <a href="#SHOWDAILY" style="display: inline-block; padding: 8px 18px; background-color: var(--accent); color: white; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.85rem; border: 1px solid var(--accent); cursor: pointer; text-align: center;">Yes, show daily events</a>
-  <a href="#NODAILY" style="display: inline-block; padding: 8px 18px; background-color: transparent; color: var(--text-secondary); border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.85rem; border: 1px solid var(--border); cursor: pointer; text-align: center;">No, thanks</a>
+  <a href="#SHOWDAILY" style="display: inline-block; padding: 7px 16px; background-color: var(--accent); color: white; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.8rem; border: 1px solid var(--accent); cursor: pointer; text-align: center;">Yes, show daily events</a>
+  <a href="#NODAILY" style="display: inline-block; padding: 7px 16px; background-color: transparent; color: var(--text-secondary); border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 0.8rem; border: 1px solid var(--border); cursor: pointer; text-align: center;">No, thanks</a>
 </div>
 `);
     } else {
@@ -3751,16 +3751,16 @@ async function createServer() {
     const ssrHeader = `
       <div class="sheet-main-header-content" style="width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 2px 0 6px; box-sizing: border-box;">
         <div class="ec-topbar" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 2px;">
-          <span class="ec-type" style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--accent);">${typeLabel}</span>
-          <span class="ec-date" style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">${categoryLabel}</span>
+          <span class="ec-type" style="font-weight: 700; font-size: 0.68rem; text-transform: uppercase; color: var(--accent);">${typeLabel}</span>
+          <span class="ec-date" style="font-size: 0.68rem; font-weight: 600; color: var(--text-secondary);">${categoryLabel}</span>
         </div>
-        <h1 style="margin: 4px 0; font-size: 1.25rem; font-weight: 800; line-height: 1.35; color: var(--text); text-align: center;">${title}</h1>
+        <h1 style="margin: 4px 0; font-size: 1.04rem; font-weight: 800; line-height: 1.3; color: var(--text); text-align: center;">${title}</h1>
         ${
           datesDisplay || displayTimes || venue
             ? `<div class="ec-below-title" style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border);">
-                ${datesDisplay ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">📅 Date / Days: <strong>${escapeHtml(datesDisplay)}</strong></div>` : ""}
-                ${displayTimes ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">🕒 Time: <strong>${escapeHtml(displayTimes)}</strong></div>` : ""}
-                ${venue ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;">📍 Location: <strong>${venue}</strong></div>` : ""}
+                ${datesDisplay ? `<div style="font-size: 0.82rem; line-height: 1.35; text-align: left;">📅 Date / Days: <strong>${escapeHtml(datesDisplay)}</strong></div>` : ""}
+                ${displayTimes ? `<div style="font-size: 0.82rem; line-height: 1.35; text-align: left;">🕒 Time: <strong>${escapeHtml(displayTimes)}</strong></div>` : ""}
+                ${venue ? `<div style="font-size: 0.82rem; line-height: 1.35; text-align: left;">📍 Location: <strong>${venue}</strong></div>` : ""}
               </div>`
             : ""
         }
