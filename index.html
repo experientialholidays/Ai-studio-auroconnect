@@ -255,7 +255,7 @@
         max-width: 85%;
         padding: 0.5rem 0.85rem;
         border-radius: 1.1rem;
-        font-size: clamp(0.88rem, 0.85rem + 0.15vw, 0.92rem);
+        font-size: clamp(0.95rem, 0.92rem + 0.2vw, 1.04rem);
         line-height: 1.45;
         word-wrap: break-word;
         box-sizing: border-box;
@@ -315,7 +315,7 @@
     /* EVENT CARD 3-SEGMENT STYLE (EARTHY AUROVILLE THEME) */
     .event-card {
         color: var(--text);
-        font-size: clamp(0.86rem, 0.83rem + 0.15vw, 0.9rem);
+        font-size: clamp(0.92rem, 0.88rem + 0.2vw, 1rem);
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -357,7 +357,7 @@
     .ec-segment.ec-below-title {
         background: #EEF2ED;
         padding: 8px 14px;
-        font-size: 0.8rem;
+        font-size: clamp(0.86rem, 0.83rem + 0.16vw, 0.94rem);
         font-weight: 500;
         color: #26332A;
     }
@@ -387,13 +387,13 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        font-size: 0.68rem;
+        font-size: clamp(0.74rem, 0.71rem + 0.12vw, 0.79rem);
         width: 100%;
     }
     .ec-type {
         font-weight: 600;
         text-transform: uppercase;
-        font-size: 0.67rem;
+        font-size: clamp(0.72rem, 0.69rem + 0.1vw, 0.77rem);
         letter-spacing: 0.05em;
         color: #6E5D4F; /* Darker segment 1 text */
     }
@@ -408,7 +408,7 @@
     .ec-date {
         font-weight: 600;
         text-transform: uppercase;
-        font-size: 0.67rem;
+        font-size: clamp(0.72rem, 0.69rem + 0.1vw, 0.77rem);
         letter-spacing: 0.04em;
         color: #6E5D4F; /* Darker segment 1 text */
     }
@@ -418,7 +418,7 @@
         }
     }
     .ec-title-segment strong {
-        font-size: clamp(0.94rem, 0.9rem + 0.2vw, 1rem);
+        font-size: clamp(1rem, 0.96rem + 0.24vw, 1.1rem);
         font-weight: 700;
         color: #3D2314 !important; /* Deep Chestnut matching Segment 1 color tone */
         display: block;
@@ -474,7 +474,7 @@
 
 
 
-    .bot h3 { color: var(--accent); font-size: clamp(0.92rem, 0.88rem + 0.2vw, 0.98rem); font-weight: 700; margin-top: 0.9rem; margin-bottom: 0.25rem; line-height: 1.3; }
+    .bot h3 { color: var(--accent); font-size: clamp(1rem, 0.95rem + 0.28vw, 1.14rem); font-weight: 700; margin-top: 0.9rem; margin-bottom: 0.25rem; line-height: 1.3; }
     .bot hr { border-top: 1px solid var(--border); margin: 1.25rem 0; }
 
     .header button {
@@ -518,12 +518,10 @@
         display: block;
     }
     .three-dots {
-        background: none !important;
-        border: none !important;
-        font-size: 1.5rem !important;
+        background: none;
+        border: none;
         cursor: pointer;
         color: var(--text);
-        padding: 0 10px !important;
     }
 
     /* COMPACT DISCLAIMER */
@@ -591,7 +589,7 @@
         color: var(--text);
         padding: 0.4rem 0.85rem;
         border-radius: 1.25rem;
-        font-size: 0.8rem;
+        font-size: clamp(0.84rem, 0.81rem + 0.14vw, 0.9rem);
         font-weight: 500;
         cursor: pointer;
         transition: all 0.2s ease;
@@ -623,7 +621,7 @@
         width: 100%;
     }
     .savitri-card-header {
-        font-size: 0.68rem;
+        font-size: clamp(0.73rem, 0.7rem + 0.12vw, 0.78rem);
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
@@ -646,14 +644,14 @@
         }
     }
     .savitri-quote-text {
-        font-size: clamp(0.88rem, 0.85rem + 0.15vw, 0.92rem);
+        font-size: clamp(0.94rem, 0.91rem + 0.2vw, 1.02rem);
         line-height: 1.5;
         color: var(--text);
         font-style: italic;
         margin-bottom: 0.45rem;
     }
     .savitri-author-citation {
-        font-size: 0.68rem;
+        font-size: clamp(0.73rem, 0.7rem + 0.12vw, 0.78rem);
         font-weight: 600;
         color: var(--text-secondary);
         font-family: 'Inter', sans-serif;
@@ -667,7 +665,7 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.55rem 0.9rem;
-        font-size: 0.82rem;
+        font-size: clamp(0.86rem, 0.83rem + 0.14vw, 0.92rem);
         color: var(--text-secondary);
         font-style: italic;
         margin-top: 0.25rem;
@@ -817,7 +815,7 @@
         border-radius: 99px;
         background: var(--bg);
         color: var(--text);
-        font-size: 0.84rem;
+        font-size: clamp(0.88rem, 0.85rem + 0.14vw, 0.94rem);
         font-family: inherit;
         outline: none;
     }
@@ -830,7 +828,7 @@
         color: var(--text);
         border-radius: 99px;
         padding: 0.48rem 0.9rem;
-        font-size: 0.78rem;
+        font-size: clamp(0.82rem, 0.79rem + 0.12vw, 0.86rem);
         font-weight: 600;
         font-family: inherit;
         cursor: pointer;
@@ -941,7 +939,7 @@
         gap: 0.1rem;
     }
     .notice-submitter-name {
-        font-size: clamp(0.84rem, 0.81rem + 0.15vw, 0.9rem);
+        font-size: clamp(0.9rem, 0.86rem + 0.2vw, 1rem);
         font-weight: 700;
         line-height: 1.25;
         color: var(--accent);
@@ -951,7 +949,7 @@
         text-overflow: ellipsis;
     }
     .notice-post-submeta {
-        font-size: 0.68rem;
+        font-size: clamp(0.74rem, 0.71rem + 0.1vw, 0.78rem);
         color: var(--text-secondary);
         white-space: nowrap;
         overflow: hidden;
@@ -1224,7 +1222,7 @@
         flex-direction: column;
     }
     .notice-post-title {
-        font-size: clamp(0.96rem, 0.92rem + 0.22vw, 1.04rem);
+        font-size: clamp(1.04rem, 0.98rem + 0.28vw, 1.16rem);
         font-weight: 800;
         color: var(--text);
         line-height: 1.3;
@@ -1246,7 +1244,7 @@
         min-width: 0;
     }
     .notice-schedule-line {
-        font-size: 0.82rem;
+        font-size: clamp(0.88rem, 0.85rem + 0.16vw, 0.96rem);
         font-weight: 600;
         color: var(--accent);
         line-height: 1.4;
@@ -1254,7 +1252,7 @@
         word-break: break-word;
     }
     .notice-location-line {
-        font-size: 0.81rem;
+        font-size: clamp(0.87rem, 0.84rem + 0.16vw, 0.94rem);
         font-weight: 500;
         color: var(--text);
         line-height: 1.4;
@@ -1275,7 +1273,7 @@
         border-top: 1px solid var(--border);
     }
     .notice-post-desc {
-        font-size: clamp(0.86rem, 0.83rem + 0.14vw, 0.9rem);
+        font-size: clamp(0.92rem, 0.89rem + 0.18vw, 1rem);
         color: var(--text);
         line-height: 1.45;
         white-space: pre-line;
@@ -1287,7 +1285,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0.2rem 0.45rem;
-        font-size: 0.76rem;
+        font-size: clamp(0.81rem, 0.78rem + 0.14vw, 0.86rem);
         font-weight: 500;
         color: var(--text-secondary);
         line-height: 1.4;
@@ -1372,7 +1370,7 @@
         color: #ffffff !important;
         text-decoration: none !important;
         font-weight: 700;
-        font-size: 0.88rem;
+        font-size: clamp(0.92rem, 0.89rem + 0.16vw, 0.98rem);
         padding: 0.48rem 1.15rem;
         border-radius: 1.5rem;
         box-shadow: 0 2px 8px var(--shadow);
@@ -1386,7 +1384,7 @@
         text-align: center;
         padding: 3rem 1.25rem;
         color: var(--text-secondary);
-        font-size: 0.88rem;
+        font-size: clamp(0.92rem, 0.89rem + 0.16vw, 0.98rem);
     }
 
     /* Expandable Image Lightbox — sized to image with frosted theme backdrop */
@@ -1487,7 +1485,7 @@
         border: 1px solid var(--border);
         border-radius: 99px;
         padding: 0.35rem 0.9rem;
-        font-size: 0.82rem;
+        font-size: 0.86rem;
         font-weight: 500;
         text-align: center;
         max-width: 90vw;
@@ -1553,14 +1551,14 @@
     }
     .notice-del-title {
         margin: 0;
-        font-size: 0.98rem;
+        font-size: 1.02rem;
         font-weight: 700;
         color: var(--text);
         line-height: 1.3;
     }
     .notice-del-text {
         margin: 0;
-        font-size: 0.86rem;
+        font-size: 0.9rem;
         color: var(--text-secondary);
         line-height: 1.48;
         word-break: break-word;
@@ -1617,47 +1615,7 @@
         opacity: 0.9;
     }
 
-    /* Compact main-page header & footer while preserving crisp section borders */
-    body .header {
-        padding: 0.28rem clamp(0.6rem, 2.5vw, 1.25rem) !important;
-        min-height: 0 !important;
-        flex-shrink: 0 !important;
-    }
-    body .header-title-group {
-        gap: 0.1rem !important;
-    }
-    body .header-logo-link {
-        gap: 0.45rem !important;
-    }
-    body .header-logo-img {
-        width: 28px !important;
-        height: 28px !important;
-    }
-    body .header h1,
-    body .header .header-brand-title {
-        font-size: clamp(1.16rem, 3.6vw, 1.35rem) !important;
-        line-height: 1.08 !important;
-    }
-    body .header .coffee-btn {
-        padding: 0.28rem 0.72rem !important;
-        font-size: 0.78rem !important;
-        gap: 0.3rem !important;
-    }
-    @media (max-width: 440px) {
-        body .header .coffee-btn {
-            padding: 0 !important;
-            width: 30px !important;
-            height: 30px !important;
-        }
-        body .header .coffee-icon {
-            font-size: 0.95rem !important;
-        }
-    }
-    body .header .three-dots {
-        font-size: 1.3rem !important;
-        line-height: 1 !important;
-        padding: 0 0.35rem !important;
-    }
+    /* Header styling is unified in common.js across all pages. Footer kept compact on main page. */
     body .disclaimer {
         flex-shrink: 0 !important;
         margin-top: 0 !important;
@@ -1709,7 +1667,7 @@
     <main id="chat-window">
         <div id="welcome-message-bubble" class="msg bot">
             <div class="msg-content">
-                <h1 style="margin: 0 0 0.4rem 0; font-size: clamp(0.95rem, 0.91rem + 0.2vw, 1rem); color: var(--accent); line-height: 1.35;">Discover, Explore &amp; Navigate Auroville</h1>
+                <h1 style="margin: 0 0 0.4rem 0; font-size: clamp(1.02rem, 0.97rem + 0.28vw, 1.15rem); color: var(--accent); line-height: 1.35;">Discover, Explore &amp; Navigate Auroville</h1>
                 <p>🌟 Welcome to Auroville Explorer! 🌟</p>
                 <p>I am your AI companion, here to help you explore and experience Auroville. 🌿✨</p>
                 <p>Auroville is a place to experience yourself and the world differently—to grow, create, and connect.</p>

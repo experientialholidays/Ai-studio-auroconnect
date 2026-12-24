@@ -75,7 +75,9 @@
     /* Common Header Styles to ensure identical layout on all pages */
     .header { 
         background: var(--surface) !important; 
-        padding: 1rem 1.875rem !important; 
+        padding: 0.32rem clamp(0.6rem, 2.5vw, 1.25rem) !important; 
+        min-height: 0 !important;
+        flex-shrink: 0 !important;
         border-bottom: 0.0625rem solid var(--border) !important; 
         display: flex !important; 
         justify-content: space-between !important; 
@@ -90,12 +92,12 @@
     .header-title-group {
         display: flex !important;
         flex-direction: column !important;
-        gap: 0.4rem !important;
+        gap: 0.1rem !important;
     }
 
     .header h1, .header .header-brand-title { 
         margin: 0 !important; 
-        font-size: clamp(1.16rem, 3.6vw, 1.35rem) !important; 
+        font-size: clamp(1.16rem, 1.08rem + 0.55vw, 1.4rem) !important; 
         font-weight: 700 !important;
         color: var(--text) !important; 
         line-height: 1.08 !important; 
@@ -107,12 +109,12 @@
         color: inherit !important;
         display: flex !important;
         align-items: center !important;
-        gap: 0.65rem !important;
+        gap: 0.45rem !important;
     }
 
     .header-logo-img {
-        width: 38px !important;
-        height: 38px !important;
+        width: clamp(28px, 24px + 1vw, 34px) !important;
+        height: clamp(28px, 24px + 1vw, 34px) !important;
         border-radius: 50% !important;
         object-fit: cover !important;
         border: 1.5px solid var(--border) !important;
@@ -129,14 +131,14 @@
     .coffee-btn {
         background: linear-gradient(135deg, #FFDD00 0%, #FFBE00 100%) !important;
         color: #111111 !important;
-        padding: 0.5rem 1.1rem !important;
+        padding: 0.3rem 0.78rem !important;
         border-radius: 50px !important;
         text-decoration: none !important;
         font-weight: 700 !important;
-        font-size: 0.85rem !important;
+        font-size: clamp(0.76rem, 0.72rem + 0.18vw, 0.84rem) !important;
         display: inline-flex !important;
         align-items: center !important;
-        gap: 0.45rem !important;
+        gap: 0.32rem !important;
         box-shadow: 0 3px 10px rgba(255, 221, 0, 0.25) !important;
         transition: all 0.2s ease-in-out !important;
         white-space: nowrap !important;
@@ -156,7 +158,7 @@
 
     .coffee-icon {
         display: inline-block !important;
-        font-size: 1rem !important;
+        font-size: clamp(0.9rem, 0.86rem + 0.15vw, 0.98rem) !important;
     }
 
     .coffee-text {
@@ -166,18 +168,18 @@
     /* Responsive adjustments for narrow screens */
     @media (max-width: 520px) {
         .header {
-            padding: 0.75rem 1rem !important;
+            padding: 0.28rem 0.65rem !important;
         }
         .coffee-btn {
-            padding: 0.45rem 0.85rem !important;
-            font-size: 0.8rem !important;
+            padding: 0.28rem 0.68rem !important;
+            font-size: 0.76rem !important;
         }
     }
     @media (max-width: 440px) {
         .coffee-btn {
             padding: 0 !important;
-            width: 36px !important;
-            height: 36px !important;
+            width: 30px !important;
+            height: 30px !important;
             border-radius: 50% !important;
             display: inline-flex !important;
             align-items: center !important;
@@ -187,13 +189,13 @@
             display: none !important;
         }
         .coffee-icon {
-            font-size: 1.15rem !important;
+            font-size: 0.95rem !important;
             margin: 0 !important;
         }
     }
 
     .dropdown { position: relative; display: inline-block; z-index: 1001; }
-    .three-dots { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text); padding: 0 0.5rem; }
+    .three-dots { background: none !important; border: none !important; font-size: clamp(1.3rem, 1.22rem + 0.25vw, 1.45rem) !important; line-height: 1 !important; cursor: pointer; color: var(--text); padding: 0 0.35rem !important; }
     .dropdown-content { display: none; position: absolute; right: 0; background-color: var(--surface); min-width: 160px; box-shadow: 0px 10px 25px rgba(0,0,0,0.18); border: 1px solid var(--border); border-radius: 8px; z-index: 99999 !important; padding: 0.5rem 0; }
     .dropdown-content a, .dropdown-content button { color: var(--text); padding: 0.5rem 1rem; text-decoration: none; display: block; background: none; border: none; width: 100%; text-align: left; font-family: inherit; font-size: 0.9rem; cursor: pointer; }
     .dropdown-content a:hover, .dropdown-content button:hover { background-color: var(--bg); }
