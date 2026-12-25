@@ -1116,6 +1116,7 @@
     .notice-media-stage {
         position: relative;
         width: 100%;
+        max-height: min(72vh, 620px);
         margin: 0.55rem 0 0;
         background: var(--bg);
         border-top: 1px solid var(--border);
@@ -1124,6 +1125,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
+    }
+    .notice-media-stage.is-loading {
+        min-height: 180px;
     }
     .notice-media-stage.is-loading::before {
         content: "";
@@ -1140,6 +1144,7 @@
     }
     .notice-img-btn {
         width: 100%;
+        max-height: min(72vh, 620px);
         background: transparent;
         border: none;
         padding: 0;
@@ -1153,10 +1158,12 @@
     }
     .notice-stage-img {
         display: block;
-        width: auto;
+        width: 100%;
         max-width: 100%;
         height: auto;
-        max-height: 78vh;
+        max-height: min(72vh, 620px);
+        object-fit: contain;
+        object-position: center;
         background: transparent;
         opacity: 0;
         transition: opacity 0.22s ease;
@@ -3429,9 +3436,10 @@
                 const applyDims = (idx) => {
                     const d = mediaDims[idx];
                     if (d && d.width > 0 && d.height > 0) {
-                        stage.style.aspectRatio = `${d.width} / ${d.height}`;
-                        imgEl.width = d.width;
-                        imgEl.height = d.height;
+                        // Only reserve aspect-ratio while loading; cap extreme portrait ratios to avoid giant blank boxes
+                        const ratio = d.width / d.height;
+                        const clampedRatio = Math.max(0.75, Math.min(2.5, ratio));
+                        stage.style.aspectRatio = `${clampedRatio}`;
                     } else {
                         stage.style.aspectRatio = "";
                     }
@@ -3461,6 +3469,7 @@
                 const markLoaded = () => {
                     imgEl.classList.add("is-loaded");
                     stage.classList.remove("is-loading");
+                    stage.style.aspectRatio = "";
                 };
                 imgEl.addEventListener("load", markLoaded);
                 imgEl.addEventListener("error", markLoaded);

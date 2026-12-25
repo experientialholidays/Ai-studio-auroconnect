@@ -2067,11 +2067,12 @@
             <input type="text" id="profile-display-name-input" maxlength="100" placeholder="Your display name" style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
           </div>
           <div style="display: flex; flex-direction: column; gap: 0.35rem;">
-            <label for="profile-avatar-url-input" style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Profile Image (upload or paste link)</label>
-            <div style="display: flex; gap: 0.45rem; align-items: center;">
-              <input type="url" id="profile-avatar-url-input" placeholder="https://example.com/your-photo.jpg" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
+            <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Profile Photo</label>
+            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <input type="hidden" id="profile-avatar-url-input" />
               <input type="file" id="profile-avatar-file-input" accept="image/*" style="display: none;" />
-              <button type="button" class="btn btn-secondary" id="btn-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.8rem; font-size: 0.84rem; white-space: nowrap; cursor: pointer;">Upload Photo</button>
+              <button type="button" class="btn btn-secondary" id="btn-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.9rem; font-size: 0.84rem; white-space: nowrap; cursor: pointer;">Upload Photo</button>
+              <button type="button" class="btn" id="btn-remove-profile-avatar" style="display: none; width: auto; max-width: none; padding: 0.5rem 0.8rem; font-size: 0.82rem; white-space: nowrap; cursor: pointer; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);">Remove</button>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
@@ -2263,6 +2264,8 @@
       const auth = getAuth(app);
       const storage = getStorage(app);
       const db = getFirestore(app);
+      // Expose storage helpers for the profile card script outside this module scope
+      window._auroStorageApi = { storage, storageRef, uploadBytes, getDownloadURL };
 
 
 
@@ -6266,9 +6269,13 @@
 
       function renderProfileAvatarPreview(name, avatarUrl) {
         const box = document.getElementById("profile-avatar-preview");
+        const removeBtn = document.getElementById("btn-remove-profile-avatar");
         if (!box) return;
         const cleanUrl = String(avatarUrl || "").trim();
         const initials = getProfileInitials(name);
+        if (removeBtn) {
+          removeBtn.style.display = /^https?:\/\//i.test(cleanUrl) ? "inline-flex" : "none";
+        }
         if (/^https?:\/\//i.test(cleanUrl)) {
           box.innerHTML = "";
           const img = document.createElement("img");
@@ -6359,7 +6366,62 @@
       }
 
       const btnUploadProfileAvatar = document.getElementById("btn-upload-profile-avatar");
+      const btnRemoveProfileAvatar = document.getElementById("btn-remove-profile-avatar");
       const profileAvatarFileInput = document.getElementById("profile-avatar-file-input");
+
+      async function persistProfileAvatarChange(currentUser, nextAvatarUrl, successMsg) {
+        const nameInput = document.getElementById("profile-display-name-input");
+        const statusEl = document.getElementById("profile-save-status");
+        const displayName = nameInput ? nameInput.value.trim() : "";
+        const token = await currentUser.getIdToken();
+        const payload = {
+          avatarUrl: nextAvatarUrl,
+          accountName: currentUser.displayName || ""
+        };
+        if (displayName) payload.displayName = displayName;
+        const res = await fetch("/api/user-profile", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || "Could not save profile photo.");
+        }
+        applyProfileToUI(data.profile, currentUser);
+        if (statusEl) {
+          statusEl.style.color = "#15803d";
+          statusEl.textContent = successMsg;
+          setTimeout(() => { statusEl.textContent = ""; }, 3500);
+        }
+      }
+
+      if (btnRemoveProfileAvatar) {
+        btnRemoveProfileAvatar.addEventListener("click", async () => {
+          const currentUser = getCurrentUser();
+          const statusEl = document.getElementById("profile-save-status");
+          if (!currentUser) return;
+          btnRemoveProfileAvatar.disabled = true;
+          if (statusEl) {
+            statusEl.style.color = "var(--text-secondary)";
+            statusEl.textContent = "Removing photo...";
+          }
+          try {
+            await persistProfileAvatarChange(currentUser, "", "Profile photo removed.");
+          } catch (err) {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = err && err.message ? err.message : "Could not remove photo.";
+            }
+          } finally {
+            btnRemoveProfileAvatar.disabled = false;
+          }
+        });
+      }
+
       if (btnUploadProfileAvatar && profileAvatarFileInput) {
         btnUploadProfileAvatar.addEventListener("click", () => {
           const currentUser = getCurrentUser();
@@ -6395,6 +6457,13 @@
             }
             return;
           }
+          if (!window._auroStorageApi || !window._auroStorageApi.storage) {
+            if (statusEl) {
+              statusEl.style.color = "#dc2626";
+              statusEl.textContent = "Storage is still initializing. Please refresh and try again.";
+            }
+            return;
+          }
           btnUploadProfileAvatar.disabled = true;
           const prevLabel = btnUploadProfileAvatar.textContent;
           btnUploadProfileAvatar.textContent = "Uploading...";
@@ -6405,16 +6474,13 @@
           try {
             const { url, meta } = await window.AuroImageOptimizer.uploadProfileAvatar(
               file,
-              { storage, storageRef, uploadBytes, getDownloadURL },
+              window._auroStorageApi,
               { uploadedBy: currentUser.email.toLowerCase() }
             );
             if (avatarInput) avatarInput.value = url;
             renderProfileAvatarPreview(nameInput ? nameInput.value : "", url);
-            if (statusEl) {
-              const sizeStr = window.AuroImageOptimizer.formatBytes(meta.size);
-              statusEl.style.color = "#15803d";
-              statusEl.textContent = `Photo resized (${meta.width}×${meta.height}, ${sizeStr}). Click Save Profile to apply.`;
-            }
+            const sizeStr = window.AuroImageOptimizer.formatBytes(meta.size);
+            await persistProfileAvatarChange(currentUser, url, `Photo saved (${meta.width}×${meta.height}, ${sizeStr}).`);
           } catch (err) {
             if (statusEl) {
               statusEl.style.color = "#dc2626";

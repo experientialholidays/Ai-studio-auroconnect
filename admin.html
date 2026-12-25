@@ -1100,15 +1100,16 @@
           </div>
 
           <div class="admin-tool-card" id="admin-user-profiles-card" style="display: flex; flex-direction: column;">
-            <h3>🖼️ User Email Image Links &amp; Names</h3>
-            <p>Associate a profile image link (and optional display name) with any user email address. All name changes remain stored in the database with timestamps.</p>
+            <h3>🖼️ User Profile Photos &amp; Names</h3>
+            <p>Upload a profile photo (and optional display name) for any user email address. All name changes remain stored in the database with timestamps.</p>
             <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: auto;">
               <input type="email" id="admin-profile-email-input" placeholder="user@example.com" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
               <input type="text" id="admin-profile-name-input" placeholder="Optional display name (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-              <div style="display: flex; gap: 0.45rem; width: 100%; flex-wrap: wrap;">
-                <input type="url" id="admin-profile-avatar-input" placeholder="https://example.com/user-image.jpg" style="flex: 1; min-width: 160px; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+              <div style="display: flex; gap: 0.45rem; width: 100%; flex-wrap: wrap; align-items: center;">
+                <input type="hidden" id="admin-profile-avatar-input" />
                 <input type="file" id="admin-profile-avatar-file-input" accept="image/*" style="display: none;" />
-                <button type="button" class="btn btn-secondary" id="btn-admin-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.8rem; font-size: 0.84rem; cursor: pointer;">Upload Photo</button>
+                <button type="button" class="btn btn-secondary" id="btn-admin-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.85rem; font-size: 0.84rem; cursor: pointer;">Upload Photo</button>
+                <button type="button" class="btn" id="btn-admin-remove-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.75rem; font-size: 0.82rem; cursor: pointer; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);">Clear Photo</button>
                 <button type="button" class="btn btn-primary" id="btn-admin-save-profile" style="width: auto; max-width: none; padding: 0.5rem 0.95rem; font-size: 0.88rem; cursor: pointer;">Save</button>
               </div>
               <div id="admin-profile-save-status" style="font-size: 0.83rem; min-height: 1.1rem;"></div>
@@ -4269,7 +4270,19 @@ Thank you for being here and being part of the journey. 💛
       }
 
       const btnAdminUploadProfileAvatar = document.getElementById("btn-admin-upload-profile-avatar");
+      const btnAdminRemoveProfileAvatar = document.getElementById("btn-admin-remove-profile-avatar");
       const adminProfileAvatarFileInput = document.getElementById("admin-profile-avatar-file-input");
+      if (btnAdminRemoveProfileAvatar) {
+        btnAdminRemoveProfileAvatar.addEventListener("click", () => {
+          const avatarInput = document.getElementById("admin-profile-avatar-input");
+          const statusEl = document.getElementById("admin-profile-save-status");
+          if (avatarInput) avatarInput.value = "";
+          if (statusEl) {
+            statusEl.style.color = "var(--text-secondary)";
+            statusEl.textContent = "Photo cleared. Click Save to apply.";
+          }
+        });
+      }
       if (btnAdminUploadProfileAvatar && adminProfileAvatarFileInput) {
         btnAdminUploadProfileAvatar.addEventListener("click", () => {
           const currentUser = getCurrentUser();
