@@ -1,9 +1,66 @@
 import { Router } from "express";
-import { getAuth } from "firebase-admin/auth";
+import dns from "dns/promises";
+import net from "net";
 import * as cheerio from "cheerio";
-import { FieldValue } from "firebase-admin/firestore";
-import { ai, verifyAuthToken, db, isUserAdmin } from "./firebase-ai.js";
+import { ai, verifyAuthToken, isUserAdmin } from "./firebase-ai.js";
 import { splitIntoChunks } from "./knowledge.js";
+
+const SCRAPER_MAX_BYTES = 5 * 1024 * 1024;
+const SCRAPER_MAX_REDIRECTS = 3;
+
+function isPrivateOrReservedIp(ip: string): boolean {
+  const family = net.isIP(ip);
+  if (family === 4) {
+    const parts = ip.split(".").map((n) => parseInt(n, 10));
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return true;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (family === 6) {
+    const lower = ip.toLowerCase();
+    if (lower === "::" || lower === "::1") return true;
+    if (lower.startsWith("fc") || lower.startsWith("fd")) return true;
+    if (lower.startsWith("fe80:") || lower.startsWith("fe9") || lower.startsWith("fea") || lower.startsWith("feb")) return true;
+    if (lower.startsWith("::ffff:")) {
+      return isPrivateOrReservedIp(lower.slice(7));
+    }
+    return false;
+  }
+  return true;
+}
+
+async function validatePublicScraperUrl(rawUrl: string): Promise<URL | null> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) {
+    return null;
+  }
+  if (net.isIP(host)) {
+    return isPrivateOrReservedIp(host) ? null : parsed;
+  }
+  try {
+    const records = await dns.lookup(host, { all: true, verbatim: true });
+    if (!records || records.length === 0) return null;
+    for (const rec of records) {
+      if (isPrivateOrReservedIp(rec.address)) return null;
+    }
+  } catch {
+    return null;
+  }
+  return parsed;
+}
 
 const router = Router();
 
@@ -105,12 +162,12 @@ router.post("/api/add_url_knowledge", async (req, res) => {
       normalizedUrl = "https://" + normalizedUrl;
     }
 
-    let baseHost = "";
-    try {
-      baseHost = new URL(normalizedUrl).hostname.replace(/^www\./, "");
-    } catch (err) {
-      return sendError(400, "Invalid URL format.");
+    const validatedInitial = await validatePublicScraperUrl(normalizedUrl);
+    if (!validatedInitial) {
+      return sendError(400, "Invalid or restricted URL. Only public http/https websites are allowed.");
     }
+    normalizedUrl = validatedInitial.toString();
+    const baseHost = validatedInitial.hostname.replace(/^www\./, "");
 
     const isDeep = deep === true;
     const maxPages = isDeep ? 15 : 1;
@@ -137,15 +194,43 @@ router.post("/api/add_url_knowledge", async (req, res) => {
       );
 
       try {
-        const fetchResponse = await fetch(currentUrl, {
-          headers: {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuroConnectCrawler/1.0"
-          },
-          signal: AbortSignal.timeout(8000)
-        });
+        let targetUrl = await validatePublicScraperUrl(currentUrl);
+        if (!targetUrl) {
+          console.warn(`Skipping disallowed URL: ${currentUrl}`);
+          continue;
+        }
 
-        if (!fetchResponse.ok) {
-          console.warn(`Failed to fetch ${currentUrl}: ${fetchResponse.statusText}`);
+        let fetchResponse: Response | null = null;
+        for (let hops = 0; hops <= SCRAPER_MAX_REDIRECTS; hops++) {
+          fetchResponse = await fetch(targetUrl.toString(), {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AuroConnectCrawler/1.0"
+            },
+            redirect: "manual",
+            signal: AbortSignal.timeout(8000)
+          });
+
+          if (fetchResponse.status >= 300 && fetchResponse.status < 400) {
+            const loc = fetchResponse.headers.get("location");
+            if (!loc || hops === SCRAPER_MAX_REDIRECTS) {
+              fetchResponse = null;
+              break;
+            }
+            const nextRaw = new URL(loc, targetUrl).toString();
+            const safeNext = await validatePublicScraperUrl(nextRaw);
+            if (!safeNext) {
+              console.warn(`Blocked redirect to disallowed target: ${nextRaw}`);
+              fetchResponse = null;
+              break;
+            }
+            targetUrl = safeNext;
+            continue;
+          }
+          break;
+        }
+
+        if (!fetchResponse || !fetchResponse.ok) {
+          console.warn(`Failed to fetch ${currentUrl}: ${fetchResponse ? fetchResponse.statusText : "blocked redirect"}`);
           continue;
         }
 
@@ -155,7 +240,39 @@ router.post("/api/add_url_knowledge", async (req, res) => {
           continue;
         }
 
-        const html = await fetchResponse.text();
+        const declaredLen = parseInt(fetchResponse.headers.get("content-length") || "0", 10);
+        if (Number.isFinite(declaredLen) && declaredLen > SCRAPER_MAX_BYTES) {
+          console.warn(`Skipping oversized page (>5 MB): ${currentUrl}`);
+          continue;
+        }
+
+        let html = "";
+        if (fetchResponse.body) {
+          const reader = fetchResponse.body.getReader();
+          const chunks: Uint8Array[] = [];
+          let totalBytes = 0;
+          let exceeded = false;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              totalBytes += value.byteLength;
+              if (totalBytes > SCRAPER_MAX_BYTES) {
+                exceeded = true;
+                await reader.cancel().catch(() => {});
+                break;
+              }
+              chunks.push(value);
+            }
+          }
+          if (exceeded) {
+            console.warn(`Stopped reading oversized page (>5 MB): ${currentUrl}`);
+            continue;
+          }
+          html = Buffer.concat(chunks, totalBytes).toString("utf8");
+        } else {
+          html = (await fetchResponse.text()).slice(0, SCRAPER_MAX_BYTES);
+        }
         const $ = cheerio.load(html);
         
         $("script, style, nav, footer, header, iframe, noscript").remove();

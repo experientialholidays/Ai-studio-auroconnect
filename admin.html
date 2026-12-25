@@ -43,6 +43,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <style>
       :root {
         --accent: #C85A32;
@@ -1105,6 +1106,7 @@
             <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: auto;">
               <input type="email" id="admin-profile-email-input" placeholder="user@example.com" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
               <input type="text" id="admin-profile-name-input" placeholder="Optional display name (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+              <input type="tel" id="admin-profile-phone-input" maxlength="40" placeholder="Optional phone number (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
               <div style="display: flex; gap: 0.45rem; width: 100%; flex-wrap: wrap; align-items: center;">
                 <input type="hidden" id="admin-profile-avatar-input" />
                 <input type="file" id="admin-profile-avatar-file-input" accept="image/*" style="display: none;" />
@@ -3314,7 +3316,7 @@ Thank you for being here and being part of the journey. 💛
             <td>
               <div style="font-family: monospace; font-size: 0.85rem; font-weight: 600;">${escapeHTML(session.id)}</div>
               <div style="margin-top: 0.2rem; font-family: monospace; font-size: 0.78rem;">
-                <a href="javascript:void(0)" onclick="event.stopPropagation(); filterByUser('${escapeHTML(displayUserId)}')" style="color: var(--accent); text-decoration: underline; font-weight: 500;">${escapeHTML(displayUserId)}</a>
+                <a href="#" class="chat-log-filter-user-link" data-user-id="${escapeHTML(displayUserId)}" style="color: var(--accent); text-decoration: underline; font-weight: 500;">${escapeHTML(displayUserId)}</a>
               </div>
             </td>
             <td style="font-size: 0.85rem; line-height: 1.35;">
@@ -3324,7 +3326,7 @@ Thank you for being here and being part of the journey. 💛
             <td>${exchangeHTML}</td>
             <td style="text-align: center; font-weight: 600;">${totalMsgCount}</td>
             <td style="text-align: center;">
-              <button class="btn-push-support" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid #f59e0b; padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;" onclick="event.stopPropagation(); openPushSupportModal('${escapeHTML(session.id)}')">Push Support</button>
+              <button class="btn-push-support" data-session-id="${escapeHTML(session.id)}" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid #f59e0b; padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Push Support</button>
               <div style="font-size: 0.72rem; color: ${supportPushedDateFormatted === "Never" ? "var(--text-secondary)" : "#d97706"}; font-weight: ${supportPushedDateFormatted === "Never" ? "400" : "600"}; margin-top: 0.25rem;">
                 ${supportPushedDateFormatted === "Never" ? "Not Pushed" : `Pushed: ${escapeHTML(supportPushedDateFormatted)}`}
               </div>
@@ -3344,8 +3346,13 @@ Thank you for being here and being part of the journey. 💛
               if (rawTs) { const d = new Date(rawTs); if (!isNaN(d.getTime())) timestampLabel = d.toLocaleString(); }
               let renderedBody = "";
               if (isUser) renderedBody = escapeHTML(msg.text || "").replace(/\n/g, "<br>");
-              else if (typeof marked !== "undefined") { try { renderedBody = marked.parse(msg.text || "", { breaks: true }); } catch (e) { renderedBody = escapeHTML(msg.text || "").replace(/\n/g, "<br>"); } }
-              else renderedBody = escapeHTML(msg.text || "").replace(/\n/g, "<br>");
+              else if (typeof marked !== "undefined" && typeof DOMPurify !== "undefined" && typeof DOMPurify.sanitize === "function") {
+                try {
+                  renderedBody = DOMPurify.sanitize(marked.parse(msg.text || "", { breaks: true }), { FORBID_TAGS: ["script", "style", "iframe", "object", "embed"] });
+                } catch (e) {
+                  renderedBody = escapeHTML(msg.text || "").replace(/\n/g, "<br>");
+                }
+              } else renderedBody = escapeHTML(msg.text || "").replace(/\n/g, "<br>");
 
               bubblesHTML += isUser ? `
                 <div class="chat-log-bubble user">
@@ -3369,14 +3376,41 @@ Thank you for being here and being part of the journey. 💛
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
                   <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent);">💬 Full Conversation Trace</span>
                   <div style="display: flex; gap: 0.5rem; align-items: center;">
-                    <button class="btn" style="width: auto; padding: 0.3rem 0.65rem; font-size: 0.75rem; border-radius: 6px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; border: none; font-weight: 600; cursor: pointer;" onclick="openPushSupportModal('${escapeHTML(session.id)}')">Send Support Prompt</button>
-                    <button class="btn" style="width: auto; padding: 0.3rem 0.65rem; font-size: 0.75rem; border-radius: 6px;" onclick="navigator.clipboard.writeText('${session.id}').then(() => alert('Session ID copied!'))">Copy Session ID</button>
+                    <button class="btn btn-detail-push-support" data-session-id="${escapeHTML(session.id)}" style="width: auto; padding: 0.3rem 0.65rem; font-size: 0.75rem; border-radius: 6px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; border: none; font-weight: 600; cursor: pointer;">Send Support Prompt</button>
+                    <button class="btn btn-copy-session-id" data-session-id="${escapeHTML(session.id)}" style="width: auto; padding: 0.3rem 0.65rem; font-size: 0.75rem; border-radius: 6px;">Copy Session ID</button>
                   </div>
                 </div>
                 <div class="chat-log-flow">${bubblesHTML}</div>
               </div>
             </td>`;
           format3SegmentEventCards(trDetails);
+          const filterLinkEl = trMain.querySelector(".chat-log-filter-user-link");
+          if (filterLinkEl) {
+            filterLinkEl.addEventListener("click", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              filterByUser(filterLinkEl.getAttribute("data-user-id") || "");
+            });
+          }
+          const rowPushBtn = trMain.querySelector(".btn-push-support");
+          if (rowPushBtn) {
+            rowPushBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openPushSupportModal(rowPushBtn.getAttribute("data-session-id") || "");
+            });
+          }
+          const detailPushBtn = trDetails.querySelector(".btn-detail-push-support");
+          if (detailPushBtn) {
+            detailPushBtn.addEventListener("click", () => {
+              openPushSupportModal(detailPushBtn.getAttribute("data-session-id") || "");
+            });
+          }
+          const copySessBtn = trDetails.querySelector(".btn-copy-session-id");
+          if (copySessBtn) {
+            copySessBtn.addEventListener("click", () => {
+              navigator.clipboard.writeText(copySessBtn.getAttribute("data-session-id") || "").then(() => alert("Session ID copied!"));
+            });
+          }
           trMain.onclick = () => {
             const open = trDetails.style.display === "none";
             trDetails.style.display = open ? "table-row" : "none";
@@ -3800,16 +3834,16 @@ Thank you for being here and being part of the journey. 💛
                 if (progressBar) progressBar.style.width = "100%";
                 if (progressPct) progressPct.textContent = "100%";
                 if (progressLabel) progressLabel.textContent = "Completed!";
-                if (targetStatusDiv) targetStatusDiv.innerHTML = `✅ <span>Indexed knowledge document: ${data.filename}</span>`;
+                if (targetStatusDiv) targetStatusDiv.innerHTML = `✅ <span>Indexed knowledge document: ${escapeHTML(data.filename)}</span>`;
                 if (onSuccess) onSuccess();
               } else if (data.type === "success") {
                 if (progressBar) progressBar.style.width = "100%";
                 if (progressPct) progressPct.textContent = "100%";
                 if (progressLabel) progressLabel.textContent = "Completed!";
-                if (targetStatusDiv) targetStatusDiv.innerHTML = `✅ <span>${data.message}</span>`;
+                if (targetStatusDiv) targetStatusDiv.innerHTML = `✅ <span>${escapeHTML(data.message)}</span>`;
                 if (onSuccess) onSuccess();
               } else if (data.type === "error") {
-                if (targetStatusDiv) targetStatusDiv.innerHTML = `❌ <span style="color:red;">Error: ${data.message}</span>`;
+                if (targetStatusDiv) targetStatusDiv.innerHTML = `❌ <span style="color:red;">Error: ${escapeHTML(data.message)}</span>`;
               }
             } catch (e) {}
           }
@@ -4262,6 +4296,7 @@ Thank you for being here and being part of the journey. 💛
                   <strong style="color: var(--text);">${escapeProfileHtml(p.displayName)}</strong>
                   <span style="color: var(--text-secondary); word-break: break-all;">${escapeProfileHtml(p.email)}</span>
                 </div>
+                ${p.phone ? `<div style="color: var(--text); font-size: 0.78rem;">📞 ${escapeProfileHtml(p.phone)}</div>` : ""}
                 ${p.avatarUrl ? `<div style="color: var(--accent); word-break: break-all; font-size: 0.76rem;">🖼️ ${escapeProfileHtml(p.avatarUrl)}</div>` : `<div style="color: var(--text-secondary); font-size: 0.76rem;">No image link set</div>`}
                 <div style="color: var(--text-secondary); font-size: 0.74rem;">Names (${histCount}): ${histSummary || "—"}</div>
               </div>`;
@@ -4339,6 +4374,7 @@ Thank you for being here and being part of the journey. 💛
           if (!currentUser || !dashboardIsAdmin) return;
           const targetEmail = (document.getElementById("admin-profile-email-input")?.value || "").trim().toLowerCase();
           const displayName = (document.getElementById("admin-profile-name-input")?.value || "").trim();
+          const phone = (document.getElementById("admin-profile-phone-input")?.value || "").trim();
           const avatarUrl = (document.getElementById("admin-profile-avatar-input")?.value || "").trim();
           const statusEl = document.getElementById("admin-profile-save-status");
           if (!targetEmail || !targetEmail.includes("@")) {
@@ -4351,6 +4387,7 @@ Thank you for being here and being part of the journey. 💛
             const token = await currentUser.getIdToken();
             const payload = { targetEmail, avatarUrl };
             if (displayName) payload.displayName = displayName;
+            if (phone) payload.phone = phone;
             const res = await fetch("/api/user-profile", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify(payload) });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || "Could not save profile.");
@@ -4623,6 +4660,7 @@ Thank you for being here and being part of the journey. 💛
                 <div style="min-width: 0;">
                   <div style="font-weight: 600; color: var(--text); word-break: break-word;">${escapeProfileHtml(displayName)}</div>
                   <div style="font-size: 0.8rem; color: var(--text-secondary); word-break: break-all;">${escapeProfileHtml(emailKey)}</div>
+                  ${p.phone ? `<div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.1rem;">📞 ${escapeProfileHtml(p.phone)}</div>` : ""}
                 </div>
               </div>
             </td>

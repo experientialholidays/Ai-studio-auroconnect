@@ -1,14 +1,34 @@
 import { Router } from "express";
 import multer from "multer";
-import { getAuth } from "firebase-admin/auth";
 import { read, utils } from "xlsx";
 import { getStorage } from "firebase-admin/storage";
 import crypto from "crypto";
-import { db, adminDb, verifyAuthToken, ai, isUserAdmin, isUserBlocked } from "./firebase-ai.js";
+import { adminDb, verifyAuthToken, ai, isUserAdmin, isUserBlocked } from "./firebase-ai.js";
 import { parseEventDates, parseEventTimes, parseEventDays } from "./dateTimeParser.js";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 }
+});
+const DRIVE_MAX_BYTES = 25 * 1024 * 1024;
+const DRIVE_MAX_REDIRECTS = 3;
+
+function isAllowedDriveDownloadUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const ok =
+      host === "drive.google.com" ||
+      host === "drive.usercontent.google.com" ||
+      host === "docs.google.com" ||
+      host.endsWith(".googleusercontent.com");
+    return ok ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 
 async function uploadPosterToStorage(base64Data: string, contentType: string, title: string, userEmail: string): Promise<string | null> {
   try {
@@ -388,18 +408,61 @@ export const extractDriveId = (url: string): string | null => {
 export const fetchDriveFileAsBase64 = async (driveUrl: string): Promise<{ data: string; contentType: string } | null> => {
   const fileId = extractDriveId(driveUrl);
   if (!fileId) return null;
-  
-  const downloadUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
+
+  let currentUrl = isAllowedDriveDownloadUrl(`https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`);
+  if (!currentUrl) return null;
+
   try {
-    const res = await fetch(downloadUrl);
-    if (!res.ok) {
-      console.warn(`Drive download failed with status ${res.status} for ${driveUrl}`);
+    let res: Response | null = null;
+    for (let hops = 0; hops <= DRIVE_MAX_REDIRECTS; hops++) {
+      res = await fetch(currentUrl.toString(), {
+        redirect: "manual",
+        signal: AbortSignal.timeout(15000)
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc || hops === DRIVE_MAX_REDIRECTS) return null;
+        const nextUrl = isAllowedDriveDownloadUrl(new URL(loc, currentUrl).toString());
+        if (!nextUrl) return null;
+        currentUrl = nextUrl;
+        continue;
+      }
+      break;
+    }
+
+    if (!res || !res.ok) {
+      console.warn(`Drive download failed with status ${res ? res.status : "blocked"} for ${driveUrl}`);
       return null;
     }
     const contentType = res.headers.get("content-type") || "image/jpeg";
-    const arrayBuffer = await res.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    
+    const declaredLen = parseInt(res.headers.get("content-length") || "0", 10);
+    if (Number.isFinite(declaredLen) && declaredLen > DRIVE_MAX_BYTES) return null;
+
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    if (res.body) {
+      const reader = res.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > DRIVE_MAX_BYTES) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          chunks.push(value);
+        }
+      }
+    } else {
+      const ab = await res.arrayBuffer();
+      if (ab.byteLength > DRIVE_MAX_BYTES) return null;
+      chunks.push(new Uint8Array(ab));
+      totalBytes = ab.byteLength;
+    }
+
+    const buffer = Buffer.concat(chunks, totalBytes);
+
     // Safety check: if Google Drive restricted page or empty file is returned as HTML
     if (contentType.includes("text/html") || buffer.toString("utf8", 0, 100).trim().startsWith("<!DOCTYPE")) {
       console.warn(`Drive link returned HTML instead of raw file (restricted access or expired): ${driveUrl}`);

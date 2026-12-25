@@ -2067,6 +2067,11 @@
             <input type="text" id="profile-display-name-input" maxlength="100" placeholder="Your display name" style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
           </div>
           <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+            <label for="profile-phone-input" style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Phone Number (profile display only)</label>
+            <input type="tel" id="profile-phone-input" maxlength="40" placeholder="e.g. +91 98765 43210" autocomplete="off" style="width: 100%; box-sizing: border-box; padding: 0.52rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem; font-family: inherit;" />
+            <span style="font-size: 0.73rem; color: var(--text-secondary);">Shown only on your profile card — not linked to event forms.</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 0.35rem;">
             <label style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);">Profile Photo</label>
             <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
               <input type="hidden" id="profile-avatar-url-input" />
@@ -6298,6 +6303,7 @@
         const emailEl = document.getElementById("profile-email-display");
         const defBadgeEl = document.getElementById("profile-default-account-badge");
         const nameInput = document.getElementById("profile-display-name-input");
+        const phoneInput = document.getElementById("profile-phone-input");
         const avatarInput = document.getElementById("profile-avatar-url-input");
         const histCountEl = document.getElementById("profile-history-count");
         const histListEl = document.getElementById("profile-name-history-list");
@@ -6309,6 +6315,7 @@
           defBadgeEl.textContent = `Account default: ${profile.defaultAccountName}`;
         }
         if (nameInput) nameInput.value = activeName;
+        if (phoneInput) phoneInput.value = profile.phone || "";
         if (avatarInput) avatarInput.value = profile.avatarUrl || "";
         renderProfileAvatarPreview(activeName, profile.avatarUrl || "");
 
@@ -6371,14 +6378,17 @@
 
       async function persistProfileAvatarChange(currentUser, nextAvatarUrl, successMsg) {
         const nameInput = document.getElementById("profile-display-name-input");
+        const phoneInput = document.getElementById("profile-phone-input");
         const statusEl = document.getElementById("profile-save-status");
         const displayName = nameInput ? nameInput.value.trim() : "";
+        const phone = phoneInput ? phoneInput.value.trim() : undefined;
         const token = await currentUser.getIdToken();
         const payload = {
           avatarUrl: nextAvatarUrl,
           accountName: currentUser.displayName || ""
         };
         if (displayName) payload.displayName = displayName;
+        if (phone !== undefined) payload.phone = phone;
         const res = await fetch("/api/user-profile", {
           method: "POST",
           headers: {
@@ -6500,9 +6510,11 @@
           const currentUser = getCurrentUser();
           if (!currentUser) return;
           const nameInput = document.getElementById("profile-display-name-input");
+          const phoneInput = document.getElementById("profile-phone-input");
           const avatarInput = document.getElementById("profile-avatar-url-input");
           const statusEl = document.getElementById("profile-save-status");
           const displayName = nameInput ? nameInput.value.trim() : "";
+          const phone = phoneInput ? phoneInput.value.trim() : "";
           const avatarUrl = avatarInput ? avatarInput.value.trim() : "";
 
           if (!displayName) {
@@ -6528,6 +6540,7 @@
               },
               body: JSON.stringify({
                 displayName,
+                phone,
                 avatarUrl,
                 accountName: currentUser.displayName || ""
               })

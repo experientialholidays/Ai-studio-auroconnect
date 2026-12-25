@@ -10,9 +10,7 @@ const filesToCopy = [
   'privacy.html',
   'submit.html',
   'terms.html',
-  'common.js',
-  'logo.png',
-  'logo.jpg'
+  'common.js'
 ];
 
 // Ensure dist/ exists

@@ -6574,7 +6574,7 @@
                 if (progressBar) progressBar.style.width = "100%";
                 if (progressPct) progressPct.textContent = "100%";
                 if (progressLabel) progressLabel.textContent = "Completed!";
-                if (statusDiv) statusDiv.innerHTML = `✅ <span style="color:var(--text);">Successfully uploaded and indexed knowledge document: ${filename}</span>`;
+                if (statusDiv) statusDiv.innerHTML = `✅ <span style="color:var(--text);">Successfully uploaded and indexed knowledge document: ${escapeHTML(filename)}</span>`;
                 if (progressLog) {
                   progressLog.textContent += `[SUCCESS] Successfully uploaded and indexed knowledge document: ${filename}\n`;
                   progressLog.scrollTop = progressLog.scrollHeight;
@@ -6585,14 +6585,14 @@
                 if (progressBar) progressBar.style.width = "100%";
                 if (progressPct) progressPct.textContent = "100%";
                 if (progressLabel) progressLabel.textContent = "Completed!";
-                if (statusDiv) statusDiv.innerHTML = `✅ <span style="color:var(--text);">${data.message}</span>`;
+                if (statusDiv) statusDiv.innerHTML = `✅ <span style="color:var(--text);">${escapeHTML(data.message)}</span>`;
                 if (progressLog && data.detail) {
                   progressLog.textContent += `[SUCCESS] ${data.message}\n[DETAILS] ${data.detail}\n`;
                   progressLog.scrollTop = progressLog.scrollHeight;
                 }
                 if (onSuccess) onSuccess();
               } else if (data.type === "error") {
-                if (statusDiv) statusDiv.innerHTML = `❌ <span style="color:red;">Error: ${data.message}</span>`;
+                if (statusDiv) statusDiv.innerHTML = `❌ <span style="color:red;">Error: ${escapeHTML(data.message)}</span>`;
                 if (progressLog) {
                   progressLog.textContent += `[ERROR] ${data.message}\n`;
                   progressLog.scrollTop = progressLog.scrollHeight;

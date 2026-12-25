@@ -983,6 +983,373 @@
             height: 48px;
         }
     }
+
+    /* Notice Board-style Submitter Header Bar */
+    .notice-post-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(0.3rem, 0.2rem + 0.3vw, 0.55rem);
+        min-height: 0;
+        padding: 0.24rem clamp(0.5rem, 0.4rem + 0.35vw, 0.85rem);
+        margin-bottom: 6px;
+        background: rgba(61, 35, 20, 0.045);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-sizing: border-box;
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-post-header {
+            background: rgba(255, 255, 255, 0.045);
+        }
+    }
+    .notice-author-wrap {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        flex: 1;
+    }
+    .notice-author-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(0.38rem, 0.3rem + 0.25vw, 0.55rem);
+        min-width: 0;
+        max-width: 100%;
+        background: transparent;
+        border: none;
+        padding: 2px 6px 2px 2px;
+        margin: -2px 0 -2px -2px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: background-color 0.15s ease;
+    }
+    .notice-author-trigger:hover {
+        background: rgba(61, 35, 20, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-author-trigger:hover {
+            background: rgba(255, 255, 255, 0.09);
+        }
+    }
+    .notice-author-trigger:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+    .notice-avatar {
+        width: clamp(28px, 24px + 0.75vw, 34px);
+        height: clamp(28px, 24px + 0.75vw, 34px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.72rem, 0.66rem + 0.2vw, 0.84rem);
+        font-weight: 700;
+        color: #ffffff;
+        flex-shrink: 0;
+        letter-spacing: 0.02em;
+        user-select: none;
+        overflow: hidden;
+    }
+    .notice-avatar-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .notice-author-text {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+    }
+    .notice-submitter-name {
+        font-size: clamp(0.9rem, 0.86rem + 0.2vw, 1rem);
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--accent);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .notice-header-right {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(0.15rem, 0.08rem + 0.35vw, 0.45rem);
+        flex-shrink: 0;
+    }
+    .notice-whatsapp-icon-btn,
+    .notice-share-icon-btn,
+    .notice-edit-icon-btn,
+    .notice-delete-icon-btn {
+        background: transparent;
+        border: none;
+        width: clamp(30px, 28px + 0.7vw, 36px);
+        height: clamp(30px, 28px + 0.7vw, 36px);
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+        flex-shrink: 0;
+    }
+    .notice-whatsapp-icon-btn { color: #16a34a; }
+    .notice-whatsapp-icon-btn:hover { background: rgba(22, 163, 74, 0.12); transform: translateY(-1px); }
+    @media (prefers-color-scheme: dark) {
+        .notice-whatsapp-icon-btn { color: #4ade80; }
+        .notice-whatsapp-icon-btn:hover { background: rgba(74, 222, 128, 0.16); }
+    }
+    .notice-share-icon-btn { color: var(--text-secondary); }
+    .notice-share-icon-btn:hover { background: rgba(61, 35, 20, 0.08); color: var(--text); }
+    @media (prefers-color-scheme: dark) {
+        .notice-share-icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    }
+    .notice-edit-icon-btn { color: var(--text-secondary); }
+    .notice-edit-icon-btn:hover { background: rgba(196, 112, 74, 0.14); color: var(--accent); }
+    .notice-delete-icon-btn { color: #b91c1c; }
+    .notice-delete-icon-btn:hover { background: rgba(220, 38, 38, 0.1); }
+
+    /* Submitter Profile Popup Modal */
+    #submitter-profile-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000005;
+        background: rgba(26, 15, 10, 0.52);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    #submitter-profile-modal.open {
+        display: flex;
+    }
+    .sp-modal-dialog {
+        position: relative;
+        width: min(100%, 360px);
+        background: var(--surface, #fff);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--accent);
+        border-radius: 16px;
+        padding: 1.5rem 1.35rem 1.35rem;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+        box-sizing: border-box;
+        text-align: center;
+    }
+    .sp-modal-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 1.25rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+    .sp-modal-close:hover {
+        background: rgba(61, 35, 20, 0.08);
+    }
+    .sp-avatar-btn {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        border: 3px solid var(--border);
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        background: var(--accent);
+        cursor: default;
+        flex-shrink: 0;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    .sp-avatar-btn.has-image {
+        cursor: zoom-in;
+        transition: transform 0.15s ease;
+    }
+    .sp-avatar-btn.has-image:hover {
+        transform: scale(1.04);
+    }
+    .sp-avatar-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .sp-avatar-hint {
+        font-size: 0.74rem;
+        color: var(--text-secondary);
+        margin-top: -0.55rem;
+    }
+    .sp-modal-name {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text);
+        word-break: break-word;
+    }
+    .sp-modal-fields {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        text-align: left;
+    }
+    .sp-field-row {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.18rem;
+    }
+    .sp-field-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+    }
+    .sp-field-value {
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--text);
+        word-break: break-word;
+    }
+
+    /* Enlarged Profile Image Lightbox */
+    #profile-img-lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 1000020;
+        background: rgba(245, 240, 235, 0.88);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.25rem;
+        box-sizing: border-box;
+    }
+    @media (prefers-color-scheme: dark) {
+        #profile-img-lightbox {
+            background: rgba(26, 23, 21, 0.88);
+        }
+    }
+    #profile-img-lightbox.open {
+        display: flex;
+    }
+    #profile-img-lightbox img {
+        max-width: min(92vw, 560px);
+        max-height: 78vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 12px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+        background: var(--bg);
+    }
+    .profile-lb-close {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--surface, #fff);
+        color: var(--text);
+        font-size: 1.4rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    #profile-lb-caption {
+        margin-top: 0.75rem;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--text);
+        text-align: center;
+    }
+
+    /* Delete Event Confirmation Modal */
+    #detail-delete-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000010;
+        background: rgba(26, 15, 10, 0.52);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    #detail-delete-modal.open {
+        display: flex;
+    }
+    .detail-del-dialog {
+        width: min(100%, 390px);
+        background: var(--surface, #fff);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-top: 4px solid #b42318;
+        border-radius: 14px;
+        padding: 1.25rem;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        box-sizing: border-box;
+    }
+    .detail-del-title { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--text); }
+    .detail-del-text { margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.45; }
+    .detail-del-error { font-size: 0.82rem; color: #b42318; min-height: 0; }
+    .detail-del-actions { display: flex; justify-content: flex-end; gap: 0.55rem; flex-wrap: wrap; }
+    .detail-del-btn {
+        border-radius: 9px;
+        padding: 0.52rem 0.95rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+    }
+    .detail-del-btn.confirm {
+        background: #b42318;
+        border-color: #b42318;
+        color: #ffffff;
+    }
     </style>
 </head>
 <body>
@@ -1018,6 +1385,37 @@
 <div class="disclaimer"></div>
 
 <div id="floating-contact-container" class="floating-contact-container"></div>
+
+<!-- Submitter Profile Popup Modal -->
+<div id="submitter-profile-modal" role="dialog" aria-modal="true" aria-labelledby="sp-modal-name" onclick="if(event.target.id==='submitter-profile-modal') closeSubmitterProfile()">
+    <div class="sp-modal-dialog">
+        <button type="button" class="sp-modal-close" onclick="closeSubmitterProfile()" aria-label="Close profile">&times;</button>
+        <button type="button" id="sp-avatar-btn" class="sp-avatar-btn" aria-label="Profile image"></button>
+        <div id="sp-avatar-hint" class="sp-avatar-hint" style="display: none;">Tap photo to enlarge</div>
+        <h3 id="sp-modal-name" class="sp-modal-name">Community Member</h3>
+        <div id="sp-modal-fields" class="sp-modal-fields"></div>
+    </div>
+</div>
+
+<!-- Enlarged Profile Image Lightbox -->
+<div id="profile-img-lightbox" role="dialog" aria-modal="true" aria-label="Expanded profile image" onclick="if(event.target.id==='profile-img-lightbox') closeProfileImageLightbox()">
+    <button type="button" class="profile-lb-close" onclick="closeProfileImageLightbox()" aria-label="Close image">&times;</button>
+    <img id="profile-lb-img" src="" alt="Expanded profile photo">
+    <div id="profile-lb-caption"></div>
+</div>
+
+<!-- Delete Event Confirmation Modal -->
+<div id="detail-delete-modal" role="dialog" aria-modal="true" aria-labelledby="detail-del-title" onclick="if(event.target.id==='detail-delete-modal') closeDetailDeleteModal()">
+    <div class="detail-del-dialog">
+        <h3 id="detail-del-title" class="detail-del-title">Delete this event?</h3>
+        <p id="detail-del-text" class="detail-del-text"></p>
+        <div id="detail-del-error" class="detail-del-error" role="alert"></div>
+        <div class="detail-del-actions">
+            <button type="button" id="detail-del-cancel-btn" class="detail-del-btn" onclick="closeDetailDeleteModal()">Cancel</button>
+            <button type="button" id="detail-del-confirm-btn" class="detail-del-btn confirm" onclick="advanceDetailDeleteConfirm()">Yes, Delete</button>
+        </div>
+    </div>
+</div>
 
 <script>
     const event = {{EVENT_DATA}};
@@ -1642,6 +2040,203 @@
         return t;
     }
 
+    const DETAIL_TRASH_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
+    const DETAIL_EDIT_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+    const DETAIL_SHARE_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
+    const DETAIL_WHATSAPP_SVG = `<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m5.81 13.97c-.24.69-1.41 1.32-1.95 1.4-.5.08-1.13.11-1.82-.11-.42-.14-.96-.32-1.65-.61-2.91-1.26-4.81-4.19-4.96-4.38-.15-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.58.83 2.02.9 2.17.07.15.12.33.02.52-.1.19-.15.31-.3.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.35 1.46.29.15.46.12.63-.07.17-.19.74-.86.94-1.15.2-.29.4-.24.67-.14.27.1 1.73.81 2.03.96.3.15.5.22.57.34.08.12.08.7-.16 1.39z"/></svg>`;
+
+    const DETAIL_AVATAR_PALETTE = [
+        "#C85A32", "#4B6B50", "#8A5A3C", "#2F6D78",
+        "#7D4E57", "#5E6D3B", "#9A6324", "#4A586E"
+    ];
+    function getDetailAvatarInitials(name) {
+        const clean = String(name || "").trim();
+        if (!clean) return "AC";
+        const words = clean.split(/[\s/@._-]+/).filter(Boolean);
+        return words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : clean.slice(0, 2).toUpperCase();
+    }
+    function getDetailAvatarColor(name) {
+        const str = String(name || "AuroConnect");
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            hash |= 0;
+        }
+        return DETAIL_AVATAR_PALETTE[Math.abs(hash) % DETAIL_AVATAR_PALETTE.length];
+    }
+    function resolveDetailWhatsAppUrl(evObj, formattedDateStr, formattedDaysStr) {
+        const eventTitle = (evObj && evObj.title) ? evObj.title : "Event";
+        const dateOrDay = String(formattedDateStr || formattedDaysStr || evObj.dates || evObj.days || "").trim();
+        const locationStr = (evObj && evObj.venue) ? String(evObj.venue).trim() : "";
+        const datePart = dateOrDay ? `"${dateOrDay}"` : "";
+        const locationPart = locationStr ? ` at ${locationStr}` : "";
+        const draftMessage = `Hi! I came across the "${eventTitle}" event${datePart ? ` scheduled for ${datePart}` : ""}${locationPart} on auroconnect.info. Could you please share more details about the event?`;
+
+        const candidates = [evObj && evObj.whatsapp, evObj && evObj.contact];
+        for (const raw of candidates) {
+            const rawStr = String(raw || "").trim();
+            if (!rawStr) continue;
+            if (/^https?:\/\//i.test(rawStr)) {
+                try {
+                    const url = new URL(rawStr);
+                    if (url.protocol === "https:" || url.protocol === "http:") {
+                        url.searchParams.set("text", draftMessage);
+                        return url.toString();
+                    }
+                } catch (_) {
+                    continue;
+                }
+            }
+            let digits = rawStr.replace(/\D/g, "");
+            if (digits.length < 7) continue;
+            if (digits.length === 10) digits = "91" + digits;
+            return `https://wa.me/${digits}?text=${encodeURIComponent(draftMessage)}`;
+        }
+        return "";
+    }
+
+    function openProfileImageLightbox(url, caption) {
+        const lb = document.getElementById("profile-img-lightbox");
+        const img = document.getElementById("profile-lb-img");
+        const cap = document.getElementById("profile-lb-caption");
+        if (!lb || !img || !url) return;
+        img.src = url;
+        if (cap) cap.textContent = caption || "";
+        lb.classList.add("open");
+    }
+    function closeProfileImageLightbox() {
+        const lb = document.getElementById("profile-img-lightbox");
+        const img = document.getElementById("profile-lb-img");
+        if (lb) lb.classList.remove("open");
+        if (img) img.src = "";
+    }
+
+    function openSubmitterProfile() {
+        const modal = document.getElementById("submitter-profile-modal");
+        const avatarBtn = document.getElementById("sp-avatar-btn");
+        const avatarHint = document.getElementById("sp-avatar-hint");
+        const nameEl = document.getElementById("sp-modal-name");
+        const fieldsEl = document.getElementById("sp-modal-fields");
+        if (!modal || !avatarBtn || !nameEl || !fieldsEl) return;
+
+        const displayName = String(event.submitterName || "Community Member").trim() || "Community Member";
+        const avatarUrl = (typeof event.submitterAvatarUrl === "string" && /^https?:\/\//i.test(event.submitterAvatarUrl.trim()))
+            ? event.submitterAvatarUrl.trim()
+            : "";
+        const email = String(event.submitterEmail || "").trim();
+        const phone = String(event.submitterPhone || "").trim();
+        const initials = getDetailAvatarInitials(displayName);
+        const color = getDetailAvatarColor(displayName);
+
+        nameEl.textContent = displayName;
+        avatarBtn.style.background = color;
+        avatarBtn.innerHTML = "";
+        avatarBtn.onclick = null;
+        avatarBtn.classList.remove("has-image");
+        if (avatarHint) avatarHint.style.display = "none";
+
+        if (avatarUrl) {
+            const img = document.createElement("img");
+            img.src = avatarUrl;
+            img.alt = displayName;
+            img.addEventListener("error", () => {
+                avatarBtn.innerHTML = "";
+                avatarBtn.textContent = initials;
+                avatarBtn.classList.remove("has-image");
+                avatarBtn.onclick = null;
+                if (avatarHint) avatarHint.style.display = "none";
+            });
+            avatarBtn.appendChild(img);
+            avatarBtn.classList.add("has-image");
+            avatarBtn.setAttribute("aria-label", `Enlarge photo of ${displayName}`);
+            avatarBtn.onclick = () => openProfileImageLightbox(avatarUrl, displayName);
+            if (avatarHint) avatarHint.style.display = "block";
+        } else {
+            avatarBtn.textContent = initials;
+            avatarBtn.setAttribute("aria-label", displayName);
+        }
+
+        const rows = [];
+        if (email) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-label">Email</span><span class="sp-field-value">${escapeHtml(email)}</span></div>`);
+        }
+        if (phone) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-label">Contact Number</span><span class="sp-field-value">${escapeHtml(phone)}</span></div>`);
+        }
+        if (rows.length === 0) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No contact details added yet.</span></div>`);
+        }
+        fieldsEl.innerHTML = rows.join("");
+        modal.classList.add("open");
+    }
+    function closeSubmitterProfile() {
+        const modal = document.getElementById("submitter-profile-modal");
+        if (modal) modal.classList.remove("open");
+    }
+
+    let detailDeleteStep = 0;
+    function promptDetailDelete() {
+        const modal = document.getElementById("detail-delete-modal");
+        const titleEl = document.getElementById("detail-del-title");
+        const textEl = document.getElementById("detail-del-text");
+        const confirmBtn = document.getElementById("detail-del-confirm-btn");
+        const errEl = document.getElementById("detail-del-error");
+        if (!modal) return;
+        detailDeleteStep = 1;
+        if (errEl) errEl.textContent = "";
+        if (titleEl) titleEl.textContent = "Delete this event?";
+        if (textEl) textEl.textContent = `Are you sure you want to delete "${event.title || "this event"}"?`;
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Yes, Delete";
+        }
+        modal.classList.add("open");
+    }
+    function closeDetailDeleteModal() {
+        const modal = document.getElementById("detail-delete-modal");
+        detailDeleteStep = 0;
+        if (modal) modal.classList.remove("open");
+    }
+    async function advanceDetailDeleteConfirm() {
+        const titleEl = document.getElementById("detail-del-title");
+        const textEl = document.getElementById("detail-del-text");
+        const confirmBtn = document.getElementById("detail-del-confirm-btn");
+        const cancelBtn = document.getElementById("detail-del-cancel-btn");
+        const errEl = document.getElementById("detail-del-error");
+        if (detailDeleteStep === 1) {
+            detailDeleteStep = 2;
+            if (titleEl) titleEl.textContent = "Confirm permanent delete";
+            if (textEl) textEl.textContent = `This will permanently remove "${event.title || "this event"}". This action cannot be undone.`;
+            if (confirmBtn) confirmBtn.textContent = "Delete Permanently";
+            return;
+        }
+        const eventId = event.id || event.uuid || "";
+        if (!eventId) return;
+        if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = "Deleting..."; }
+        if (cancelBtn) cancelBtn.disabled = true;
+        if (errEl) errEl.textContent = "";
+        try {
+            if (typeof window.deleteAuroEvent !== "function") {
+                throw new Error("Delete is still initializing. Please try again.");
+            }
+            await window.deleteAuroEvent(eventId);
+            try {
+                const token = typeof window.getAuroAuthToken === "function" ? await window.getAuroAuthToken() : null;
+                if (token) {
+                    await fetch("/api/events/invalidate-cache", {
+                        method: "POST",
+                        headers: { "Authorization": "Bearer " + token }
+                    });
+                }
+            } catch (_) {}
+            window.location.href = "/";
+        } catch (err) {
+            if (errEl) errEl.textContent = (err && err.message) ? err.message : "Could not delete event.";
+            if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = "Delete Permanently"; }
+            if (cancelBtn) cancelBtn.disabled = false;
+        }
+    }
+
     function render() {
         initMedia();
         const container = document.getElementById("event-content");
@@ -1654,10 +2249,43 @@
         const formattedDays = event.days ? formatDaysDisplay(event.days, isDateSpecific) : '';
         const formattedTime = formatClientDisplayTime(event.times, event.startTime, event.endTime);
 
+        const submitterDisplay = String(event.submitterName || "Community Member").trim() || "Community Member";
+        const avatarInitials = getDetailAvatarInitials(submitterDisplay);
+        const avatarColor = getDetailAvatarColor(submitterDisplay);
+        const avatarUrl = (typeof event.submitterAvatarUrl === "string" && /^https?:\/\//i.test(event.submitterAvatarUrl.trim()))
+            ? event.submitterAvatarUrl.trim()
+            : "";
+        const headerWaHref = resolveDetailWhatsAppUrl(event, formattedDate, formattedDays);
+        const headerWaHtml = headerWaHref
+            ? `<a href="${escapeHtml(headerWaHref)}" target="_blank" rel="noopener noreferrer" class="notice-whatsapp-icon-btn" title="WhatsApp Contact" aria-label="Contact on WhatsApp">${DETAIL_WHATSAPP_SVG}</a>`
+            : "";
+        const eventIdForActions = event.id || event.uuid || "";
+        const canManage = Boolean(window.canManageDetailEvent || window.isDetailAdmin || event.canDelete);
+        const ownerActionsHtml = (canManage && eventIdForActions)
+            ? `<a href="/dashboard?editEvent=${encodeURIComponent(eventIdForActions)}&from=event" class="notice-edit-icon-btn" title="Edit event" aria-label="Edit event">${DETAIL_EDIT_SVG}</a>
+               <button type="button" class="notice-delete-icon-btn" onclick="promptDetailDelete()" title="Delete event" aria-label="Delete event">${DETAIL_TRASH_SVG}</button>`
+            : "";
+
         // Render sticky header into dynamic-header-container in the main header
         if (dynamicHeader) {
             dynamicHeader.innerHTML = `
             <div class="sheet-main-header-content" style="width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 2px 0 6px; box-sizing: border-box;">
+                <!-- Submitter Header Bar (matching Notice Board post header) -->
+                <div class="notice-post-header">
+                    <div class="notice-author-wrap">
+                        <button type="button" class="notice-author-trigger" onclick="openSubmitterProfile()" aria-label="View profile of ${escapeHtml(submitterDisplay)}">
+                            <div class="notice-avatar" style="background:${avatarColor};" aria-hidden="true">${avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(submitterDisplay)}" class="notice-avatar-img" loading="lazy">` : escapeHtml(avatarInitials)}</div>
+                            <div class="notice-author-text">
+                                <span class="notice-submitter-name">${escapeHtml(submitterDisplay)}</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="notice-header-right">
+                        ${headerWaHtml}
+                        <button type="button" class="notice-share-icon-btn" onclick="shareEvent()" title="Share event" aria-label="Share event">${DETAIL_SHARE_SVG}</button>
+                        ${ownerActionsHtml}
+                    </div>
+                </div>
                 <!-- Type & Category -->
                 <div class="ec-topbar" style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 2px;">
                     <span class="ec-type" style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: var(--accent);">${escapeHtml(event.type || 'EVENT')}</span>
@@ -1674,6 +2302,13 @@
                     ${event.venue ? `<div style="font-size: 0.88rem; line-height: 1.35; text-align: left;"><span style="font-weight: 400; color: var(--text);">📍 Location:</span> <span style="font-weight: 600; color: var(--text);">${escapeHtml(event.venue)}</span></div>` : ''}
                 </div>` : ''}
             </div>`;
+            const headerAvatarImg = dynamicHeader.querySelector(".notice-avatar-img");
+            if (headerAvatarImg) {
+                headerAvatarImg.addEventListener("error", () => {
+                    const box = headerAvatarImg.parentElement;
+                    if (box) box.textContent = avatarInitials;
+                });
+            }
         }
 
         let html = `<div class="event-card">`;
@@ -2052,6 +2687,21 @@
 
     window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+            const profLb = document.getElementById("profile-img-lightbox");
+            if (profLb && profLb.classList.contains("open")) {
+                closeProfileImageLightbox();
+                return;
+            }
+            const delModal = document.getElementById("detail-delete-modal");
+            if (delModal && delModal.classList.contains("open")) {
+                closeDetailDeleteModal();
+                return;
+            }
+            const spModal = document.getElementById("submitter-profile-modal");
+            if (spModal && spModal.classList.contains("open")) {
+                closeSubmitterProfile();
+                return;
+            }
             const lightbox = document.getElementById("lightbox-modal");
             if (lightbox && lightbox.classList.contains("open")) {
                 closeLightbox();
@@ -2077,16 +2727,24 @@
 
         onAuthStateChanged(auth, async (user) => {
             if (user && user.email) {
-                const adminList = ["info.experientialholidays@gmail.com", "auroconnect.info@gmail.com"];
-                let isAdmin = adminList.includes(user.email.toLowerCase().trim());
+                const emailLower = user.email.toLowerCase().trim();
+                const adminList = ["info.experientialholidays@gmail.com", "info.auroconnect@gmail.com"];
+                let isAdmin = adminList.includes(emailLower);
                 if (!isAdmin) {
                     try {
-                        const adminDoc = await getDoc(doc(db, "admins", user.email.toLowerCase().trim()));
+                        const adminDoc = await getDoc(doc(db, "admins", emailLower));
                         if (adminDoc.exists()) isAdmin = true;
                     } catch(e) {}
                 }
+                const submitterEmailLower = (typeof event !== "undefined" && event && event.submitterEmail)
+                    ? String(event.submitterEmail).toLowerCase().trim()
+                    : "";
+                const isOwner = Boolean(submitterEmailLower && submitterEmailLower === emailLower);
                 if (isAdmin) {
                     window.isDetailAdmin = true;
+                }
+                if (isAdmin || isOwner) {
+                    window.canManageDetailEvent = true;
                     if (typeof render === "function") render();
                 }
             }

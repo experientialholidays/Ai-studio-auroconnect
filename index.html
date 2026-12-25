@@ -911,6 +911,34 @@
         min-width: 0;
         flex: 1;
     }
+    .notice-author-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: clamp(0.38rem, 0.3rem + 0.25vw, 0.55rem);
+        min-width: 0;
+        max-width: 100%;
+        background: transparent;
+        border: none;
+        padding: 2px 6px 2px 2px;
+        margin: -2px 0 -2px -2px;
+        border-radius: 999px;
+        cursor: pointer;
+        text-align: left;
+        font-family: inherit;
+        transition: background-color 0.15s ease;
+    }
+    .notice-author-trigger:hover {
+        background: rgba(61, 35, 20, 0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+        .notice-author-trigger:hover {
+            background: rgba(255, 255, 255, 0.09);
+        }
+    }
+    .notice-author-trigger:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
     .notice-avatar {
         width: clamp(26px, 23px + 0.75vw, 34px);
         height: clamp(26px, 23px + 0.75vw, 34px);
@@ -1400,7 +1428,7 @@
         display: none;
         position: fixed;
         inset: 0;
-        z-index: 100001;
+        z-index: 1000020;
         background: rgba(245, 240, 235, 0.82);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
@@ -1519,6 +1547,133 @@
     }
     #notice-delete-modal.open {
         display: flex;
+    }
+    /* Submitter Profile Modal */
+    #submitter-profile-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000005;
+        background: rgba(26, 15, 10, 0.52);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+    #submitter-profile-modal.open {
+        display: flex;
+    }
+    .sp-modal-dialog {
+        position: relative;
+        width: min(100%, 360px);
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-top: 4px solid var(--accent);
+        border-radius: 16px;
+        padding: 1.5rem 1.35rem 1.35rem;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.9rem;
+        box-sizing: border-box;
+        text-align: center;
+    }
+    .sp-modal-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 1.25rem;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .sp-modal-close:hover {
+        background: rgba(61, 35, 20, 0.08);
+    }
+    .sp-avatar-btn {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        border: 3px solid var(--border);
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ffffff;
+        background: var(--accent);
+        cursor: default;
+        flex-shrink: 0;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    .sp-avatar-btn.has-image {
+        cursor: zoom-in;
+        transition: transform 0.15s ease;
+    }
+    .sp-avatar-btn.has-image:hover {
+        transform: scale(1.04);
+    }
+    .sp-avatar-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .sp-avatar-hint {
+        font-size: 0.74rem;
+        color: var(--text-secondary);
+        margin-top: -0.55rem;
+    }
+    .sp-modal-name {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text);
+        word-break: break-word;
+    }
+    .sp-modal-fields {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        text-align: left;
+    }
+    .sp-field-row {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.6rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.18rem;
+    }
+    .sp-field-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--text-secondary);
+    }
+    .sp-field-value {
+        font-size: 0.92rem;
+        font-weight: 500;
+        color: var(--text);
+        word-break: break-word;
     }
     .notice-del-dialog {
         width: min(100%, 400px);
@@ -1754,6 +1909,17 @@
             <button type="button" id="notice-del-cancel-btn" class="notice-del-btn cancel" onclick="cancelNoticeDelete()">Cancel</button>
             <button type="button" id="notice-del-confirm-btn" class="notice-del-btn confirm" onclick="advanceNoticeDeleteConfirm()">Yes, Delete</button>
         </div>
+    </div>
+</div>
+
+<!-- Submitter Profile Popup Modal -->
+<div id="submitter-profile-modal" role="dialog" aria-modal="true" aria-labelledby="sp-modal-name" onclick="if(event.target.id==='submitter-profile-modal') closeSubmitterProfile()">
+    <div class="sp-modal-dialog">
+        <button type="button" class="sp-modal-close" onclick="closeSubmitterProfile()" aria-label="Close profile">&times;</button>
+        <button type="button" id="sp-avatar-btn" class="sp-avatar-btn" aria-label="Profile image"></button>
+        <div id="sp-avatar-hint" class="sp-avatar-hint" style="display: none;">Tap photo to enlarge</div>
+        <h3 id="sp-modal-name" class="sp-modal-name">Community Member</h3>
+        <div id="sp-modal-fields" class="sp-modal-fields"></div>
     </div>
 </div>
 
@@ -2104,7 +2270,46 @@
         }
     }
 
+    let wsReconnectTimer = null;
+    let wsReconnectAttempts = 0;
+    let wsExplicitlyClosed = false;
+
+    function clearWsReconnectTimer() {
+        if (wsReconnectTimer) {
+            clearTimeout(wsReconnectTimer);
+            wsReconnectTimer = null;
+        }
+    }
+
+    function scheduleWsReconnect() {
+        if (wsExplicitlyClosed || wsReconnectTimer) return;
+        if (typeof document !== "undefined" && document.hidden) return;
+        const delay = Math.min(15000, 1000 * Math.pow(2, wsReconnectAttempts));
+        wsReconnectAttempts = Math.min(wsReconnectAttempts + 1, 6);
+        wsReconnectTimer = setTimeout(() => {
+            wsReconnectTimer = null;
+            if (!wsExplicitlyClosed) connect();
+        }, delay);
+    }
+
+    window.addEventListener("online", () => {
+        wsReconnectAttempts = 0;
+        clearWsReconnectTimer();
+        if (!wsExplicitlyClosed && (!ws || ws.readyState === WebSocket.CLOSED)) connect();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !wsExplicitlyClosed && (!ws || ws.readyState === WebSocket.CLOSED)) {
+            wsReconnectAttempts = 0;
+            clearWsReconnectTimer();
+            connect();
+        }
+    });
+
     function startNewSession() {
+        wsExplicitlyClosed = true;
+        clearWsReconnectTimer();
+        try { if (ws) ws.close(); } catch (e) {}
         safeRemoveItem("auro_session_id");
         safeRemoveItem("main_chat_scroll_top");
         clearChatCache();
@@ -2115,6 +2320,7 @@
 
     function connect() {
         if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+        clearWsReconnectTimer();
         
         let sessionId = safeGetItem("auro_session_id") || "sess_" + Math.random().toString(36).substr(2, 9);
         activeSessionId = sessionId;
@@ -2142,6 +2348,19 @@
 
         ws = new WebSocket(`${scheme}://${wsTarget}/ws/chat/${sessionId}?userId=${encodeURIComponent(userId)}`);
         
+        ws.onopen = () => {
+            wsReconnectAttempts = 0;
+            clearWsReconnectTimer();
+        };
+
+        ws.onerror = () => {
+            try { if (ws && ws.readyState === WebSocket.CONNECTING) ws.close(); } catch (e) {}
+        };
+
+        ws.onclose = () => {
+            scheduleWsReconnect();
+        };
+
         ws.onmessage = (e) => {
             const data = JSON.parse(e.data);
             if (data.type === "history_load") {
@@ -2400,7 +2619,16 @@
         if (!msg) document.getElementById('user-input').value = ''; 
         try {
             connect();
-            while (ws.readyState !== WebSocket.OPEN) await new Promise(r => setTimeout(r, 50));
+            const deadline = Date.now() + 8000;
+            while (!ws || ws.readyState !== WebSocket.OPEN) {
+                if (Date.now() >= deadline) {
+                    throw new Error("Connection timed out");
+                }
+                if (ws && (ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING)) {
+                    throw new Error("Connection closed");
+                }
+                await new Promise(r => setTimeout(r, 50));
+            }
             appendMsg('user', text);
             activeSessionMessages.push({ role: "user", content: String(text) });
             cachedHistorySignature = computeHistorySignature(activeSessionMessages);
@@ -2413,7 +2641,9 @@
                 userId: currentUserId
             }));
         } catch (err) {
-            appendMsg('bot', '⚠️ Error connecting.');
+            hideStatus();
+            appendMsg('bot', '⚠️ Could not connect to chat right now. Please check your connection and try again.');
+            scheduleWsReconnect();
         }
     }
 
@@ -2628,6 +2858,70 @@
         lightbox.classList.add("open");
     }
 
+    function openSubmitterProfile(profile) {
+        const modal = document.getElementById("submitter-profile-modal");
+        const avatarBtn = document.getElementById("sp-avatar-btn");
+        const avatarHint = document.getElementById("sp-avatar-hint");
+        const nameEl = document.getElementById("sp-modal-name");
+        const fieldsEl = document.getElementById("sp-modal-fields");
+        if (!modal || !avatarBtn || !nameEl || !fieldsEl) return;
+
+        const displayName = String((profile && profile.name) || "Community Member").trim() || "Community Member";
+        const avatarUrl = (profile && typeof profile.avatarUrl === "string" && /^https?:\/\//i.test(profile.avatarUrl.trim()))
+            ? profile.avatarUrl.trim()
+            : "";
+        const email = String((profile && profile.email) || "").trim();
+        const phone = String((profile && profile.phone) || "").trim();
+        const initials = getAvatarInitials(displayName);
+        const color = getAvatarColor(displayName);
+
+        nameEl.textContent = displayName;
+        avatarBtn.style.background = color;
+        avatarBtn.innerHTML = "";
+        avatarBtn.onclick = null;
+        avatarBtn.classList.remove("has-image");
+        if (avatarHint) avatarHint.style.display = "none";
+
+        if (avatarUrl) {
+            const img = document.createElement("img");
+            img.src = avatarUrl;
+            img.alt = displayName;
+            img.addEventListener("error", () => {
+                avatarBtn.innerHTML = "";
+                avatarBtn.textContent = initials;
+                avatarBtn.classList.remove("has-image");
+                avatarBtn.onclick = null;
+                if (avatarHint) avatarHint.style.display = "none";
+            });
+            avatarBtn.appendChild(img);
+            avatarBtn.classList.add("has-image");
+            avatarBtn.setAttribute("aria-label", `Enlarge photo of ${displayName}`);
+            avatarBtn.onclick = () => openNoticeLightbox([avatarUrl], 0, displayName, "");
+            if (avatarHint) avatarHint.style.display = "block";
+        } else {
+            avatarBtn.textContent = initials;
+            avatarBtn.setAttribute("aria-label", displayName);
+        }
+
+        const rows = [];
+        if (email) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-label">Email</span><span class="sp-field-value">${escapeNoticeHtml(email)}</span></div>`);
+        }
+        if (phone) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-label">Contact Number</span><span class="sp-field-value">${escapeNoticeHtml(phone)}</span></div>`);
+        }
+        if (rows.length === 0) {
+            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No contact details added yet.</span></div>`);
+        }
+        fieldsEl.innerHTML = rows.join("");
+        modal.classList.add("open");
+    }
+
+    function closeSubmitterProfile() {
+        const modal = document.getElementById("submitter-profile-modal");
+        if (modal) modal.classList.remove("open");
+    }
+
     function closeNoticeLightbox() {
         const lightbox = document.getElementById("notice-image-lightbox");
         const imgEl = document.getElementById("notice-lightbox-img");
@@ -2746,9 +3040,16 @@
 
     document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+            const lb = document.getElementById("notice-image-lightbox");
+            if (lb && lb.classList.contains("open")) return;
             const modal = document.getElementById("notice-delete-modal");
             if (modal && modal.classList.contains("open")) {
                 cancelNoticeDelete();
+                return;
+            }
+            const spModal = document.getElementById("submitter-profile-modal");
+            if (spModal && spModal.classList.contains("open")) {
+                closeSubmitterProfile();
             }
         }
     });
@@ -3357,10 +3658,12 @@
                 : "";
             headerDiv.innerHTML = `
                 <div class="notice-author-wrap">
-                    <div class="notice-avatar" style="background:${avatarColor};" aria-hidden="true">${avatarUrl ? `<img src="${escapeNoticeHtml(avatarUrl)}" alt="${escapeNoticeHtml(submitterDisplay)}" class="notice-avatar-img" loading="lazy">` : escapeNoticeHtml(avatarInitials)}</div>
-                    <div class="notice-author-text">
-                        <span class="notice-submitter-name">${escapeNoticeHtml(submitterDisplay)}</span>
-                    </div>
+                    <button type="button" class="notice-author-trigger" aria-label="View profile of ${escapeNoticeHtml(submitterDisplay)}">
+                        <div class="notice-avatar" style="background:${avatarColor};" aria-hidden="true">${avatarUrl ? `<img src="${escapeNoticeHtml(avatarUrl)}" alt="${escapeNoticeHtml(submitterDisplay)}" class="notice-avatar-img" loading="lazy">` : escapeNoticeHtml(avatarInitials)}</div>
+                        <div class="notice-author-text">
+                            <span class="notice-submitter-name">${escapeNoticeHtml(submitterDisplay)}</span>
+                        </div>
+                    </button>
                 </div>
                 <div class="notice-header-right">
                     ${whatsappHtml}
@@ -3368,6 +3671,18 @@
                     ${ownerActionsHtml}
                 </div>
             `;
+            const authorTriggerBtn = headerDiv.querySelector(".notice-author-trigger");
+            if (authorTriggerBtn) {
+                authorTriggerBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openSubmitterProfile({
+                        name: submitterDisplay,
+                        avatarUrl,
+                        email: ev.submitterEmail || "",
+                        phone: ev.submitterPhone || ""
+                    });
+                });
+            }
             const waBtnEl = headerDiv.querySelector(".notice-whatsapp-icon-btn");
             if (waBtnEl) {
                 waBtnEl.addEventListener("click", (e) => {

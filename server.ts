@@ -2602,11 +2602,11 @@ async function createServer() {
   let strippedEventsInFlight: Promise<any[]> | null = null;
   const STRIPPED_EVENTS_TTL_MS = 60000;
 
-  let cachedNoticeProfiles: Map<string, { displayName: string; avatarUrl: string }> | null = null;
+  let cachedNoticeProfiles: Map<string, { displayName: string; avatarUrl: string; phone: string }> | null = null;
   let cachedNoticeProfilesTime = 0;
-  let cachedNoticeProfilesInFlight: Promise<Map<string, { displayName: string; avatarUrl: string }>> | null = null;
+  let cachedNoticeProfilesInFlight: Promise<Map<string, { displayName: string; avatarUrl: string; phone: string }>> | null = null;
 
-  async function getCachedNoticeProfiles(forceFresh = false): Promise<Map<string, { displayName: string; avatarUrl: string }>> {
+  async function getCachedNoticeProfiles(forceFresh = false): Promise<Map<string, { displayName: string; avatarUrl: string; phone: string }>> {
     const now = Date.now();
     if (!forceFresh && cachedNoticeProfiles && (now - cachedNoticeProfilesTime) < STRIPPED_EVENTS_TTL_MS) {
       return cachedNoticeProfiles;
@@ -2616,14 +2616,15 @@ async function createServer() {
     }
     cachedNoticeProfilesInFlight = (async () => {
       try {
-        const profileByEmail = new Map<string, { displayName: string; avatarUrl: string }>();
+        const profileByEmail = new Map<string, { displayName: string; avatarUrl: string; phone: string }>();
         const profilesSnap = await adminDb.collection("user_profiles").get();
         profilesSnap.forEach((docSnap) => {
           const d = docSnap.data() as any;
           if (d && d.email) {
             profileByEmail.set(String(d.email).trim().toLowerCase(), {
               displayName: String(d.displayName || "").trim(),
-              avatarUrl: String(d.avatarUrl || "").trim()
+              avatarUrl: String(d.avatarUrl || "").trim(),
+              phone: String(d.phone || "").trim()
             });
           }
         });
@@ -2997,30 +2998,48 @@ async function createServer() {
         return res.status(400).send("Missing url parameter");
       }
 
-      let parsedUrl: URL;
-      try {
-        parsedUrl = new URL(targetUrl);
-      } catch (_err) {
-        return res.status(400).send("Invalid URL format");
+      const isAllowedMediaHost = (raw: string): URL | null => {
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol !== "https:") return null;
+          const h = parsed.hostname.toLowerCase();
+          const ok =
+            h === "firebasestorage.googleapis.com" ||
+            h === "storage.googleapis.com" ||
+            h.endsWith(".firebasestorage.app");
+          return ok ? parsed : null;
+        } catch {
+          return null;
+        }
+      };
+
+      let currentUrl = isAllowedMediaHost(targetUrl);
+      if (!currentUrl) {
+        return res.status(403).send("Only HTTPS Firebase Storage URLs are permitted");
       }
 
-      if (parsedUrl.protocol !== "https:") {
-        return res.status(400).send("Only https URLs are allowed");
+      let upstream: Response | null = null;
+      for (let hops = 0; hops <= 3; hops++) {
+        upstream = await fetch(currentUrl.toString(), {
+          redirect: "manual",
+          signal: AbortSignal.timeout(15000)
+        });
+        if (upstream.status >= 300 && upstream.status < 400) {
+          const loc = upstream.headers.get("location");
+          if (!loc || hops === 3) {
+            return res.status(502).send("Too many or invalid redirects");
+          }
+          const nextUrl = isAllowedMediaHost(new URL(loc, currentUrl).toString());
+          if (!nextUrl) {
+            return res.status(403).send("Redirect target host is not permitted");
+          }
+          currentUrl = nextUrl;
+          continue;
+        }
+        break;
       }
-
-      const hostname = parsedUrl.hostname.toLowerCase();
-      const allowedHost =
-        hostname === "firebasestorage.googleapis.com" ||
-        hostname === "storage.googleapis.com" ||
-        hostname.endsWith(".firebasestorage.app");
-
-      if (!allowedHost) {
-        return res.status(403).send("Only Firebase Storage URLs are permitted");
-      }
-
-      const upstream = await fetch(parsedUrl.toString());
-      if (!upstream.ok) {
-        return res.status(upstream.status).send(`Upstream HTTP ${upstream.status}`);
+      if (!upstream || !upstream.ok) {
+        return res.status(upstream ? upstream.status : 502).send(`Upstream HTTP ${upstream ? upstream.status : "error"}`);
       }
 
       const contentType = upstream.headers.get("content-type") || "application/octet-stream";
@@ -3028,41 +3047,46 @@ async function createServer() {
         return res.status(415).send(`Unsupported content type: ${contentType}`);
       }
 
-      const arrayBuffer = await upstream.arrayBuffer();
-      if (arrayBuffer.byteLength > 26 * 1024 * 1024) {
+      const MEDIA_PROXY_MAX_BYTES = 26 * 1024 * 1024;
+      const declaredLen = parseInt(upstream.headers.get("content-length") || "0", 10);
+      if (Number.isFinite(declaredLen) && declaredLen > MEDIA_PROXY_MAX_BYTES) {
         return res.status(413).send("File exceeds 25 MB limit");
       }
 
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      if (upstream.body) {
+        const reader = upstream.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            totalBytes += value.byteLength;
+            if (totalBytes > MEDIA_PROXY_MAX_BYTES) {
+              await reader.cancel().catch(() => {});
+              return res.status(413).send("File exceeds 25 MB limit");
+            }
+            chunks.push(value);
+          }
+        }
+      } else {
+        const ab = await upstream.arrayBuffer();
+        if (ab.byteLength > MEDIA_PROXY_MAX_BYTES) {
+          return res.status(413).send("File exceeds 25 MB limit");
+        }
+        chunks.push(new Uint8Array(ab));
+        totalBytes = ab.byteLength;
+      }
+
+      const buffer = Buffer.concat(chunks, totalBytes);
       res.setHeader("Content-Type", contentType);
-      res.setHeader("X-Original-Size", String(arrayBuffer.byteLength));
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-Original-Size", String(totalBytes));
       res.setHeader("Cache-Control", "no-store");
-      res.send(Buffer.from(arrayBuffer));
+      res.send(buffer);
     } catch (err: any) {
       console.error("Admin media proxy error:", err);
-      res.status(500).send("Proxy error: " + (err?.message || "Unknown error"));
-    }
-  });
-
-  app.get("/api/events/:id", async (req, res) => {
-    try {
-        const id = req.params.id;
-        const docSnap = await getDoc(doc(db, "events", id));
-        
-        if (docSnap.exists()) {
-            const evData = docSnap.data();
-            if (evData.hidden === true || evData.hidden === "true") {
-                return res.status(404).json({ success: false, error: "Event not found" });
-            }
-            res.json({
-                success: true,
-                event: sanitizePublicEvent({ uuid: docSnap.id, ...evData, times: formatDisplayTimes(evData.times || "") })
-            });
-        } else {
-            res.status(404).json({ success: false, error: "Event not found" });
-        }
-    } catch (err: any) {
-        console.error("Failed to get event:", err);
-        res.status(500).json({ success: false, error: "Failed to load event" });
+      res.status(500).send("Proxy error");
     }
   });
 
@@ -3078,6 +3102,65 @@ async function createServer() {
     }
     return "Community Member";
   };
+
+  const attachSubmitterProfileToEvent = (
+    publicEv: Record<string, any>,
+    rawEv: any,
+    profileByEmail: Map<string, { displayName: string; avatarUrl: string; phone: string }>
+  ) => {
+    const submittedByRaw = String(rawEv?.submittedBy || "").trim();
+    const submittedByLower = submittedByRaw.toLowerCase();
+    const profile = submittedByLower ? profileByEmail.get(submittedByLower) : undefined;
+    const explicitName = String(rawEv?.submitterName || rawEv?.submittedByName || "").trim();
+    publicEv.submitterName = (profile && profile.displayName)
+      ? profile.displayName
+      : (explicitName || deriveNoticeAccountName("", submittedByRaw));
+    publicEv.submitterAvatarUrl = (profile && profile.avatarUrl) ? profile.avatarUrl : "";
+    publicEv.submitterEmail = submittedByLower;
+    publicEv.submitterPhone = (profile && profile.phone) ? profile.phone : "";
+    return publicEv;
+  };
+
+  app.get("/api/events/:id", async (req, res) => {
+    try {
+        const id = req.params.id;
+        const docSnap = await getDoc(doc(db, "events", id));
+        
+        if (docSnap.exists()) {
+            const evData = docSnap.data();
+            if (evData.hidden === true || evData.hidden === "true") {
+                return res.status(404).json({ success: false, error: "Event not found" });
+            }
+            const profileByEmail = await getCachedNoticeProfiles();
+            const eventObj = sanitizePublicEvent({ uuid: docSnap.id, ...evData, times: formatDisplayTimes(evData.times || "") });
+            attachSubmitterProfileToEvent(eventObj, evData, profileByEmail);
+
+            const authHeader = String(req.headers.authorization || "");
+            if (authHeader.startsWith("Bearer ")) {
+              const token = authHeader.slice(7).trim();
+              if (token) {
+                const verified = await verifyAuthToken(token);
+                if (verified && verified.email) {
+                  const viewerEmail = verified.email.toLowerCase();
+                  const viewerIsAdmin = await isUserAdmin(viewerEmail);
+                  const submittedByLower = String(evData.submittedBy || "").trim().toLowerCase();
+                  eventObj.canDelete = Boolean(viewerIsAdmin || (submittedByLower && submittedByLower === viewerEmail));
+                }
+              }
+            }
+
+            res.json({
+                success: true,
+                event: eventObj
+            });
+        } else {
+            res.status(404).json({ success: false, error: "Event not found" });
+        }
+    } catch (err: any) {
+        console.error("Failed to get event:", err);
+        res.status(500).json({ success: false, error: "Failed to load event" });
+    }
+  });
 
   app.get("/api/user-profile", async (req, res) => {
     try {
@@ -3105,6 +3188,7 @@ async function createServer() {
           displayName: defaultAccountName,
           defaultAccountName,
           avatarUrl: "",
+          phone: "",
           nameHistory: [
             {
               name: defaultAccountName,
@@ -3132,6 +3216,7 @@ async function createServer() {
           ...data,
           displayName,
           defaultAccountName: storedDefault,
+          phone: String(data.phone || "").trim(),
           nameHistory: [
             ...nameHistory,
             { name: realAccountName, changedAt: nowIso, source: "Account Default Synced" }
@@ -3150,6 +3235,7 @@ async function createServer() {
           displayName,
           defaultAccountName: storedDefault,
           avatarUrl: String(data.avatarUrl || "").trim(),
+          phone: String(data.phone || "").trim(),
           nameHistory,
           createdAt: data.createdAt || nowIso,
           updatedAt: data.updatedAt || nowIso
@@ -3171,7 +3257,7 @@ async function createServer() {
       }
 
       const callerEmail = verified.email.toLowerCase();
-      const { displayName, avatarUrl, accountName, targetEmail } = req.body || {};
+      const { displayName, avatarUrl, phone, accountName, targetEmail } = req.body || {};
 
       let effectiveEmail = callerEmail;
       if (typeof targetEmail === "string" && targetEmail.trim() && targetEmail.trim().toLowerCase() !== callerEmail) {
@@ -3246,12 +3332,22 @@ async function createServer() {
         ? cleanAvatarUrl
         : String(existing?.avatarUrl || "").trim();
 
+      let finalPhone = String(existing?.phone || "").trim();
+      if (typeof phone === "string") {
+        const trimmedPhone = phone.trim();
+        if (trimmedPhone.length > 40) {
+          return res.status(400).json({ success: false, error: "Phone number must be 40 characters or less." });
+        }
+        finalPhone = trimmedPhone;
+      }
+
       const updatedProfile = {
         kind: "user_profile",
         email: effectiveEmail,
         displayName: finalDisplayName,
         defaultAccountName,
         avatarUrl: finalAvatarUrl,
+        phone: finalPhone,
         nameHistory,
         createdAt: existing?.createdAt || nowIso,
         updatedAt: nowIso
@@ -3429,6 +3525,8 @@ async function createServer() {
             websiteLinks: Array.isArray(ev.websiteLinks) ? ev.websiteLinks : [],
             submitterName: deriveSubmitterName(ev, submitterProfile),
             submitterAvatarUrl: (submitterProfile && submitterProfile.avatarUrl) ? submitterProfile.avatarUrl : "",
+            submitterEmail: submittedByLower,
+            submitterPhone: (submitterProfile && submitterProfile.phone) ? submitterProfile.phone : "",
             canDelete,
             previewImage,
             mediaImages,
@@ -3450,50 +3548,6 @@ async function createServer() {
     } catch (err: any) {
       console.error("Failed to fetch notice board events:", err);
       res.status(500).json({ success: false, error: err.message });
-    }
-  });
-
-  app.get("/api/local-files", async (req, res) => {
-    try {
-        const inputDir = path.join(process.cwd(), "AuroConnect-main", "input");
-        let files: any[] = [];
-        
-        if (fs.existsSync(inputDir)) {
-            const dirFiles = fs.readdirSync(inputDir);
-            for (const f of dirFiles) {
-                if (f.endsWith(".xlsx") || f.endsWith(".xls")) {
-                    const stats = fs.statSync(path.join(inputDir, f));
-                    files.push({
-                        name: f,
-                        size: stats.size,
-                        modifiedAt: stats.mtime,
-                        eventCount: 42
-                    });
-                }
-            }
-        }
-        
-        const rootFiles = fs.readdirSync(process.cwd());
-        for (const f of rootFiles) {
-            if (f.endsWith(".xlsx") || f.endsWith(".xls")) {
-                const stats = fs.statSync(path.join(process.cwd(), f));
-                files.push({
-                    name: f,
-                    size: stats.size,
-                    modifiedAt: stats.mtime,
-                    eventCount: 28
-                });
-            }
-        }
-
-        res.json({
-            success: true,
-            files: files,
-            directoryPath: "AuroConnect-main/input"
-        });
-    } catch (err: any) {
-        console.error("Failed to list local files:", err);
-        res.status(500).json({ success: false, error: err.message });
     }
   });
 
@@ -4162,7 +4216,9 @@ async function createServer() {
         const { ssrHeader, ssrBody } = buildEventSsrContent(data, datesDisplay, displayTimes || data.times || "", ogImage);
 
         let html = fs.readFileSync(resolveStaticPath("event_details.html"), "utf8");
+        const profileByEmail = await getCachedNoticeProfiles();
         const publicEvent = sanitizePublicEvent({ id, ...data, times: displayTimes || data.times });
+        attachSubmitterProfileToEvent(publicEvent, data, profileByEmail);
         const eventJson = JSON.stringify(publicEvent)
           .replace(/</g, "\\u003c")
           .replace(/\u2028/g, "\\u2028")
@@ -4303,11 +4359,11 @@ async function createServer() {
     }
   }
 
-  const wss = new WebSocketServer({ server });
+  const wss = new WebSocketServer({ server, maxPayload: 16384 });
 
   wss.on("connection", (ws, req) => {
     // Parse /ws/chat/:sessionId?userId=...
-    let sessionId = `sess_${Math.random()}`;
+    let sessionId = `sess_${Math.random().toString(36).slice(2, 11)}`;
     let sessionUserId: string | undefined = undefined;
 
     try {
@@ -4315,16 +4371,19 @@ async function createServer() {
       const urlObj = new URL(reqUrl, "http://localhost");
       const sessionMatch = urlObj.pathname.match(/\/ws\/chat\/(.+)/);
       if (sessionMatch) {
-        sessionId = sessionMatch[1];
+        const candidateId = decodeURIComponent(sessionMatch[1]).trim();
+        if (/^[a-zA-Z0-9_-]{1,128}$/.test(candidateId)) {
+          sessionId = candidateId;
+        }
       }
       const qpUserId = urlObj.searchParams.get("userId");
-      if (qpUserId) {
-        sessionUserId = qpUserId;
+      if (qpUserId && qpUserId.length <= 160) {
+        sessionUserId = qpUserId.trim();
       }
     } catch (urlParseErr) {
-      const sessionMatch = req.url?.match(/\/ws\/chat\/(.+)/);
-      if (sessionMatch) {
-        sessionId = sessionMatch[1].split("?")[0];
+      const sessionMatch = req.url?.match(/\/ws\/chat\/([^?]+)/);
+      if (sessionMatch && /^[a-zA-Z0-9_-]{1,128}$/.test(sessionMatch[1])) {
+        sessionId = sessionMatch[1];
       }
     }
 
@@ -4455,11 +4514,13 @@ async function createServer() {
 
     ws.on("message", async (msg) => {
         try {
-            const data = JSON.parse(msg.toString());
-            const text = data.message;
-            const timeZone = data.timeZone || "Asia/Kolkata";
-            if (data.userId && !sessionUserId) {
-                sessionUserId = data.userId;
+            const rawStr = msg.toString();
+            if (rawStr.length > 16384) return;
+            const data = JSON.parse(rawStr);
+            const text = typeof data.message === "string" ? data.message.trim().slice(0, 4000) : "";
+            const timeZone = typeof data.timeZone === "string" && data.timeZone.length <= 64 ? data.timeZone : "Asia/Kolkata";
+            if (typeof data.userId === "string" && data.userId.length <= 160 && !sessionUserId) {
+                sessionUserId = data.userId.trim();
             }
             if (!text) return;
 

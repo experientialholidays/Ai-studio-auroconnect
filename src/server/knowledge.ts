@@ -1,12 +1,14 @@
 import { Router } from "express";
 import multer from "multer";
-import { getAuth } from "firebase-admin/auth";
 import mammoth from "mammoth";
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 import { ai, verifyAuthToken, isUserAdmin } from "./firebase-ai.js";
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 }
+});
 
 async function parsePDF(buffer: Buffer): Promise<string> {
   try {
