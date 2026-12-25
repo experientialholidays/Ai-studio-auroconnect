@@ -3334,7 +3334,9 @@ async function createServer() {
         .filter((ev) => {
           if (ev.onNoticeBoard === false || ev.onNoticeBoard === "false") return false;
           const submittedByLower = String(ev.submittedBy || "").trim().toLowerCase();
-          if (submittedByLower && adminEmails.has(submittedByLower)) return false;
+          if (submittedByLower && adminEmails.has(submittedByLower)) {
+            return (ev.onNoticeBoard === true || ev.onNoticeBoard === "true") && Number(ev.noticeBoardRepostCount || 0) > 0;
+          }
           const excelSrc = String(ev.excelFilename || "").trim();
           return excelSrc === "Single Form Submission" || ev.onNoticeBoard === true;
         })
