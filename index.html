@@ -1653,7 +1653,20 @@
         min-height: 0;
         -webkit-overflow-scrolling: touch;
     }
+    html.has-saved-session #welcome-message-bubble {
+        display: none !important;
+    }
     </style>
+    <script>
+    (function() {
+        try {
+            var isNew = new URLSearchParams(window.location.search).get('new_session') === 'true';
+            if (!isNew && localStorage.getItem('auro_session_id')) {
+                document.documentElement.classList.add('has-saved-session');
+            }
+        } catch (e) {}
+    })();
+    </script>
 </head>
 <body>
 
@@ -1787,10 +1800,82 @@
         } catch (e) {}
     }
 
+    const CHAT_CACHE_KEY = "auro_chat_cache_v1";
+    const PRESETS_CACHE_KEY = "auro_presets_cache_v1";
+    let activeSessionMessages = [];
+    let activeSessionId = "";
+    let cachedHistorySignature = "";
+    let hasHydratedFromCache = false;
+    let activeStreamMsgIndex = -1;
+    let chatCacheSaveTimer = null;
+
+    function computeHistorySignature(messages) {
+        if (!Array.isArray(messages)) return "";
+        try {
+            return JSON.stringify(messages.map(m => [m.role === "user" ? "u" : "b", String(m.content || "")]));
+        } catch (e) {
+            return "";
+        }
+    }
+
+    function loadChatCache(expectedSessionId) {
+        if (!expectedSessionId) return null;
+        try {
+            const raw = localStorage.getItem(CHAT_CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.sessionId === expectedSessionId && Array.isArray(parsed.messages)) {
+                return parsed;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    function saveChatCacheNow(sessionId, messages, savitriQuote) {
+        if (!sessionId || !Array.isArray(messages) || messages.length === 0) return;
+        try {
+            const payload = JSON.stringify({
+                sessionId,
+                messages,
+                savitriQuote: savitriQuote || null,
+                updatedAt: Date.now()
+            });
+            // Guard against ever blowing past browser localStorage quota (~5MB)
+            if (payload.length <= 1500000) {
+                localStorage.setItem(CHAT_CACHE_KEY, payload);
+            }
+        } catch (e) {}
+    }
+
+    function scheduleSaveChatCache(sessionId, messages, savitriQuote) {
+        if (chatCacheSaveTimer) clearTimeout(chatCacheSaveTimer);
+        chatCacheSaveTimer = setTimeout(() => {
+            chatCacheSaveTimer = null;
+            saveChatCacheNow(sessionId, messages, savitriQuote);
+        }, 350);
+    }
+
+    function clearChatCache() {
+        if (chatCacheSaveTimer) {
+            clearTimeout(chatCacheSaveTimer);
+            chatCacheSaveTimer = null;
+        }
+        activeSessionMessages = [];
+        cachedHistorySignature = "";
+        hasHydratedFromCache = false;
+        activeStreamMsgIndex = -1;
+        try {
+            localStorage.removeItem(CHAT_CACHE_KEY);
+        } catch (e) {}
+    }
+
     // Check for start new session requested from another page
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('new_session') === 'true') {
         safeRemoveItem("auro_session_id");
+        safeRemoveItem("main_chat_scroll_top");
+        clearChatCache();
+        document.documentElement.classList.remove('has-saved-session');
         window.history.replaceState({}, document.title, window.location.pathname);
     }
 
@@ -1809,12 +1894,19 @@
     let currentSavitriQuote = null;
 
     async function fetchSavitriQuote() {
+        if (currentSavitriQuote) {
+            renderSavitriQuote();
+            return;
+        }
         try {
             const res = await fetch("/api/savitri-quote?t=" + Date.now());
             const data = await res.json();
             if (data.success) {
                 currentSavitriQuote = data;
                 renderSavitriQuote();
+                if (activeSessionId && activeSessionMessages.length > 0) {
+                    scheduleSaveChatCache(activeSessionId, activeSessionMessages, currentSavitriQuote);
+                }
             }
         } catch (e) {
             console.error("Error fetching Savitri quote:", e);
@@ -1902,10 +1994,23 @@
 
     async function loadPresets() {
         try {
+            const cachedRaw = localStorage.getItem(PRESETS_CACHE_KEY);
+            if (cachedRaw) {
+                const cachedPresets = JSON.parse(cachedRaw);
+                if (Array.isArray(cachedPresets) && cachedPresets.length > 0) {
+                    presets = cachedPresets;
+                    updatePresetsVisibility();
+                }
+            }
+        } catch (e) {}
+        try {
             const res = await fetch("/api/presets");
             const data = await res.json();
             if (data.success && data.presets) {
                 presets = data.presets.filter(p => p && typeof p.text === 'string' && p.text.trim() !== '' && typeof p.query === 'string' && p.query.trim() !== '');
+                try {
+                    localStorage.setItem(PRESETS_CACHE_KEY, JSON.stringify(presets));
+                } catch (e) {}
                 updatePresetsVisibility();
             }
         } catch (e) {
@@ -1939,9 +2044,64 @@
         }
     }
 
+    function renderSessionMessages(messages, updatePresets = true) {
+        isRenderingHistory = true;
+        hideStatus();
+        document.documentElement.classList.remove('has-saved-session');
+        chatWin.innerHTML = "";
+        renderSavitriQuote(); // Always prepend the beautiful Savitri quote card at the very top of the conversation
+        messages.forEach(msg => appendMsg(msg.role === "user" ? "user" : "bot", msg.content, false, false));
+
+        const savedScrollTop = safeGetItem("main_chat_scroll_top");
+        if (savedScrollTop && savedScrollTop.trim() !== "") {
+            const parsedScrollTop = parseInt(savedScrollTop, 10);
+            if (!isNaN(parsedScrollTop)) {
+                chatWin.scrollTop = parsedScrollTop;
+                // Multiple ticks to guarantee scroll layout settles
+                setTimeout(() => {
+                    chatWin.scrollTop = parsedScrollTop;
+                }, 0);
+                setTimeout(() => {
+                    chatWin.scrollTop = parsedScrollTop;
+                }, 50);
+            }
+        } else {
+            chatWin.scrollTop = chatWin.scrollHeight;
+        }
+
+        if (updatePresets) updatePresetsVisibility();
+        setTimeout(() => {
+            isRenderingHistory = false;
+        }, 100);
+    }
+
+    function hydrateCachedSession() {
+        const existingSessionId = safeGetItem("auro_session_id");
+        if (!existingSessionId) return;
+        activeSessionId = existingSessionId;
+        const cached = loadChatCache(existingSessionId);
+        if (cached && cached.messages.length > 0) {
+            if (cached.savitriQuote && Array.isArray(cached.savitriQuote.lines)) {
+                currentSavitriQuote = cached.savitriQuote;
+            }
+            activeSessionMessages = cached.messages.map(m => ({
+                role: m.role === "user" ? "user" : "bot",
+                content: String(m.content || "")
+            }));
+            cachedHistorySignature = computeHistorySignature(activeSessionMessages);
+            hasHydratedFromCache = true;
+            renderSessionMessages(activeSessionMessages, true);
+        } else {
+            // Returning session with no local cache yet: keep welcome hidden and show subtle loading state
+            showStatus("Loading your conversation...");
+        }
+    }
+
     function startNewSession() {
         safeRemoveItem("auro_session_id");
         safeRemoveItem("main_chat_scroll_top");
+        clearChatCache();
+        document.documentElement.classList.remove('has-saved-session');
         window.location.href = window.location.pathname + "?new_session=true&t=" + Date.now();
     }
     window.startNewSession = startNewSession;
@@ -1950,6 +2110,7 @@
         if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
         
         let sessionId = safeGetItem("auro_session_id") || "sess_" + Math.random().toString(36).substr(2, 9);
+        activeSessionId = sessionId;
         safeSetItem("auro_session_id", sessionId);
 
         let userId = safeGetItem("auro_user_id");
@@ -1977,33 +2138,23 @@
         ws.onmessage = (e) => {
             const data = JSON.parse(e.data);
             if (data.type === "history_load") {
-                isRenderingHistory = true;
-                hideStatus();
-                chatWin.innerHTML = ""; 
-                renderSavitriQuote(); // Always prepend the beautiful Savitri quote card at the very top of the conversation
-                data.content.forEach(msg => appendMsg(msg.role === "user" ? "user" : "bot", msg.content, false));
-                
-                const savedScrollTop = safeGetItem("main_chat_scroll_top");
-                if (savedScrollTop && savedScrollTop.trim() !== "") {
-                    const parsedScrollTop = parseInt(savedScrollTop, 10);
-                    if (!isNaN(parsedScrollTop)) {
-                        chatWin.scrollTop = parsedScrollTop;
-                        // Multiple ticks to guarantee scroll layout settles
-                        setTimeout(() => {
-                            chatWin.scrollTop = parsedScrollTop;
-                        }, 0);
-                        setTimeout(() => {
-                            chatWin.scrollTop = parsedScrollTop;
-                        }, 50);
-                    }
-                } else {
-                    chatWin.scrollTop = chatWin.scrollHeight;
+                const incomingMessages = (data.content || []).map(m => ({
+                    role: m.role === "user" ? "user" : "bot",
+                    content: String(m.content || "")
+                }));
+                const incomingSignature = computeHistorySignature(incomingMessages);
+                activeSessionMessages = incomingMessages;
+                saveChatCacheNow(sessionId, activeSessionMessages, currentSavitriQuote);
+
+                // If we already painted the exact same session from local cache, avoid re-rendering/flicker
+                if (hasHydratedFromCache && incomingSignature === cachedHistorySignature) {
+                    hideStatus();
+                    return;
                 }
-                
-                updatePresetsVisibility();
-                setTimeout(() => {
-                    isRenderingHistory = false;
-                }, 100);
+
+                cachedHistorySignature = incomingSignature;
+                hasHydratedFromCache = true;
+                renderSessionMessages(incomingMessages, true);
             } 
 
             else if (data.type === "welcome" || data.type === "static_response") {
@@ -2014,23 +2165,38 @@
                     content = content.split("\n\n---\n\n✨ **Savitri Verse for Reflection** ✨")[0];
                 }
                 
-                // If welcome message is already pre-rendered, update it and skip appending duplicates or scrolling
-                if (data.type === "welcome" && document.getElementById("welcome-message-bubble")) {
-                    const welcomeBubble = document.getElementById("welcome-message-bubble");
-                    const contentDiv = welcomeBubble.querySelector('.msg-content');
-                    if (contentDiv) {
-                        const existingH1 = contentDiv.querySelector('h1');
-                        contentDiv.innerHTML = safeMarkdownHtml(content || "");
-                        if (existingH1) contentDiv.insertBefore(existingH1, contentDiv.firstChild);
-                        format3SegmentEventCards(contentDiv);
+                // If welcome message arrives, the saved session was empty or expired — clear stale cache and reveal welcome
+                if (data.type === "welcome") {
+                    const wasHydrated = hasHydratedFromCache;
+                    clearChatCache();
+                    safeRemoveItem("main_chat_scroll_top");
+                    document.documentElement.classList.remove('has-saved-session');
+                    if (wasHydrated) {
+                        chatWin.innerHTML = "";
+                        currentSavitriQuote = null;
                     }
+                    const welcomeBubble = document.getElementById("welcome-message-bubble");
+                    if (welcomeBubble) {
+                        const contentDiv = welcomeBubble.querySelector('.msg-content');
+                        if (contentDiv) {
+                            const existingH1 = contentDiv.querySelector('h1');
+                            contentDiv.innerHTML = safeMarkdownHtml(content || "");
+                            if (existingH1) contentDiv.insertBefore(existingH1, contentDiv.firstChild);
+                            format3SegmentEventCards(contentDiv);
+                        }
+                        if (!currentSavitriQuote) fetchSavitriQuote();
+                        return;
+                    }
+                    const botDiv = appendMsg('bot', content);
+                    botDiv.id = "welcome-message-bubble";
+                    if (!currentSavitriQuote) fetchSavitriQuote();
                     return;
                 }
 
-                const botDiv = appendMsg('bot', content);
-                if (data.type === "welcome") {
-                    botDiv.id = "welcome-message-bubble";
-                }
+                appendMsg('bot', content);
+                activeSessionMessages.push({ role: "bot", content: String(content || "") });
+                cachedHistorySignature = computeHistorySignature(activeSessionMessages);
+                saveChatCacheNow(sessionId, activeSessionMessages, currentSavitriQuote);
             }
             else if (data.type === "modal") {
                 openModal(data.content); 
@@ -2045,13 +2211,19 @@
                     "Every contribution, big or small, is genuinely appreciated and helps us keep AuroConnect going.\n\n" +
                     "Thank you for being here and being part of the journey. 💛\n\n" +
                     "[👉 **Support AuroConnect with a Coffee**](https://rzp.io/rzp/AuroConnect)";
-                const botDiv = appendMsg('bot', data.content || defaultSupportMsg);
+                const finalMsg = data.content || defaultSupportMsg;
+                const botDiv = appendMsg('bot', finalMsg);
                 botDiv.classList.add("support-notification-bubble");
                 chatWin.scrollTop = chatWin.scrollHeight;
+                activeSessionMessages.push({ role: "bot", content: String(finalMsg) });
+                cachedHistorySignature = computeHistorySignature(activeSessionMessages);
+                saveChatCacheNow(sessionId, activeSessionMessages, currentSavitriQuote);
             }
             else if (data.type === "start_stream") {
                 hideStatus();
                 currentBotDiv = appendMsg('bot', '');
+                activeSessionMessages.push({ role: "bot", content: "" });
+                activeStreamMsgIndex = activeSessionMessages.length - 1;
             } 
             else if (data.type === "stream_chunk") {
                 hideStatus();
@@ -2059,6 +2231,11 @@
                     let targetDiv = currentBotDiv.querySelector('.msg-content') || currentBotDiv;
                     targetDiv.innerHTML = safeMarkdownHtml(data.chunk);
                     format3SegmentEventCards(targetDiv);
+                    if (activeStreamMsgIndex >= 0 && activeStreamMsgIndex < activeSessionMessages.length) {
+                        activeSessionMessages[activeStreamMsgIndex].content = String(data.chunk || "");
+                        cachedHistorySignature = computeHistorySignature(activeSessionMessages);
+                        scheduleSaveChatCache(sessionId, activeSessionMessages, currentSavitriQuote);
+                    }
                     // Do not auto-scroll to the bottom during streaming to let the user scroll by themselves
                 }
             }
@@ -2181,7 +2358,7 @@
         return div.innerHTML.replace(/\n/g, "<br>");
     }
 
-    function appendMsg(role, text, shouldScroll = true) {
+    function appendMsg(role, text, shouldScroll = true, shouldUpdatePresets = true) {
         if (!text && role !== 'bot') return;
         const div = document.createElement('div');
         div.className = `msg ${role}`;
@@ -2205,7 +2382,7 @@
         }
         
         // Update presets bar visibility when a message is appended
-        updatePresetsVisibility();
+        if (shouldUpdatePresets) updatePresetsVisibility();
         
         return div;
     }
@@ -2218,6 +2395,9 @@
             connect();
             while (ws.readyState !== WebSocket.OPEN) await new Promise(r => setTimeout(r, 50));
             appendMsg('user', text);
+            activeSessionMessages.push({ role: "user", content: String(text) });
+            cachedHistorySignature = computeHistorySignature(activeSessionMessages);
+            saveChatCacheNow(activeSessionId, activeSessionMessages, currentSavitriQuote);
             showStatus("Analyzing query...");
             const currentUserId = safeGetItem("auro_user_id") || "usr_anonymous";
             ws.send(JSON.stringify({ 
@@ -2252,6 +2432,15 @@
     document.getElementById('send-btn').onclick = () => send();
     document.getElementById('user-input').onkeydown = (e) => { if(e.key === 'Enter') send(); };
 
+    window.addEventListener('pagehide', () => {
+        if (chatCacheSaveTimer) {
+            clearTimeout(chatCacheSaveTimer);
+            chatCacheSaveTimer = null;
+            saveChatCacheNow(activeSessionId, activeSessionMessages, currentSavitriQuote);
+        }
+    });
+
+    hydrateCachedSession();
     fetchSavitriQuote();
     connect();
     loadPresets();
