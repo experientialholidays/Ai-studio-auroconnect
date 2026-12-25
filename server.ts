@@ -2640,6 +2640,46 @@ async function createServer() {
     return cachedNoticeProfilesInFlight;
   }
 
+  let cachedAdminEmails: Set<string> | null = null;
+  let cachedAdminEmailsTime = 0;
+  let cachedAdminEmailsInFlight: Promise<Set<string>> | null = null;
+
+  async function getCachedAdminEmails(forceFresh = false): Promise<Set<string>> {
+    const now = Date.now();
+    if (!forceFresh && cachedAdminEmails && (now - cachedAdminEmailsTime) < STRIPPED_EVENTS_TTL_MS) {
+      return cachedAdminEmails;
+    }
+    if (!forceFresh && cachedAdminEmailsInFlight) {
+      return cachedAdminEmailsInFlight;
+    }
+    cachedAdminEmailsInFlight = (async () => {
+      const adminsSet = new Set<string>([
+        "info.experientialholidays@gmail.com",
+        "info.auroconnect@gmail.com"
+      ]);
+      try {
+        const adminsSnap = await adminDb.collection("admins").get();
+        adminsSnap.forEach((docSnap) => {
+          const idEmail = String(docSnap.id || "").trim().toLowerCase();
+          if (idEmail) adminsSet.add(idEmail);
+          const d = docSnap.data() as any;
+          if (d && d.email) {
+            adminsSet.add(String(d.email).trim().toLowerCase());
+          }
+        });
+        cachedAdminEmails = adminsSet;
+        cachedAdminEmailsTime = Date.now();
+        return adminsSet;
+      } catch (err: any) {
+        console.error("Failed to load admins collection for Notice Board:", err?.message || err);
+        return cachedAdminEmails || adminsSet;
+      } finally {
+        cachedAdminEmailsInFlight = null;
+      }
+    })();
+    return cachedAdminEmailsInFlight;
+  }
+
   function stripEventForDashboard(id: string, data: any) {
     const hasEmbedding = Boolean(
       data &&
@@ -2870,6 +2910,8 @@ async function createServer() {
       strippedEventsCacheTime = 0;
       cachedNoticeProfiles = null;
       cachedNoticeProfilesTime = 0;
+      cachedAdminEmails = null;
+      cachedAdminEmailsTime = 0;
       res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ success: false, error: err.message });
@@ -3270,9 +3312,10 @@ async function createServer() {
       }
 
       const forceFresh = req.query.fresh === "1" || req.query.fresh === "true";
-      const [rawEvents, profileByEmail] = await Promise.all([
+      const [rawEvents, profileByEmail, adminEmails] = await Promise.all([
         getStrippedAllEvents(forceFresh),
-        getCachedNoticeProfiles(forceFresh)
+        getCachedNoticeProfiles(forceFresh),
+        getCachedAdminEmails(forceFresh)
       ]);
 
       const deriveSubmitterName = (ev: any, profile?: { displayName: string; avatarUrl: string }): string => {
@@ -3289,6 +3332,9 @@ async function createServer() {
         .map((ev) => ({ uuid: ev.id, ...ev }))
         .filter((ev) => ev.hidden !== true && ev.hidden !== "true")
         .filter((ev) => {
+          if (ev.onNoticeBoard === false || ev.onNoticeBoard === "false") return false;
+          const submittedByLower = String(ev.submittedBy || "").trim().toLowerCase();
+          if (submittedByLower && adminEmails.has(submittedByLower)) return false;
           const excelSrc = String(ev.excelFilename || "").trim();
           return excelSrc === "Single Form Submission" || ev.onNoticeBoard === true;
         })

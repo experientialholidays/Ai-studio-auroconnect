@@ -6024,8 +6024,13 @@
               editingOriginalSubmittedBy.toLowerCase() !== currentEmailLower
             );
 
-            eventData.noticeBoardAt = nowIso;
-            eventData.onNoticeBoard = true;
+            const shouldPostToNoticeBoard = !dashboardIsAdmin;
+            if (shouldPostToNoticeBoard) {
+              eventData.noticeBoardAt = nowIso;
+              eventData.onNoticeBoard = true;
+            } else {
+              eventData.onNoticeBoard = false;
+            }
             if (!isEditingOtherUser) {
               if (window._dashboardProfileName || (currentUser && currentUser.displayName)) {
                 eventData.submitterName = window._dashboardProfileName || currentUser.displayName;
@@ -6044,7 +6049,7 @@
 
             if (editingEventId) {
               const returnTarget = getEditReturnTarget(editingReturnSource);
-              const wasRepost = editingShouldRepost;
+              const wasRepost = shouldPostToNoticeBoard && editingShouldRepost;
               eventData.updatedAt = nowIso;
               if (wasRepost) {
                 eventData.lastRepostedAt = nowIso;
@@ -6057,23 +6062,32 @@
                 window.deleteAuroStorageUrls(cleanupBatch).catch(() => {});
               }
               
-              const updateMsg = savedEventTitle
-                ? (wasRepost
-                    ? `"${savedEventTitle}" has been updated and reposted to the Notice Board.`
-                    : `"${savedEventTitle}" has been updated and pinned on the Notice Board.`)
-                : "Your event has been updated and pinned on the Notice Board.";
-              if (typeof window.showNoticePinnedNotification === "function") {
-                window.showNoticePinnedNotification({
-                  inlineEl: singleEventStatus,
-                  title: wasRepost ? "Event Updated & Reposted" : "Event Updated & Pinned",
-                  message: `${updateMsg} Returning to ${returnTarget.name}...`,
-                  pinnerName: displayedPinnerName,
-                  actionHref: "",
-                  actionText: ""
-                });
+              if (shouldPostToNoticeBoard) {
+                const updateMsg = savedEventTitle
+                  ? (wasRepost
+                      ? `"${savedEventTitle}" has been updated and reposted to the Notice Board.`
+                      : `"${savedEventTitle}" has been updated and pinned on the Notice Board.`)
+                  : "Your event has been updated and pinned on the Notice Board.";
+                if (typeof window.showNoticePinnedNotification === "function") {
+                  window.showNoticePinnedNotification({
+                    inlineEl: singleEventStatus,
+                    title: wasRepost ? "Event Updated & Reposted" : "Event Updated & Pinned",
+                    message: `${updateMsg} Returning to ${returnTarget.name}...`,
+                    pinnerName: displayedPinnerName,
+                    actionHref: "",
+                    actionText: ""
+                  });
+                } else {
+                  singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully updated &amp; pinned event. Returning to ${returnTarget.name}...</span>`;
+                  showToast(`${updateMsg} Pinned by ${displayedPinnerName}.`, "success");
+                }
               } else {
-                singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully updated &amp; pinned event. Returning to ${returnTarget.name}...</span>`;
-                showToast(`${updateMsg} Pinned by ${displayedPinnerName}.`, "success");
+                const adminUpdateMsg = savedEventTitle
+                  ? `"${savedEventTitle}" has been updated (not posted to Notice Board).`
+                  : "Event has been updated (not posted to Notice Board).";
+                singleEventStatus.innerHTML = `✅ <span style="color:var(--text);"></span>`;
+                singleEventStatus.querySelector("span").textContent = `${adminUpdateMsg} Returning to ${returnTarget.name}...`;
+                showToast(adminUpdateMsg, "success");
               }
               setTimeout(() => { window.location.href = returnTarget.href; }, 1200);
             } else {
@@ -6082,21 +6096,30 @@
               
               await addDoc(collection(db, "events"), eventData);
               
-              const submitMsg = savedEventTitle
-                ? `"${savedEventTitle}" has been posted and pinned on the Notice Board.`
-                : "Your event has been posted and pinned on the Notice Board.";
-              if (typeof window.showNoticePinnedNotification === "function") {
-                window.showNoticePinnedNotification({
-                  inlineEl: singleEventStatus,
-                  title: "Posted & Pinned to Notice Board",
-                  message: submitMsg,
-                  pinnerName: displayedPinnerName,
-                  actionHref: "/?tab=notice-board",
-                  actionText: "View on Notice Board →"
-                });
+              if (shouldPostToNoticeBoard) {
+                const submitMsg = savedEventTitle
+                  ? `"${savedEventTitle}" has been posted and pinned on the Notice Board.`
+                  : "Your event has been posted and pinned on the Notice Board.";
+                if (typeof window.showNoticePinnedNotification === "function") {
+                  window.showNoticePinnedNotification({
+                    inlineEl: singleEventStatus,
+                    title: "Posted & Pinned to Notice Board",
+                    message: submitMsg,
+                    pinnerName: displayedPinnerName,
+                    actionHref: "/?tab=notice-board",
+                    actionText: "View on Notice Board →"
+                  });
+                } else {
+                  singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully posted &amp; pinned event.</span>`;
+                  showToast(`${submitMsg} Pinned by ${displayedPinnerName}.`, "success");
+                }
               } else {
-                singleEventStatus.innerHTML = `📌 <span style="color:var(--text);">Successfully posted &amp; pinned event.</span>`;
-                showToast(`${submitMsg} Pinned by ${displayedPinnerName}.`, "success");
+                const adminSubmitMsg = savedEventTitle
+                  ? `"${savedEventTitle}" has been submitted (not posted to Notice Board).`
+                  : "Event has been submitted (not posted to Notice Board).";
+                singleEventStatus.innerHTML = `✅ <span style="color:var(--text);"></span>`;
+                singleEventStatus.querySelector("span").textContent = adminSubmitMsg;
+                showToast(adminSubmitMsg, "success");
               }
               singleEventForm.reset();
               // Reset custom views manually
