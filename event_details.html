@@ -2164,7 +2164,7 @@
             rows.push(`<div class="sp-field-row"><span class="sp-field-label">Contact Number</span><span class="sp-field-value">${escapeHtml(phone)}</span></div>`);
         }
         if (rows.length === 0) {
-            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No contact details added yet.</span></div>`);
+            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No public contact details shared.</span></div>`);
         }
         fieldsEl.innerHTML = rows.join("");
         modal.classList.add("open");
@@ -2739,7 +2739,24 @@
                 const submitterEmailLower = (typeof event !== "undefined" && event && event.submitterEmail)
                     ? String(event.submitterEmail).toLowerCase().trim()
                     : "";
-                const isOwner = Boolean(submitterEmailLower && submitterEmailLower === emailLower);
+                let isOwner = Boolean(submitterEmailLower && submitterEmailLower === emailLower);
+                if (!isAdmin && !isOwner && typeof event !== "undefined" && event) {
+                    const eventId = event.id || event.uuid;
+                    if (eventId) {
+                        try {
+                            const idToken = await user.getIdToken();
+                            const res = await fetch(`/api/events/${encodeURIComponent(eventId)}`, {
+                                headers: { "Authorization": "Bearer " + idToken }
+                            });
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data && data.success && data.event && data.event.canDelete === true) {
+                                    isOwner = true;
+                                }
+                            }
+                        } catch (e) {}
+                    }
+                }
                 if (isAdmin) {
                     window.isDetailAdmin = true;
                 }

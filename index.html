@@ -2270,9 +2270,17 @@
         }
     }
 
+    const WS_IDLE_CLOSE_MS = 150000; // 2 min 30 sec of inactivity
+    const WS_HIDDEN_CLOSE_MS = 45000; // 45 sec in a hidden tab
+
     let wsReconnectTimer = null;
+    let wsIdleTimer = null;
+    let wsHiddenTimer = null;
     let wsReconnectAttempts = 0;
     let wsExplicitlyClosed = false;
+    let wsPausedForIdle = false;
+    let lastWsStreamActivityAt = 0;
+    let lastUserActivityHandledAt = 0;
 
     function clearWsReconnectTimer() {
         if (wsReconnectTimer) {
@@ -2281,34 +2289,151 @@
         }
     }
 
-    function scheduleWsReconnect() {
-        if (wsExplicitlyClosed || wsReconnectTimer) return;
+    function clearWsIdleTimer() {
+        if (wsIdleTimer) {
+            clearTimeout(wsIdleTimer);
+            wsIdleTimer = null;
+        }
+    }
+
+    function clearWsHiddenTimer() {
+        if (wsHiddenTimer) {
+            clearTimeout(wsHiddenTimer);
+            wsHiddenTimer = null;
+        }
+    }
+
+    function closeWsForCostSaving() {
+        if (wsExplicitlyClosed) return;
+        wsPausedForIdle = true;
+        clearWsReconnectTimer();
+        clearWsIdleTimer();
+        clearWsHiddenTimer();
+        try {
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                ws.close(1000, "idle");
+            }
+        } catch (e) {}
+    }
+
+    function resetWsIdleTimer() {
+        clearWsIdleTimer();
+        if (wsExplicitlyClosed || wsPausedForIdle) return;
         if (typeof document !== "undefined" && document.hidden) return;
+        wsIdleTimer = setTimeout(() => {
+            wsIdleTimer = null;
+            if (wsExplicitlyClosed || wsPausedForIdle) return;
+            // Never cut off an AI reply while chunks are actively streaming
+            if (Date.now() - lastWsStreamActivityAt < 10000) {
+                resetWsIdleTimer();
+                return;
+            }
+            closeWsForCostSaving();
+        }, WS_IDLE_CLOSE_MS);
+    }
+
+    function isChatTabVisibleForWs() {
+        return !(typeof isNoticeBoardActive === "function" && isNoticeBoardActive());
+    }
+
+    function resumeWsIfPaused() {
+        if (wsExplicitlyClosed) return;
+        if (typeof document !== "undefined" && document.hidden) return;
+        if (!isChatTabVisibleForWs()) return;
+        if (wsPausedForIdle || !ws || ws.readyState === WebSocket.CLOSED) {
+            wsPausedForIdle = false;
+            wsReconnectAttempts = 0;
+            clearWsReconnectTimer();
+            connect();
+        }
+        resetWsIdleTimer();
+    }
+
+    function handleUserActivity(shouldWakeIfPaused) {
+        const now = Date.now();
+        if (now - lastUserActivityHandledAt < 1000) return;
+        lastUserActivityHandledAt = now;
+        if (!isChatTabVisibleForWs()) return;
+        if (shouldWakeIfPaused && wsPausedForIdle) {
+            resumeWsIfPaused();
+        } else if (!wsPausedForIdle && ws && ws.readyState === WebSocket.OPEN) {
+            resetWsIdleTimer();
+        }
+    }
+
+    function scheduleWsReconnect() {
+        if (wsExplicitlyClosed || wsPausedForIdle || wsReconnectTimer) return;
+        if (typeof document !== "undefined" && document.hidden) return;
+        if (!isChatTabVisibleForWs()) return;
         const delay = Math.min(15000, 1000 * Math.pow(2, wsReconnectAttempts));
         wsReconnectAttempts = Math.min(wsReconnectAttempts + 1, 6);
         wsReconnectTimer = setTimeout(() => {
             wsReconnectTimer = null;
-            if (!wsExplicitlyClosed) connect();
+            if (!wsExplicitlyClosed && !wsPausedForIdle && !document.hidden && isChatTabVisibleForWs()) connect();
         }, delay);
     }
 
+    ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
+        document.addEventListener(evt, () => handleUserActivity(true), { passive: true });
+    });
+    ["mousemove", "scroll"].forEach((evt) => {
+        document.addEventListener(evt, () => handleUserActivity(false), { passive: true });
+    });
+    const chatInputEl = document.getElementById("user-input");
+    if (chatInputEl) {
+        chatInputEl.addEventListener("focus", () => handleUserActivity(true));
+    }
+
     window.addEventListener("online", () => {
+        if (wsExplicitlyClosed || wsPausedForIdle || document.hidden || !isChatTabVisibleForWs()) return;
         wsReconnectAttempts = 0;
         clearWsReconnectTimer();
-        if (!wsExplicitlyClosed && (!ws || ws.readyState === WebSocket.CLOSED)) connect();
+        if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+    });
+
+    window.addEventListener("focus", () => {
+        if (!document.hidden) {
+            if (typeof window.triggerSilentNoticeBoardRefresh === "function") {
+                window.triggerSilentNoticeBoardRefresh();
+            }
+        }
     });
 
     document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !wsExplicitlyClosed && (!ws || ws.readyState === WebSocket.CLOSED)) {
-            wsReconnectAttempts = 0;
+        if (document.hidden) {
             clearWsReconnectTimer();
-            connect();
+            clearWsIdleTimer();
+            clearWsHiddenTimer();
+            if (!wsExplicitlyClosed && !wsPausedForIdle) {
+                wsHiddenTimer = setTimeout(() => {
+                    wsHiddenTimer = null;
+                    if (document.hidden && !wsExplicitlyClosed) {
+                        if (Date.now() - lastWsStreamActivityAt < 10000) {
+                            wsHiddenTimer = setTimeout(() => {
+                                wsHiddenTimer = null;
+                                if (document.hidden && !wsExplicitlyClosed) closeWsForCostSaving();
+                            }, 15000);
+                            return;
+                        }
+                        closeWsForCostSaving();
+                    }
+                }, WS_HIDDEN_CLOSE_MS);
+            }
+        } else {
+            clearWsHiddenTimer();
+            resumeWsIfPaused();
+            if (typeof window.triggerSilentNoticeBoardRefresh === "function") {
+                window.triggerSilentNoticeBoardRefresh();
+            }
         }
     });
 
     function startNewSession() {
         wsExplicitlyClosed = true;
+        wsPausedForIdle = false;
         clearWsReconnectTimer();
+        clearWsIdleTimer();
+        clearWsHiddenTimer();
         try { if (ws) ws.close(); } catch (e) {}
         safeRemoveItem("auro_session_id");
         safeRemoveItem("main_chat_scroll_top");
@@ -2320,6 +2445,7 @@
 
     function connect() {
         if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+        wsPausedForIdle = false;
         clearWsReconnectTimer();
         
         let sessionId = safeGetItem("auro_session_id") || "sess_" + Math.random().toString(36).substr(2, 9);
@@ -2351,6 +2477,7 @@
         ws.onopen = () => {
             wsReconnectAttempts = 0;
             clearWsReconnectTimer();
+            resetWsIdleTimer();
         };
 
         ws.onerror = () => {
@@ -2358,7 +2485,10 @@
         };
 
         ws.onclose = () => {
-            scheduleWsReconnect();
+            clearWsIdleTimer();
+            if (!wsExplicitlyClosed && !wsPausedForIdle) {
+                scheduleWsReconnect();
+            }
         };
 
         ws.onmessage = (e) => {
@@ -2447,12 +2577,16 @@
             }
             else if (data.type === "start_stream") {
                 hideStatus();
+                lastWsStreamActivityAt = Date.now();
+                resetWsIdleTimer();
                 currentBotDiv = appendMsg('bot', '');
                 activeSessionMessages.push({ role: "bot", content: "" });
                 activeStreamMsgIndex = activeSessionMessages.length - 1;
             } 
             else if (data.type === "stream_chunk") {
                 hideStatus();
+                lastWsStreamActivityAt = Date.now();
+                resetWsIdleTimer();
                 if (currentBotDiv) {
                     let targetDiv = currentBotDiv.querySelector('.msg-content') || currentBotDiv;
                     targetDiv.innerHTML = safeMarkdownHtml(data.chunk);
@@ -2618,6 +2752,9 @@
         if (!text) return;
         if (!msg) document.getElementById('user-input').value = ''; 
         try {
+            wsPausedForIdle = false;
+            lastWsStreamActivityAt = Date.now();
+            resetWsIdleTimer();
             connect();
             const deadline = Date.now() + 8000;
             while (!ws || ws.readyState !== WebSocket.OPEN) {
@@ -2640,6 +2777,10 @@
                 timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 userId: currentUserId
             }));
+            // Quietly check for new Notice Board posts when the user actively chats
+            if (typeof window.triggerSilentNoticeBoardRefresh === "function") {
+                window.triggerSilentNoticeBoardRefresh();
+            }
         } catch (err) {
             hideStatus();
             appendMsg('bot', '⚠️ Could not connect to chat right now. Please check your connection and try again.');
@@ -2911,7 +3052,7 @@
             rows.push(`<div class="sp-field-row"><span class="sp-field-label">Contact Number</span><span class="sp-field-value">${escapeNoticeHtml(phone)}</span></div>`);
         }
         if (rows.length === 0) {
-            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No contact details added yet.</span></div>`);
+            rows.push(`<div class="sp-field-row"><span class="sp-field-value" style="color: var(--text-secondary); font-style: italic; text-align: center;">No public contact details shared.</span></div>`);
         }
         fieldsEl.innerHTML = rows.join("");
         modal.classList.add("open");
@@ -3923,12 +4064,39 @@
         updateJumpLatestVisibility();
     }
 
+    const NOTICE_SILENT_REFRESH_MIN_GAP_MS = 4000;
+    let noticeBoardInFlight = false;
+    let lastNoticeBoardFetchAt = 0;
+    let lastNoticeBoardSignature = "";
+
+    function computeNoticeBoardSignature(events) {
+        if (!Array.isArray(events)) return "";
+        return events.map((ev) => [
+            ev.id || "",
+            Number(ev.sortTimeMs || 0),
+            ev.updatedAt || "",
+            ev.title || "",
+            ev.submitterName || "",
+            ev.submitterAvatarUrl || "",
+            ev.submitterEmail || "",
+            ev.submitterPhone || "",
+            ev.canDelete ? 1 : 0
+        ].join(":")).join("|");
+    }
+
     async function loadNoticeBoard(force = false, opts = {}) {
+        const isSilent = Boolean(opts && opts.silent);
         if (noticeBoardLoaded && !force) return;
+        if (isSilent) {
+            if (noticeBoardInFlight) return;
+            if (Date.now() - lastNoticeBoardFetchAt < NOTICE_SILENT_REFRESH_MIN_GAP_MS) return;
+        }
         const listEl = document.getElementById("notice-board-list");
-        if (listEl && !noticeBoardLoaded) {
+        if (listEl && !noticeBoardLoaded && !isSilent) {
             listEl.innerHTML = `<div class="notice-empty-state">Loading Notice Board...</div>`;
         }
+        noticeBoardInFlight = true;
+        lastNoticeBoardFetchAt = Date.now();
         try {
             const headers = {};
             if (typeof window.getAuroAuthToken === "function") {
@@ -3940,35 +4108,65 @@
             const data = await res.json();
             if (res.ok && data && data.success && Array.isArray(data.events)) {
                 const noticeCutoffMs = Date.now() - 45 * 24 * 60 * 60 * 1000;
-                noticeBoardEvents = data.events
+                const sorted = data.events
                     .filter((ev) => Number(ev.sortTimeMs || 0) >= noticeCutoffMs)
                     .slice()
                     .sort((a, b) => Number(a.sortTimeMs || 0) - Number(b.sortTimeMs || 0));
+                const nextSignature = computeNoticeBoardSignature(sorted);
+                const hadLoadedBefore = noticeBoardLoaded;
+                noticeBoardEvents = sorted;
                 noticeBoardLoaded = true;
                 updateNoticeUnseenBadge();
+                if (isSilent && hadLoadedBefore && nextSignature === lastNoticeBoardSignature) {
+                    return;
+                }
+                lastNoticeBoardSignature = nextSignature;
+                const boardWinEl = document.getElementById("notice-board-window");
+                const preserveScroll = isSilent && hadLoadedBefore && !needsInitialNoticeScroll && boardWinEl;
+                const prevScrollTop = preserveScroll ? boardWinEl.scrollTop : 0;
+                const prevScrollHeight = preserveScroll ? boardWinEl.scrollHeight : 0;
                 renderNoticeBoardList();
+                if (preserveScroll) {
+                    const heightDiff = boardWinEl.scrollHeight - prevScrollHeight;
+                    if (prevScrollHeight - prevScrollTop - boardWinEl.clientHeight > 80) {
+                        boardWinEl.scrollTop = Math.max(0, prevScrollTop + heightDiff);
+                    }
+                }
             } else {
                 throw new Error((data && data.error) || `HTTP ${res.status}`);
             }
         } catch (err) {
             console.error("Failed to load Notice Board:", err);
-            if (listEl) {
+            if (listEl && !isSilent) {
                 listEl.innerHTML = `<div class="notice-empty-state">Could not load Notice Board right now. Please click Refresh.</div>`;
             }
+        } finally {
+            noticeBoardInFlight = false;
         }
     }
     window.loadNoticeBoard = loadNoticeBoard;
+
+    function triggerSilentNoticeBoardRefresh() {
+        if (!noticeBoardLoaded) {
+            loadNoticeBoard(false, { silent: true });
+        } else {
+            loadNoticeBoard(true, { silent: true });
+        }
+    }
+    window.triggerSilentNoticeBoardRefresh = triggerSilentNoticeBoardRefresh;
 
     function refreshNoticeBoardManual() {
         activeUnseenCutoffMs = getStoredSeenMs();
         needsInitialNoticeScroll = true;
         noticeVisibleLimit = NOTICE_PAGE_SIZE;
+        lastNoticeBoardFetchAt = 0;
         loadNoticeBoard(true, { fresh: true });
     }
     window.refreshNoticeBoardManual = refreshNoticeBoardManual;
 
     window.addEventListener("auro-auth-changed", (e) => {
         if ((e && e.detail && e.detail.user) || noticeBoardEvents.some((ev) => ev.canDelete)) {
+            lastNoticeBoardFetchAt = 0;
             loadNoticeBoard(true);
         }
     });
@@ -3990,6 +4188,7 @@
             needsInitialNoticeScroll = true;
             if (noticeBoardLoaded) {
                 renderNoticeBoardList();
+                loadNoticeBoard(true, { silent: true });
             } else {
                 loadNoticeBoard(false);
             }
@@ -3997,6 +4196,7 @@
             activeUnseenCutoffMs = null;
             needsInitialNoticeScroll = false;
             updateJumpLatestVisibility();
+            resumeWsIfPaused();
         }
     }
     window.switchMainTab = switchMainTab;

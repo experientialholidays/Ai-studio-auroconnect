@@ -2602,11 +2602,18 @@ async function createServer() {
   let strippedEventsInFlight: Promise<any[]> | null = null;
   const STRIPPED_EVENTS_TTL_MS = 60000;
 
-  let cachedNoticeProfiles: Map<string, { displayName: string; avatarUrl: string; phone: string }> | null = null;
+  type CachedNoticeProfile = {
+    displayName: string;
+    avatarUrl: string;
+    phone: string;
+    showEmail: boolean;
+    showPhone: boolean;
+  };
+  let cachedNoticeProfiles: Map<string, CachedNoticeProfile> | null = null;
   let cachedNoticeProfilesTime = 0;
-  let cachedNoticeProfilesInFlight: Promise<Map<string, { displayName: string; avatarUrl: string; phone: string }>> | null = null;
+  let cachedNoticeProfilesInFlight: Promise<Map<string, CachedNoticeProfile>> | null = null;
 
-  async function getCachedNoticeProfiles(forceFresh = false): Promise<Map<string, { displayName: string; avatarUrl: string; phone: string }>> {
+  async function getCachedNoticeProfiles(forceFresh = false): Promise<Map<string, CachedNoticeProfile>> {
     const now = Date.now();
     if (!forceFresh && cachedNoticeProfiles && (now - cachedNoticeProfilesTime) < STRIPPED_EVENTS_TTL_MS) {
       return cachedNoticeProfiles;
@@ -2616,7 +2623,7 @@ async function createServer() {
     }
     cachedNoticeProfilesInFlight = (async () => {
       try {
-        const profileByEmail = new Map<string, { displayName: string; avatarUrl: string; phone: string }>();
+        const profileByEmail = new Map<string, CachedNoticeProfile>();
         const profilesSnap = await adminDb.collection("user_profiles").get();
         profilesSnap.forEach((docSnap) => {
           const d = docSnap.data() as any;
@@ -2624,7 +2631,9 @@ async function createServer() {
             profileByEmail.set(String(d.email).trim().toLowerCase(), {
               displayName: String(d.displayName || "").trim(),
               avatarUrl: String(d.avatarUrl || "").trim(),
-              phone: String(d.phone || "").trim()
+              phone: String(d.phone || "").trim(),
+              showEmail: d.showEmail === true,
+              showPhone: d.showPhone === true
             });
           }
         });
@@ -3106,7 +3115,7 @@ async function createServer() {
   const attachSubmitterProfileToEvent = (
     publicEv: Record<string, any>,
     rawEv: any,
-    profileByEmail: Map<string, { displayName: string; avatarUrl: string; phone: string }>
+    profileByEmail: Map<string, CachedNoticeProfile>
   ) => {
     const submittedByRaw = String(rawEv?.submittedBy || "").trim();
     const submittedByLower = submittedByRaw.toLowerCase();
@@ -3116,8 +3125,8 @@ async function createServer() {
       ? profile.displayName
       : (explicitName || deriveNoticeAccountName("", submittedByRaw));
     publicEv.submitterAvatarUrl = (profile && profile.avatarUrl) ? profile.avatarUrl : "";
-    publicEv.submitterEmail = submittedByLower;
-    publicEv.submitterPhone = (profile && profile.phone) ? profile.phone : "";
+    publicEv.submitterEmail = (profile && profile.showEmail === true) ? submittedByLower : "";
+    publicEv.submitterPhone = (profile && profile.showPhone === true && profile.phone) ? profile.phone : "";
     return publicEv;
   };
 
@@ -3189,6 +3198,8 @@ async function createServer() {
           defaultAccountName,
           avatarUrl: "",
           phone: "",
+          showEmail: false,
+          showPhone: false,
           nameHistory: [
             {
               name: defaultAccountName,
@@ -3217,6 +3228,8 @@ async function createServer() {
           displayName,
           defaultAccountName: storedDefault,
           phone: String(data.phone || "").trim(),
+          showEmail: data.showEmail === true,
+          showPhone: data.showPhone === true,
           nameHistory: [
             ...nameHistory,
             { name: realAccountName, changedAt: nowIso, source: "Account Default Synced" }
@@ -3236,6 +3249,8 @@ async function createServer() {
           defaultAccountName: storedDefault,
           avatarUrl: String(data.avatarUrl || "").trim(),
           phone: String(data.phone || "").trim(),
+          showEmail: data.showEmail === true,
+          showPhone: data.showPhone === true,
           nameHistory,
           createdAt: data.createdAt || nowIso,
           updatedAt: data.updatedAt || nowIso
@@ -3257,7 +3272,7 @@ async function createServer() {
       }
 
       const callerEmail = verified.email.toLowerCase();
-      const { displayName, avatarUrl, phone, accountName, targetEmail } = req.body || {};
+      const { displayName, avatarUrl, phone, showEmail, showPhone, accountName, targetEmail } = req.body || {};
 
       let effectiveEmail = callerEmail;
       if (typeof targetEmail === "string" && targetEmail.trim() && targetEmail.trim().toLowerCase() !== callerEmail) {
@@ -3341,6 +3356,9 @@ async function createServer() {
         finalPhone = trimmedPhone;
       }
 
+      const finalShowEmail = typeof showEmail === "boolean" ? showEmail : existing?.showEmail === true;
+      const finalShowPhone = typeof showPhone === "boolean" ? showPhone : existing?.showPhone === true;
+
       const updatedProfile = {
         kind: "user_profile",
         email: effectiveEmail,
@@ -3348,6 +3366,8 @@ async function createServer() {
         defaultAccountName,
         avatarUrl: finalAvatarUrl,
         phone: finalPhone,
+        showEmail: finalShowEmail,
+        showPhone: finalShowPhone,
         nameHistory,
         createdAt: existing?.createdAt || nowIso,
         updatedAt: nowIso
@@ -3525,8 +3545,8 @@ async function createServer() {
             websiteLinks: Array.isArray(ev.websiteLinks) ? ev.websiteLinks : [],
             submitterName: deriveSubmitterName(ev, submitterProfile),
             submitterAvatarUrl: (submitterProfile && submitterProfile.avatarUrl) ? submitterProfile.avatarUrl : "",
-            submitterEmail: submittedByLower,
-            submitterPhone: (submitterProfile && submitterProfile.phone) ? submitterProfile.phone : "",
+            submitterEmail: (submitterProfile && submitterProfile.showEmail === true) ? submittedByLower : "",
+            submitterPhone: (submitterProfile && submitterProfile.showPhone === true && submitterProfile.phone) ? submitterProfile.phone : "",
             canDelete,
             previewImage,
             mediaImages,

@@ -307,10 +307,10 @@
       .event-details-card {
         position: sticky !important;
         left: 0.75rem !important;
-        width: calc(100vw - 6rem) !important;
+        width: 100% !important;
         max-width: 950px !important;
         box-sizing: border-box !important;
-        margin: 1rem !important;
+        margin: 0.75rem auto !important;
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         gap: 1.25rem;
@@ -392,11 +392,67 @@
 
       .admin-panel-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 1.5rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
         width: 100%;
         margin-bottom: 2rem;
         text-align: left;
+      }
+      @media (max-width: 680px) {
+        .admin-panel-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .admin-user-profiles-full {
+        grid-column: 1 / -1;
+      }
+      .admin-profile-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+      }
+      @media (max-width: 600px) {
+        .admin-profile-form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .admin-profile-form-grid input,
+      .admin-profile-form-grid select {
+        width: 100%;
+        height: 38px;
+        box-sizing: border-box;
+      }
+      /* Balanced 7-field filter grid (zero orphan gaps on desktop & tablet) */
+      .filters-grid {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 0.75rem !important;
+        align-items: end;
+      }
+      .filters-grid > div:first-child {
+        grid-column: span 2;
+      }
+      .filters-grid input,
+      .filters-grid select {
+        width: 100%;
+        height: 38px;
+        box-sizing: border-box;
+      }
+      @media (max-width: 900px) {
+        .filters-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        }
+        .filters-grid > div:first-child {
+          grid-column: span 2;
+        }
+      }
+      @media (max-width: 560px) {
+        .filters-grid {
+          grid-template-columns: 1fr !important;
+        }
+        .filters-grid > div:first-child {
+          grid-column: span 1;
+        }
       }
       .admin-tool-card {
         background: var(--bg);
@@ -970,7 +1026,7 @@
               <div id="status" style="align-self: flex-start"></div>
               <div id="excel-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="excel-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="excel-progress-label" style="flex: 1; min-width: 0; margin-right: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Initializing...</span>
                   <span id="excel-progress-pct" style="font-weight: 600;">0%</span>
                 </div>
                 <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
@@ -993,7 +1049,7 @@
               <div id="pdf-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
               <div id="pdf-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="pdf-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="pdf-progress-label" style="flex: 1; min-width: 0; margin-right: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Initializing...</span>
                   <span id="pdf-progress-pct" style="font-weight: 600;">0%</span>
                 </div>
                 <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
@@ -1020,7 +1076,7 @@
               <div id="url-status" style="align-self: flex-start; margin-top: 0.5rem;"></div>
               <div id="url-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="url-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="url-progress-label" style="flex: 1; min-width: 0; margin-right: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Initializing...</span>
                   <span id="url-progress-pct" style="font-weight: 600;">0%</span>
                 </div>
                 <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
@@ -1042,7 +1098,7 @@
               <div id="migration-status" style="align-self: flex-start; margin-top: 0.5rem; font-size: 0.9rem;"></div>
               <div id="migration-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="migration-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="migration-progress-label" style="flex: 1; min-width: 0; margin-right: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Initializing...</span>
                   <span id="migration-progress-pct" style="font-weight: 600;">0%</span>
                 </div>
                 <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
@@ -1068,7 +1124,7 @@
               <div id="repair-dates-status" style="align-self: flex-start; margin-top: 0.5rem; font-size: 0.9rem;"></div>
               <div id="repair-dates-progress-container" style="display: none; flex-direction: column; gap: 0.35rem; margin-top: 0.5rem;">
                 <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary);">
-                  <span id="repair-dates-progress-label" style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 180px;">Initializing...</span>
+                  <span id="repair-dates-progress-label" style="flex: 1; min-width: 0; margin-right: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">Initializing...</span>
                   <span id="repair-dates-progress-pct" style="font-weight: 600;">0%</span>
                 </div>
                 <div style="width: 100%; background: var(--border); height: 8px; border-radius: 4px; overflow: hidden;">
@@ -1086,9 +1142,9 @@
             <h3>👥 Manage Administrators</h3>
             <p>Register or remove administrators dynamically. Registered admins gain full administrative access.</p>
             <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-top: auto;">
-              <div style="display: flex; gap: 0.5rem; width: 100%;">
-                <input type="email" id="new-admin-email" placeholder="admin.email@gmail.com" style="flex: 1; padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem;" />
-                <button class="btn btn-primary" id="btn-add-admin" style="padding: 0.5rem 1rem; font-size: 0.9rem; cursor: pointer;">Add</button>
+              <div style="display: flex; gap: 0.5rem; width: 100%; align-items: center;">
+                <input type="email" id="new-admin-email" placeholder="admin.email@gmail.com" style="flex: 1; min-width: 0; height: 38px; box-sizing: border-box; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.9rem;" />
+                <button class="btn btn-primary" id="btn-add-admin" style="width: auto; max-width: none; margin: 0; flex-shrink: 0; height: 38px; padding: 0 1.1rem; border-radius: 6px; font-size: 0.9rem; white-space: nowrap; cursor: pointer;">Add</button>
               </div>
               <div id="admin-management-status" style="font-size: 0.85rem; min-height: 1.2rem;"></div>
               <div style="border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; background: rgba(0,0,0,0.01); max-height: 200px; overflow-y: auto;">
@@ -1100,19 +1156,33 @@
             </div>
           </div>
 
-          <div class="admin-tool-card" id="admin-user-profiles-card" style="display: flex; flex-direction: column;">
+          <div class="admin-tool-card admin-user-profiles-full" id="admin-user-profiles-card" style="display: flex; flex-direction: column;">
             <h3>🖼️ User Profile Photos &amp; Names</h3>
-            <p>Upload a profile photo (and optional display name) for any user email address. All name changes remain stored in the database with timestamps.</p>
-            <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: auto;">
-              <input type="email" id="admin-profile-email-input" placeholder="user@example.com" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-              <input type="text" id="admin-profile-name-input" placeholder="Optional display name (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-              <input type="tel" id="admin-profile-phone-input" maxlength="40" placeholder="Optional phone number (leave blank to keep existing)" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
-              <div style="display: flex; gap: 0.45rem; width: 100%; flex-wrap: wrap; align-items: center;">
+            <p style="flex: none;">Upload a profile photo (and optional display name) for any user email address. All name changes remain stored in the database with timestamps.</p>
+            <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+              <div class="admin-profile-form-grid">
+                <input type="email" id="admin-profile-email-input" placeholder="user@example.com" style="padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+                <input type="text" id="admin-profile-name-input" placeholder="Optional display name (leave blank to keep existing)" style="padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+                <input type="tel" id="admin-profile-phone-input" maxlength="40" placeholder="Optional phone number (leave blank to keep existing)" style="padding: 0 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.88rem;" />
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;">
+                  <select id="admin-profile-show-email" aria-label="Public email visibility" style="padding: 0 0.65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.84rem;">
+                    <option value="keep">Email: Keep existing</option>
+                    <option value="show">Email: Show publicly</option>
+                    <option value="hide">Email: Hide publicly</option>
+                  </select>
+                  <select id="admin-profile-show-phone" aria-label="Public phone visibility" style="padding: 0 0.65rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.84rem;">
+                    <option value="keep">Phone: Keep existing</option>
+                    <option value="show">Phone: Show publicly</option>
+                    <option value="hide">Phone: Hide publicly</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display: flex; gap: 0.5rem; width: 100%; flex-wrap: wrap; align-items: center;">
                 <input type="hidden" id="admin-profile-avatar-input" />
                 <input type="file" id="admin-profile-avatar-file-input" accept="image/*" style="display: none;" />
-                <button type="button" class="btn btn-secondary" id="btn-admin-upload-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.85rem; font-size: 0.84rem; cursor: pointer;">Upload Photo</button>
-                <button type="button" class="btn" id="btn-admin-remove-profile-avatar" style="width: auto; max-width: none; padding: 0.5rem 0.75rem; font-size: 0.82rem; cursor: pointer; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);">Clear Photo</button>
-                <button type="button" class="btn btn-primary" id="btn-admin-save-profile" style="width: auto; max-width: none; padding: 0.5rem 0.95rem; font-size: 0.88rem; cursor: pointer;">Save</button>
+                <button type="button" class="btn btn-secondary" id="btn-admin-upload-profile-avatar" style="width: auto; max-width: none; margin: 0; height: 38px; padding: 0 0.95rem; font-size: 0.84rem; border-radius: 6px; white-space: nowrap; cursor: pointer;">Upload Photo</button>
+                <button type="button" class="btn" id="btn-admin-remove-profile-avatar" style="width: auto; max-width: none; margin: 0; height: 38px; padding: 0 0.85rem; font-size: 0.82rem; border-radius: 6px; white-space: nowrap; cursor: pointer; background: var(--bg); border: 1px solid var(--border); color: var(--text-secondary);">Clear Photo</button>
+                <button type="button" class="btn btn-primary" id="btn-admin-save-profile" style="width: auto; max-width: none; margin: 0; height: 38px; padding: 0 1.25rem; font-size: 0.88rem; border-radius: 6px; white-space: nowrap; cursor: pointer;">Save</button>
               </div>
               <div id="admin-profile-save-status" style="font-size: 0.83rem; min-height: 1.1rem;"></div>
               <div style="border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; background: rgba(0,0,0,0.01); max-height: 220px; overflow-y: auto;">
@@ -4297,6 +4367,7 @@ Thank you for being here and being part of the journey. 💛
                   <span style="color: var(--text-secondary); word-break: break-all;">${escapeProfileHtml(p.email)}</span>
                 </div>
                 ${p.phone ? `<div style="color: var(--text); font-size: 0.78rem;">📞 ${escapeProfileHtml(p.phone)}</div>` : ""}
+                <div style="color: var(--text-secondary); font-size: 0.75rem;">Public visibility: Email <strong>${p.showEmail === true ? "Shown" : "Hidden"}</strong> • Phone <strong>${p.showPhone === true ? "Shown" : "Hidden"}</strong></div>
                 ${p.avatarUrl ? `<div style="color: var(--accent); word-break: break-all; font-size: 0.76rem;">🖼️ ${escapeProfileHtml(p.avatarUrl)}</div>` : `<div style="color: var(--text-secondary); font-size: 0.76rem;">No image link set</div>`}
                 <div style="color: var(--text-secondary); font-size: 0.74rem;">Names (${histCount}): ${histSummary || "—"}</div>
               </div>`;
@@ -4375,6 +4446,8 @@ Thank you for being here and being part of the journey. 💛
           const targetEmail = (document.getElementById("admin-profile-email-input")?.value || "").trim().toLowerCase();
           const displayName = (document.getElementById("admin-profile-name-input")?.value || "").trim();
           const phone = (document.getElementById("admin-profile-phone-input")?.value || "").trim();
+          const showEmailMode = document.getElementById("admin-profile-show-email")?.value || "keep";
+          const showPhoneMode = document.getElementById("admin-profile-show-phone")?.value || "keep";
           const avatarUrl = (document.getElementById("admin-profile-avatar-input")?.value || "").trim();
           const statusEl = document.getElementById("admin-profile-save-status");
           if (!targetEmail || !targetEmail.includes("@")) {
@@ -4388,10 +4461,18 @@ Thank you for being here and being part of the journey. 💛
             const payload = { targetEmail, avatarUrl };
             if (displayName) payload.displayName = displayName;
             if (phone) payload.phone = phone;
+            if (showEmailMode === "show") payload.showEmail = true;
+            else if (showEmailMode === "hide") payload.showEmail = false;
+            if (showPhoneMode === "show") payload.showPhone = true;
+            else if (showPhoneMode === "hide") payload.showPhone = false;
             const res = await fetch("/api/user-profile", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify(payload) });
             const data = await res.json();
             if (!res.ok || !data.success) throw new Error(data.error || "Could not save profile.");
             if (statusEl) { statusEl.style.color = "#15803d"; statusEl.textContent = `Saved profile for ${targetEmail}.`; }
+            const seEl = document.getElementById("admin-profile-show-email");
+            const spEl = document.getElementById("admin-profile-show-phone");
+            if (seEl) seEl.value = "keep";
+            if (spEl) spEl.value = "keep";
             loadAdminUserProfiles();
             userProfilesTabLoaded = false;
           } catch (err) {
