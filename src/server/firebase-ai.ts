@@ -42,7 +42,7 @@ export const ai = new GoogleGenAI({
   httpOptions: { headers: { "User-Agent": "aistudio-build" } },
 });
 
-export const MODEL = "gemini-3.1-flash-lite";
+export const MODEL = "gemini-3.5-flash-lite";
 
 import { getAuth } from "firebase-admin/auth";
 

@@ -50,7 +50,7 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
   httpOptions: { headers: { "User-Agent": "aistudio-build" } },
 });
-const MODEL = "gemini-3.1-flash-lite";
+const MODEL = "gemini-3.5-flash-lite";
 
 
 
@@ -1346,10 +1346,10 @@ async function handleStreamingChat(message, ws, chatHistory, timeZone) {
         Analyze the user query: "${message}" (use history for context if the query is a follow-up or ambiguous)
         
         Categorize it into one of these buckets:
-        "A": Broad event/activity search based on date and/or time ONLY. The user wants to see what events, activities, or happenings are taking place for a given date or time without specifying any specific topic or category (e.g. "What's happening tomorrow?", "events tomorrow after 5pm", "activities today", "what's happening on Saturday").
-             CRITICAL: If the user query is strictly date and/or time specific without any specific topic words (like dance, yoga, music, movie, concert), choose Bucket A!
+        "A": Broad event/activity search based on date and/or time ONLY. The user wants to see what events, activities, or happenings are taking place for a given date or time without specifying any specific topic, category, venue, location, organizer, or person name (e.g. "What's happening tomorrow?", "events tomorrow after 5pm", "activities today", "what's happening on Saturday").
+             CRITICAL: If the user query is strictly date and/or time specific without any specific topic words (like dance, yoga, music, movie, concert) AND without any specific venue, location, organizer, or person name, choose Bucket A!
              CRITICAL: If the user is responding to a clarifying question about a specific topic from history (e.g. they say "event" or "yes" or "events" after we asked "Would you like general info about Matrimandir, or events?"), choose Bucket B!
-        "B": Specific event search. The user explicitly asks for events, workshops, or classes about a specific topic, or implies a topic based on the recent chat history context. Example: "Yoga classes on Friday", "Sound healing events", "Are there any music concerts today?".
+        "B": Specific event search. The user explicitly asks for events, workshops, or classes about a specific topic, OR at/by a specific venue, location, organizer, teacher, or person, OR implies one based on the recent chat history context. Example: "Yoga classes on Friday", "Sound healing events", "Are there any music concerts today?", "Events at Vérité in January", "Cinema Paradiso tomorrow".
              CRITICAL: If the query refers to a treatment, therapy, class, workshop, active practice, or wellness session (such as massage, yoga, sound healing, pilates, or meditation), you MUST classify it as "B" (Specific Event Search) instead of "C", even if they only typed a single keyword like "massage", "yoga", "sound healing", or "meditation" without explicitly writing "class" or "event".
              CRITICAL: If the query is a follow-up about a topic from history, you MUST classify it as "B" and construct a search_query combining the topic and event keyword (e.g. "Matrimandir events").
         "C": General information, facts, services, or conversational questions. Use this for places (e.g., "Matrimandir"), services (e.g., "bus service", "volunteering"), or broad topics. IF THE CURRENT QUERY IS AMBIGUOUS (and not an active practice/treatment like massage, yoga, sound healing, meditation), classify it as "C".
@@ -1470,7 +1470,7 @@ Based strictly on the User Query, carefully filter these candidate events to sel
 Return ONLY a valid JSON object matching this schema:
 {
   "selected_ids": ["array of matching event IDs"],
-  "intro_text": "A strictly objective, direct, and factual one-sentence introduction (e.g. 'Here are the upcoming sound healing events:'). Use '${introText}' if appropriate."
+  "intro_text": "Review this draft intro: '${introText}'. Keep the same short, direct, and factual tone. Use it only if it accurately describes the exact events in selected_ids; otherwise, make the smallest edit needed so it truthfully reflects what was actually selected (without copying the draft blindly)."
 }
 
 If no candidate events match the requested topic, return:

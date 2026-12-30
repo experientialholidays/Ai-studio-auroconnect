@@ -359,7 +359,8 @@
       /* Event Table Column Widths & Table Layout */
       table {
         table-layout: fixed !important;
-        width: 100% !important;
+        width: max-content !important;
+        min-width: 100% !important;
       }
 
       .col-chk {
@@ -377,10 +378,18 @@
         text-overflow: ellipsis !important;
         white-space: nowrap !important;
       }
-      .col-category {
-        width: 120px !important;
-        min-width: 120px !important;
+      .col-actions {
+        width: 112px !important;
+        min-width: 112px !important;
         max-width: 120px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        padding: 0.75rem 0.5rem !important;
+      }
+      .col-category {
+        width: 138px !important;
+        min-width: 138px !important;
+        max-width: 150px !important;
       }
       .col-date {
         width: 160px !important;
@@ -4122,9 +4131,9 @@
               <input type="checkbox" class="chk-my-event" data-id="${ev.id}" ${selectedMyEvents.has(ev.id) ? "checked" : ""} />
             </td>
             <td class="col-title" style="font-weight: 500;">
-              <div style="display: flex; align-items: center; gap: 0.45rem;">
-                <span class="chevron-icon" style="color: var(--text-secondary); font-size: 0.72rem; user-select: none;">▶</span>
-                <span>${ev.title || "Untitled"}</span>
+              <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0;">
+                <span class="chevron-icon" style="color: var(--text-secondary); font-size: 0.72rem; user-select: none; flex-shrink: 0;">▶</span>
+                <span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${ev.title || "Untitled"}</span>
               </div>
             </td>
             <td class="col-actions" onclick="event.stopPropagation();" style="white-space: nowrap;">
