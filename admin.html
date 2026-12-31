@@ -948,6 +948,104 @@
           .chat-log-text .ec-segment.ec-title-segment { background: var(--surface); padding: 8px 12px; border-bottom: 1px solid var(--border); border-left: 4px solid var(--accent); font-weight: 700; font-size: 1rem; }
           .chat-log-text .ec-segment.ec-below-title { background: var(--bg); padding: 8px 12px; font-size: 0.86rem; color: var(--text); }
           .chat-log-empty-msg { color: var(--text-secondary); font-style: italic; font-size: 0.86rem; padding: 1rem; text-align: center; }
+
+          #chat-logs-table-wrapper {
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+            overflow-x: hidden;
+          }
+          #chat-logs-table-wrapper table {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            table-layout: fixed !important;
+          }
+          #chat-logs-table-wrapper th,
+          #chat-logs-table-wrapper td {
+            box-sizing: border-box;
+            vertical-align: top;
+            overflow-wrap: break-word;
+            word-break: break-word;
+          }
+          #chat-logs-table-wrapper .col-chat-session { width: 155px; }
+          #chat-logs-table-wrapper .col-chat-date { width: 112px; }
+          #chat-logs-table-wrapper .col-chat-exchange { width: auto; min-width: 0; overflow: hidden; }
+          #chat-logs-table-wrapper .col-chat-msgs { width: 84px; text-align: center; }
+          #chat-logs-table-wrapper .col-chat-actions { width: 126px; text-align: center; }
+          .chat-log-exchange-box { width: 100%; min-width: 0; font-size: 0.85rem; }
+          .chat-log-exchange-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .chat-log-details-td { padding: 1rem; background: var(--bg); border-top: 1px solid var(--border); }
+          .chat-log-details-container { box-sizing: border-box; width: 100%; max-width: 100%; overflow: hidden; }
+          .chat-log-bubble-header { flex-wrap: wrap; gap: 0.35rem; }
+          .chat-log-bubble summary { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.35rem; }
+          .chat-log-bubble summary .chat-log-ts { float: none !important; font-size: 0.75rem; color: var(--text-secondary); }
+          .chat-log-mobile-label { display: none; }
+
+          @media (max-width: 760px) {
+            #chat-logs-table-wrapper { overflow-x: visible; border: none; background: transparent; margin-top: 0.5rem; }
+            #chat-logs-table-wrapper table,
+            #chat-logs-table-wrapper tbody { display: block; width: 100% !important; min-width: 0 !important; }
+            #chat-logs-table-wrapper thead { display: none; }
+            #chat-logs-table-wrapper tr.chat-log-row {
+              display: grid;
+              grid-template-columns: 1fr auto;
+              gap: 0.5rem 0.75rem;
+              padding: 0.85rem 0.9rem;
+              margin-bottom: 0.65rem;
+              border: 1px solid var(--border);
+              border-radius: 8px;
+              background: var(--surface);
+            }
+            #chat-logs-table-wrapper tr.chat-log-row > td {
+              display: block;
+              padding: 0 !important;
+              border: none !important;
+              background: transparent !important;
+              width: auto !important;
+              text-align: left !important;
+            }
+            #chat-logs-table-wrapper tr.chat-log-row > td.col-chat-date { text-align: right !important; }
+            #chat-logs-table-wrapper tr.chat-log-row > td.col-chat-exchange {
+              grid-column: 1 / -1;
+              padding-top: 0.45rem !important;
+              border-top: 1px dashed var(--border) !important;
+            }
+            #chat-logs-table-wrapper tr.chat-log-row > td.col-chat-msgs {
+              display: flex;
+              align-items: center;
+              gap: 0.35rem;
+              align-self: center;
+              font-size: 0.82rem;
+              color: var(--text-secondary);
+            }
+            #chat-logs-table-wrapper tr.chat-log-row > td.col-chat-actions {
+              text-align: right !important;
+              align-self: center;
+            }
+            .chat-log-mobile-label { display: inline; font-weight: 500; }
+            .chat-log-exchange-line { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+            #chat-logs-table-wrapper tr.chat-log-details-row.is-open {
+              display: block !important;
+              margin-top: -0.65rem;
+              margin-bottom: 0.65rem;
+              border: 1px solid var(--border);
+              border-top: none;
+              border-radius: 0 0 8px 8px;
+              overflow: hidden;
+            }
+            #chat-logs-table-wrapper tr.chat-log-details-row > td.chat-log-details-td {
+              display: block;
+              width: 100% !important;
+              padding: 0.65rem !important;
+              border-top: none !important;
+            }
+            .chat-log-details-container { padding: 0.75rem; margin: 0; }
+            .chat-log-bubble { max-width: 100%; }
+          }
+          @media (max-width: 520px) {
+            .chat-logs-search-field { min-width: 0 !important; width: 100%; }
+          }
         </style>
         <h3>User Chat Sessions &amp; Logs</h3>
         <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: -0.5rem;">
@@ -955,9 +1053,9 @@
         </p>
         <div class="filters-panel" style="background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
           <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between;">
-            <div style="flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 0.25rem;">
+            <div class="chat-logs-search-field" style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 0.25rem;">
               <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">Search Chat History</label>
-              <input type="text" id="chat-logs-search" placeholder="Search by User ID, Session ID, or message content..." style="padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem;" />
+              <input type="text" id="chat-logs-search" placeholder="Search by User ID, Session ID, or message content..." style="padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 0.85rem; width: 100%; box-sizing: border-box;" />
             </div>
             <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 1.25rem;">
               <button class="btn-clear-filters" id="btn-clear-chat-logs-filters" style="background: none; border: none; color: var(--accent); font-size: 0.85rem; cursor: pointer; text-decoration: underline;">Clear Search</button>
@@ -965,15 +1063,15 @@
           </div>
         </div>
         <div id="chat-logs-loading" style="color: var(--text-secondary); font-size: 0.9rem; font-style: italic;">Loading...</div>
-        <div class="table-wrapper" id="chat-logs-table-wrapper" style="display: none; width: 100%; overflow-x: auto;">
+        <div class="table-wrapper" id="chat-logs-table-wrapper" style="display: none;">
           <table>
             <thead>
               <tr>
-                <th style="width: 170px;">Session ID</th>
-                <th style="width: 160px;">Last Active At</th>
-                <th>Conversations / Last Exchange</th>
-                <th style="width: 80px; text-align: center;">Messages</th>
-                <th style="width: 140px; text-align: center;">Actions</th>
+                <th class="col-chat-session">Session ID</th>
+                <th class="col-chat-date">Last Active At</th>
+                <th class="col-chat-exchange">Conversations / Last Exchange</th>
+                <th class="col-chat-msgs">Messages</th>
+                <th class="col-chat-actions">Actions</th>
               </tr>
             </thead>
             <tbody id="chat-logs-tbody"></tbody>
@@ -3409,27 +3507,27 @@ Thank you for being here and being part of the journey. 💛
           }
           const cleanBotSnippet = stripMarkdownSnippet(lastBotMsg);
           const exchangeHTML = (lastUserMsg || lastBotMsg) ? `
-            <div style="font-size: 0.85rem; max-width: 500px;">
-              ${lastUserMsg ? `<div style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; color: var(--text-secondary); margin-bottom: 0.15rem;"><strong>In:</strong> ${escapeHTML(lastUserMsg)}</div>` : ""}
-              ${cleanBotSnippet ? `<div style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap; color: var(--accent);"><strong>Out:</strong> ${escapeHTML(cleanBotSnippet)}</div>` : ""}
+            <div class="chat-log-exchange-box">
+              ${lastUserMsg ? `<div class="chat-log-exchange-line" style="color: var(--text-secondary); margin-bottom: 0.15rem;"><strong>In:</strong> ${escapeHTML(lastUserMsg)}</div>` : ""}
+              ${cleanBotSnippet ? `<div class="chat-log-exchange-line" style="color: var(--accent);"><strong>Out:</strong> ${escapeHTML(cleanBotSnippet)}</div>` : ""}
             </div>` : `<span class="chat-log-empty-msg">Empty session history</span>`;
 
           const trMain = document.createElement("tr");
           trMain.className = "chat-log-row";
           trMain.innerHTML = `
-            <td>
-              <div style="font-family: monospace; font-size: 0.85rem; font-weight: 600;">${escapeHTML(session.id)}</div>
+            <td class="col-chat-session">
+              <div style="font-family: monospace; font-size: 0.84rem; font-weight: 600;">${escapeHTML(session.id)}</div>
               <div style="margin-top: 0.2rem; font-family: monospace; font-size: 0.78rem;">
                 <a href="#" class="chat-log-filter-user-link" data-user-id="${escapeHTML(displayUserId)}" style="color: var(--accent); text-decoration: underline; font-weight: 500;">${escapeHTML(displayUserId)}</a>
               </div>
             </td>
-            <td style="font-size: 0.85rem; line-height: 1.35;">
-              <div style="font-size: 0.85rem; font-weight: 600;">${escapeHTML(activeDateObj.dateStr)}</div>
-              ${activeDateObj.timeStr ? `<div style="font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin-top: 0.15rem;">${escapeHTML(activeDateObj.timeStr)}</div>` : ''}
+            <td class="col-chat-date" style="font-size: 0.84rem; line-height: 1.35;">
+              <div style="font-size: 0.84rem; font-weight: 600;">${escapeHTML(activeDateObj.dateStr)}</div>
+              ${activeDateObj.timeStr ? `<div style="font-size: 0.8rem; font-weight: 500; color: var(--text-secondary); margin-top: 0.15rem;">${escapeHTML(activeDateObj.timeStr)}</div>` : ''}
             </td>
-            <td>${exchangeHTML}</td>
-            <td style="text-align: center; font-weight: 600;">${totalMsgCount}</td>
-            <td style="text-align: center;">
+            <td class="col-chat-exchange">${exchangeHTML}</td>
+            <td class="col-chat-msgs" style="text-align: center; font-weight: 600;"><span class="chat-log-mobile-label">Messages:</span> ${totalMsgCount}</td>
+            <td class="col-chat-actions" style="text-align: center;">
               <button class="btn-push-support" data-session-id="${escapeHTML(session.id)}" style="background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid #f59e0b; padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Push Support</button>
               <div style="font-size: 0.72rem; color: ${supportPushedDateFormatted === "Never" ? "var(--text-secondary)" : "#d97706"}; font-weight: ${supportPushedDateFormatted === "Never" ? "400" : "600"}; margin-top: 0.25rem;">
                 ${supportPushedDateFormatted === "Never" ? "Not Pushed" : `Pushed: ${escapeHTML(supportPushedDateFormatted)}`}
@@ -3465,7 +3563,7 @@ Thank you for being here and being part of the journey. 💛
                 </div>` : `
                 <div class="chat-log-bubble bot">
                   <details style="cursor: pointer;">
-                    <summary style="font-weight: 600; color: var(--accent); padding: 0.25rem 0; user-select: none;">🤖 AuroConnect Assistant Response (Click to Expand / Collapse)<span style="font-size: 0.75rem; float: right; color: var(--text-secondary);">📅 ${escapeHTML(timestampLabel)}</span></summary>
+                    <summary style="font-weight: 600; color: var(--accent); padding: 0.25rem 0; user-select: none;"><span>🤖 AuroConnect Assistant Response (Click to Expand / Collapse)</span><span class="chat-log-ts">📅 ${escapeHTML(timestampLabel)}</span></summary>
                     <div class="chat-log-text" style="margin-top: 0.5rem; border-top: 1px dashed var(--border); padding-top: 0.5rem;">${renderedBody}</div>
                   </details>
                 </div>`;
@@ -3475,7 +3573,7 @@ Thank you for being here and being part of the journey. 💛
           }
 
           trDetails.innerHTML = `
-            <td colspan="5" style="padding: 1.25rem; background: var(--bg); border-top: 1px solid var(--border);">
+            <td colspan="5" class="chat-log-details-td">
               <div class="chat-log-details-container">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
                   <span style="font-weight: 600; font-size: 0.95rem; color: var(--accent);">💬 Full Conversation Trace</span>
@@ -3518,6 +3616,7 @@ Thank you for being here and being part of the journey. 💛
           trMain.onclick = () => {
             const open = trDetails.style.display === "none";
             trDetails.style.display = open ? "table-row" : "none";
+            trDetails.classList.toggle("is-open", open);
             trMain.style.backgroundColor = open ? "var(--bg)" : "";
             if (open) {
               const flow = trDetails.querySelector('.chat-log-flow');
