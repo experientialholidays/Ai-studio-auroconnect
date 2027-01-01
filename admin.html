@@ -2441,15 +2441,101 @@ Thank you for being here and being part of the journey. 💛
                     <div style="font-size: 0.85rem;"><strong style="color: var(--text-secondary);">Venue:</strong> ${ev.venue || "N/A"}</div>
                     <div style="font-size: 0.85rem;"><strong style="color: var(--text-secondary);">Cost/Contribution:</strong> ${ev.cost || "Free / None"}</div>
                     <div style="font-size: 0.85rem;"><strong style="color: var(--text-secondary);">Key Info:</strong> ${ev.audience || "All"}</div>
-                    <div style="margin-top: 0.5rem; padding: 0.6rem; border: 1px dashed var(--accent); border-radius: 6px; background: rgba(59, 130, 246, 0.04);">
-                      <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent); margin-bottom: 0.35rem;">🔒 Structured Calculation Fields</div>
-                      <div style="font-size: 0.8rem; font-family: monospace; display: flex; flex-direction: column; gap: 0.2rem;">
-                        <div><strong style="color: var(--text-secondary);">startDate:</strong> <span style="font-weight: 600;">${ev.startDate || "None"}</span></div>
-                        <div><strong style="color: var(--text-secondary);">endDate:</strong> <span style="font-weight: 600;">${ev.endDate || "None"}</span></div>
-                        <div><strong style="color: var(--text-secondary);">startTime:</strong> <span style="font-weight: 600;">${ev.startTime || "None"}</span></div>
-                        <div><strong style="color: var(--text-secondary);">endTime:</strong> <span style="font-weight: 600;">${ev.endTime || "None"}</span></div>
-                      </div>
-                    </div>
+                    ${(() => {
+                      const fmt = (evObj) => {
+                        const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+                        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                        const fmtDate = (iso) => {
+                          if (!isoRe.test(iso)) return iso;
+                          const p = iso.split("-");
+                          return `${parseInt(p[2], 10)} ${months[parseInt(p[1], 10) - 1]} '${p[0].slice(-2)}`;
+                        };
+                        const toMin = (s) => {
+                          const m = String(s || "").toLowerCase().trim().match(/^(\d{1,2}):(\d{2})\s*(am|pm)?$/);
+                          if (!m) return -1;
+                          let h = parseInt(m[1], 10);
+                          const min = parseInt(m[2], 10);
+                          if (m[3] === "pm" && h < 12) h += 12;
+                          if (m[3] === "am" && h === 12) h = 0;
+                          if (h < 0 || h > 23 || min < 0 || min > 59) return -1;
+                          return h * 60 + min;
+                        };
+                        const fmt24 = (s) => {
+                          const mins = toMin(s);
+                          if (mins < 0) return String(s || "").trim();
+                          return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+                        };
+                        const sd = String(evObj.startDate || "").trim();
+                        const ed = String(evObj.endDate || "").trim();
+                        const st = String(evObj.startTime || "").trim();
+                        const et = String(evObj.endTime || "").trim();
+                        const rawTimes = String(evObj.times || "").trim().toLowerCase();
+                        const singleSlot = !rawTimes || (!rawTimes.includes(",") && !rawTimes.includes(";") && !/\band\/or\b/.test(rawTimes) && !/\b(morning|afternoon|evening|night)\s*:/.test(rawTimes) && (rawTimes.match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\b\d{1,2}[:.]\d{2}\b/g) || []).length <= 2);
+                        const sm = toMin(st), em = toMin(et);
+                        const hasValidStart = Boolean(st) && sm >= 0;
+                        const hasValidEnd = Boolean(et) && em >= 0;
+                        const crossMidnight = hasValidStart && hasValidEnd && singleSlot && sm >= 720 && em < 720 && em < sm && et.toLowerCase().includes("am");
+                        let effEndMins = -1;
+                        let endAutoNote = "";
+                        let durationRollover = false;
+                        if (hasValidEnd) {
+                          effEndMins = em;
+                        } else if (hasValidStart) {
+                          const rawEnd = sm + 60;
+                          if (rawEnd >= 1440) {
+                            effEndMins = rawEnd - 1440;
+                            durationRollover = true;
+                          } else {
+                            effEndMins = rawEnd;
+                          }
+                          endAutoNote = " (+1 hr)";
+                        }
+                        const rollover = crossMidnight || durationRollover;
+                        let effEd = ed;
+                        let rolled = false;
+                        if (isoRe.test(sd) && (!ed || ed === sd) && rollover) {
+                          const parts = sd.split("-");
+                          const d = new Date(Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10) + 1));
+                          effEd = d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+                          rolled = true;
+                        } else if (!effEd && isoRe.test(sd)) {
+                          const cat = String(evObj.category || "").toLowerCase();
+                          const sched = String(evObj.scheduleType || "").toLowerCase();
+                          const hasDays = Boolean(String(evObj.days || "").trim());
+                          if (!cat.includes("daily") && !cat.includes("weekly") && sched !== "weekly" && sched !== "recurring" && !hasDays) effEd = sd;
+                        }
+                        const st24 = st ? fmt24(st) : "";
+                        let et24 = "";
+                        let defaultUsed = false;
+                        if (effEndMins >= 0) {
+                          et24 = `${String(Math.floor(effEndMins / 60)).padStart(2, "0")}:${String(effEndMins % 60).padStart(2, "0")}`;
+                        } else if (et) {
+                          et24 = fmt24(et);
+                        } else if (effEd) {
+                          et24 = "17:00";
+                          defaultUsed = true;
+                        }
+                        const sdFmt = sd ? fmtDate(sd) : "";
+                        const edFmt = effEd ? fmtDate(effEd) : "";
+                        const startCombined = [st24, sdFmt].filter(Boolean).join(", ") || "None";
+                        const notes = [];
+                        if (endAutoNote) notes.push("+1 hr");
+                        if (defaultUsed) notes.push("default");
+                        if (rolled) notes.push("+1 day");
+                        const endSuffix = notes.length > 0 ? ` (${notes.join(", ")})` : "";
+                        const endCombined = ([et24, edFmt].filter(Boolean).join(", ") + endSuffix) || "None";
+                        return { startCombined, endCombined };
+                      };
+                      const c = fmt(ev);
+                      return `
+                      <div style="margin-top: 0.5rem; padding: 0.6rem; border: 1px dashed var(--accent); border-radius: 6px; background: rgba(59, 130, 246, 0.04);">
+                        <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent); margin-bottom: 0.35rem;">🔒 Structured Calculation Fields</div>
+                        <div style="font-size: 0.8rem; font-family: monospace; display: flex; flex-direction: column; gap: 0.25rem;">
+                          <div><strong style="color: var(--text-secondary);">Start:</strong> <span style="font-weight: 600;">${c.startCombined}</span></div>
+                          <div><strong style="color: var(--text-secondary);">End:</strong> <span style="font-weight: 600;">${c.endCombined}</span></div>
+                        </div>
+                      </div>`;
+                    })()}
                   </div>
                   <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                     <h4 style="margin: 0 0 0.5rem 0; color: var(--accent); font-size: 0.95rem; border-bottom: 1px solid var(--border); padding-bottom: 0.25rem;">Contact &amp; Links</h4>

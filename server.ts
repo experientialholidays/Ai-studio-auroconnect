@@ -596,40 +596,121 @@ function formatDatesDisplay(data, categoryType) {
 
   return formatToShortDate(shortenWeekdays(datesDisplay));
 }
-function isEventEnded(event, currentTime24) {
+function addDaysToIsoDate(dateStr: string, days: number): string {
+  const m = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return dateStr;
+  const d = new Date(Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10) + days));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+function isSingleSlotTimeRange(rawTimes: string): boolean {
+  const s = String(rawTimes || "").trim().toLowerCase();
+  if (!s) return true;
+  if (s.includes(",") || s.includes(";") || /\band\/or\b/.test(s) || /\b(morning|afternoon|evening|night)\s*:/.test(s)) {
+    return false;
+  }
+  const timeTokens = s.match(/\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b|\b\d{1,2}[:.]\d{2}\b/g) || [];
+  return timeTokens.length <= 2;
+}
+function isCrossMidnightRange(start: string, end: string, rawTimes: string): boolean {
+  if (!start || !end || !isValidTimeFormat(start) || !isValidTimeFormat(end)) return false;
+  if (!isSingleSlotTimeRange(rawTimes)) return false;
+  const startLower = start.toLowerCase();
+  const endLower = end.toLowerCase();
+  const startMin = parseMinutesFromTimeStr(start);
+  const endMin = parseMinutesFromTimeStr(end);
+  const isStartPm = startLower.includes("pm") || startMin >= 12 * 60;
+  const isEndAm = endLower.includes("am") && endMin < 12 * 60;
+  return isStartPm && isEndAm && endMin < startMin;
+}
+function getEffectiveEventEndDateTime(event: any): { endDate: string; endMins: number; isCrossMidnight: boolean } {
   const { start, end } = getEventStartAndEndTimes(event);
-  if (!start) {
-    const currMins = parseMinutesFromTimeStr(currentTime24);
-    return currMins > (17 * 60); // 5:00 PM default end time for untimed events
+  const rawTimes = String(event?.times || "");
+  const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+  const rawStart = String(event?.startDate || event?.originalHeaders?.startDate || "").trim();
+  const rawEnd = String(event?.endDate || event?.originalHeaders?.endDate || "").trim();
+  let startDate = isoRe.test(rawStart) ? rawStart : "";
+  let endDate = isoRe.test(rawEnd) ? rawEnd : "";
+  if (!endDate && event?.dates) {
+    const parts = String(event.dates).split(" to ");
+    const candidate = (parts[1] || parts[0] || "").trim();
+    if (isoRe.test(candidate)) endDate = candidate;
   }
-  if (!isValidTimeFormat(start)) {
-    const currMins = parseMinutesFromTimeStr(currentTime24);
-    return currMins > (17 * 60);
-  }
-  let displayTimeMin = 12 * 60;
-  if (end && isValidTimeFormat(end)) {
-    let startMin = parseMinutesFromTimeStr(start);
-    let endMin = parseMinutesFromTimeStr(end);
-    const isStartPm = start.toLowerCase().includes("pm") || startMin >= 12 * 60;
-    if (isStartPm && !end.toLowerCase().includes("pm") && !end.toLowerCase().includes("am")) {
-      if (endMin < startMin) {
-        endMin += 12 * 60;
+
+  let endMins = 17 * 60; // Default 5:00 PM for untimed events
+  let isCrossMidnight = false;
+  let durationCrossesMidnight = false;
+
+  if (start && isValidTimeFormat(start)) {
+    const startMin = parseMinutesFromTimeStr(start);
+    if (end && isValidTimeFormat(end)) {
+      let parsedEndMin = parseMinutesFromTimeStr(end);
+      const startLower = start.toLowerCase();
+      const endLower = end.toLowerCase();
+      const isStartPm = startLower.includes("pm") || startMin >= 12 * 60;
+      if (isStartPm && !endLower.includes("pm") && !endLower.includes("am")) {
+        if (parsedEndMin < startMin) parsedEndMin += 12 * 60;
+      } else if (parsedEndMin < startMin && !endLower.includes("am") && !endLower.includes("pm")) {
+        parsedEndMin += 12 * 60;
       }
-    } else if (endMin < startMin && !end.toLowerCase().includes("am") && !end.toLowerCase().includes("pm")) {
-      endMin += 12 * 60;
-    }
-    displayTimeMin = endMin;
-  } else {
-    const calculatedEnd = calculateEndTimeIfMissing(start);
-    if (calculatedEnd && isValidTimeFormat(calculatedEnd)) {
-      displayTimeMin = parseMinutesFromTimeStr(calculatedEnd);
+      isCrossMidnight = isCrossMidnightRange(start, end, rawTimes);
+      endMins = parsedEndMin;
     } else {
-      let startMin = parseMinutesFromTimeStr(start);
-      displayTimeMin = startMin + 60; // Start time + 1 hour when no end time is present
+      const calculatedEnd = calculateEndTimeIfMissing(start);
+      if (calculatedEnd && isValidTimeFormat(calculatedEnd)) {
+        const calcMins = parseMinutesFromTimeStr(calculatedEnd);
+        if (calcMins < startMin) durationCrossesMidnight = true;
+        endMins = calcMins;
+      } else {
+        const rawEndMin = startMin + 60;
+        if (rawEndMin >= 24 * 60) {
+          durationCrossesMidnight = true;
+          endMins = rawEndMin - 24 * 60;
+        } else {
+          endMins = rawEndMin;
+        }
+      }
     }
+  }
+
+  const rollover = isCrossMidnight || durationCrossesMidnight;
+  const category = String(event?.category || "").toLowerCase().trim();
+  const scheduleType = String(event?.scheduleType || "").toLowerCase().trim();
+  const daysStr = Array.isArray(event?.days) ? event.days.join(" ") : String(event?.days || "");
+  const daysLower = daysStr.toLowerCase();
+  const isRecurringNoEnd = daysLower.includes("daily") || daysLower.includes("every day") || daysLower.includes("everyday") ||
+    category.includes("daily") || category.includes("weekly") || scheduleType === "weekly" || scheduleType === "recurring" || Boolean(daysStr.trim());
+
+  let effectiveEndDate = "";
+  if (endDate) {
+    effectiveEndDate = (startDate && endDate === startDate && rollover) ? addDaysToIsoDate(endDate, 1) : endDate;
+  } else if (startDate && !isRecurringNoEnd) {
+    effectiveEndDate = rollover ? addDaysToIsoDate(startDate, 1) : startDate;
+  }
+
+  return { endDate: effectiveEndDate, endMins, isCrossMidnight: rollover };
+}
+function hasEventFullyEnded(event: any, dateStr: string, currentTime24: string): boolean {
+  const eff = getEffectiveEventEndDateTime(event);
+  if (!eff.endDate) return false;
+  if (eff.endDate < dateStr) return true;
+  if (eff.endDate > dateStr) return false;
+  const currMins = parseMinutesFromTimeStr(currentTime24);
+  return currMins > eff.endMins;
+}
+function isEventEnded(event, currentTime24, currentDateStr = "") {
+  if (currentDateStr && hasEventFullyEnded(event, currentDateStr, currentTime24)) {
+    return true;
+  }
+  const eff = getEffectiveEventEndDateTime(event);
+  // If we're on the morning of the final endDate of a cross-midnight event, hasEventFullyEnded above already checked exact endMins.
+  if (currentDateStr && eff.isCrossMidnight && (!eff.endDate || eff.endDate > currentDateStr)) {
+    return false;
+  }
+  if (!currentDateStr && eff.isCrossMidnight) {
+    return false;
   }
   const currMins = parseMinutesFromTimeStr(currentTime24);
-  return currMins > displayTimeMin;
+  return currMins > eff.endMins;
 }
 function createSlug(title, id) {
   const safeTitle = (title || "event").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -973,35 +1054,9 @@ async function searchAurovilleEvents(searchQuery, specificity, filterDay, filter
     // Filter out hidden events (hidden by admin)
     events = events.filter((data) => data.hidden !== true && data.hidden !== "true");
 
-    // Filter out past events for public search and chat (display of events for users)
+    // Filter out past events for public search and chat using combined endDate + endTime
     const todayStr = timeInfo.dateStr; // "YYYY-MM-DD"
-    events = events.filter((data) => {
-      let end = data.endDate || (data.originalHeaders && data.originalHeaders.endDate) || "";
-      if (!end && data.dates) {
-        const parts = data.dates.split(" to ");
-        if (parts[1]) end = parts[1].trim();
-        else if (parts[0]) end = parts[0].trim();
-      }
-      
-      if (!end) {
-        let start = data.startDate || (data.originalHeaders && data.originalHeaders.startDate) || "";
-        if (start) {
-          const category = (data.category || "").toLowerCase().trim();
-          const scheduleType = (data.scheduleType || "").toLowerCase().trim();
-          const daysStr = Array.isArray(data.days) ? data.days.join(" ") : String(data.days || "");
-          const daysLower = daysStr.toLowerCase();
-          const isDaily = daysLower.includes("daily") || daysLower.includes("every day") || daysLower.includes("everyday") || category.includes("daily");
-          const isWeekly = category.includes("weekly") || scheduleType === "weekly" || scheduleType === "recurring" || data.days;
-          
-          if (!isDaily && !isWeekly) {
-            // One-time event with only startDate
-            return start >= todayStr;
-          }
-        }
-        return true; // No dates, keep it
-      }
-      return end >= todayStr;
-    });
+    events = events.filter((data) => !hasEventFullyEnded(data, todayStr, timeInfo.time24));
 
     const getWeekdayFromDateStr = (dateStr) => {
       try {
@@ -1193,7 +1248,7 @@ async function searchAurovilleEvents(searchQuery, specificity, filterDay, filter
         }
 
         if (isDateMatch && filterDate === timeInfo.dateStr) {
-          if (isEventEnded(data, timeInfo.time24)) {
+          if (isEventEnded(data, timeInfo.time24, timeInfo.dateStr)) {
             console.log(`[FILTER] [Already Ended] Event "${data.title}" (ID: ${data.uuid || data.id || "N/A"}) removed bcs it has already ended today. Today: ${timeInfo.dateStr} ${timeInfo.time24}, Event timings: ${data.times || data.startTime || ""}`);
             isDateMatch = false;
           }
@@ -1202,15 +1257,14 @@ async function searchAurovilleEvents(searchQuery, specificity, filterDay, filter
       });
     } else if (filterDay) {
       events = events.filter((data) => {
-        const evEnd = data.endDate || (data.originalHeaders && data.originalHeaders.endDate) || "";
-        if (evEnd && timeInfo.dateStr > evEnd) {
+        if (hasEventFullyEnded(data, timeInfo.dateStr, timeInfo.time24)) {
           return false;
         }
         const daysLower = (data.days || "").toLowerCase();
         const isDaily = daysLower.includes("daily") || daysLower.includes("every day") || daysLower.includes("everyday") || data.category === "Daily Events";
         let isMatch = isDaily || daysLower.includes(filterDay.toLowerCase());
         if (isMatch && timeInfo.weekday.toLowerCase() === filterDay.toLowerCase()) {
-          if (isEventEnded(data, timeInfo.time24)) {
+          if (isEventEnded(data, timeInfo.time24, timeInfo.dateStr)) {
             console.log(`[FILTER] [Already Ended] Event "${data.title}" (ID: ${data.uuid || data.id || "N/A"}) removed bcs it has already ended on this weekday. Time: ${timeInfo.time24}, Event timings: ${data.times || data.startTime || ""}`);
             isMatch = false;
           }
